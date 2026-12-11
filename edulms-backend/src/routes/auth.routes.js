@@ -14,17 +14,40 @@ const {
   refreshLimiter,
 } = require("../middlewares/rateLimit.middleware");
 const { verifyOriginForCookieAuth } = require("../middlewares/csrfOrigin.middleware");
+const { validateBody } = require("../middlewares/validate.middleware");
 
 const router = express.Router();
 
 // Xác thực thông tin trước kích hoạt (Bước 1)
-router.post("/verify-activation", activationLimiter, verifyActivation);
+router.post(
+  "/verify-activation",
+  activationLimiter,
+  validateBody({
+    email: { required: true, type: "string", maxLength: 254, label: "Email" },
+  }),
+  verifyActivation
+);
 
 // Kích hoạt tài khoản (Bước 2 hoàn tất)
-router.post("/activate", activationLimiter, activate);
+router.post(
+  "/activate",
+  activationLimiter,
+  validateBody({
+    email: { required: true, type: "string", maxLength: 254, label: "Email" },
+  }),
+  activate
+);
 
 // Đăng nhập
-router.post("/login", loginLimiter, login);
+router.post(
+  "/login",
+  loginLimiter,
+  validateBody({
+    email: { required: true, type: "string", maxLength: 254, label: "Email" },
+    password: { required: true, type: "string", minLength: 1, maxLength: 128, label: "Mật khẩu" },
+  }),
+  login
+);
 
 // Làm mới Access Token và xoay vòng Refresh Token (hỗ trợ cả /refresh và /refresh-token)
 router.post("/refresh", refreshLimiter, verifyOriginForCookieAuth, refresh);

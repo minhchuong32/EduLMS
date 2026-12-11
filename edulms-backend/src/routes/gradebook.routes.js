@@ -7,6 +7,7 @@ const {
   canViewGradeRecords,
 } = require("../middlewares");
 const gradebookController = require("../controllers/gradebook.controller");
+const { validateObjectIdParams } = require("../middlewares/validate.middleware");
 
 const router = express.Router();
 
@@ -32,18 +33,21 @@ router.get("/", canViewGradeRecords, gradebookController.getGradeRecords);
 // 3. Các route tiện ích truy vấn điểm theo học sinh / phân công / lớp - môn
 router.get(
   "/student/:studentId",
+  validateObjectIdParams("studentId"),
   canViewGradeRecords,
   gradebookController.getGradeRecords
 );
 
 router.get(
   "/teaching-assignment/:teachingAssignmentId",
+  validateObjectIdParams("teachingAssignmentId"),
   canViewGradeRecords,
   gradebookController.getGradeRecords
 );
 
 router.get(
   "/class/:classId/subject/:subjectId",
+  validateObjectIdParams("classId", "subjectId"),
   canViewGradeRecords,
   gradebookController.getGradeRecords
 );
@@ -64,9 +68,15 @@ router.put(
 router.post("/", canManageGradeRecord, gradebookController.createGradeRecord);
 
 // 5. Cập nhật bản ghi điểm theo ID (Chỉ Giáo viên phụ trách TeachingAssignment hoặc Admin)
-router.put("/:id", canModifyGradeRecord, gradebookController.updateGradeRecord);
+router.put(
+  "/:id",
+  validateObjectIdParams("id"),
+  canModifyGradeRecord,
+  gradebookController.updateGradeRecord
+);
 router.patch(
   "/:id",
+  validateObjectIdParams("id"),
   canModifyGradeRecord,
   gradebookController.updateGradeRecord
 );
@@ -74,6 +84,7 @@ router.patch(
 // 6. Xóa mềm bản ghi điểm theo ID (Chỉ Giáo viên phụ trách TeachingAssignment hoặc Admin)
 router.delete(
   "/:id",
+  validateObjectIdParams("id"),
   canModifyGradeRecord,
   gradebookController.deleteGradeRecord
 );

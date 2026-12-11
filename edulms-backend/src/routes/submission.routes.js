@@ -7,6 +7,7 @@ const {
   canViewSubmissionDetail,
 } = require("../middlewares");
 const submissionController = require("../controllers/submission.controller");
+const { validateObjectIdParams } = require("../middlewares/validate.middleware");
 
 const router = express.Router();
 
@@ -23,16 +24,22 @@ router.get(
 // 2. Lấy danh sách bài nộp theo assignmentId trên URL
 router.get(
   "/assignment/:assignmentId",
+  validateObjectIdParams("assignmentId"),
   canViewSubmissionsByAssignment,
   submissionController.getSubmissionsByAssignment
 );
 
 // 3. Lấy bài nộp của học sinh hiện tại cho một bài tập
-router.get("/my/:assignmentId", submissionController.getMySubmission);
+router.get(
+  "/my/:assignmentId",
+  validateObjectIdParams("assignmentId"),
+  submissionController.getMySubmission
+);
 
 // 4. Lấy chi tiết một bài nộp theo ID (Học sinh chỉ xem được bài nộp của mình)
 router.get(
   "/:id",
+  validateObjectIdParams("id"),
   canViewSubmissionDetail,
   submissionController.getSubmissionById
 );

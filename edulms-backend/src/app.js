@@ -6,6 +6,7 @@ const cookieParser = require("cookie-parser");
 const apiRoutes = require("./routes");
 const { notFound, errorHandler } = require("./middlewares");
 const { apiLimiter } = require("./middlewares/rateLimit.middleware");
+const { rejectMongoOperators } = require("./middlewares/validate.middleware");
 const { parseAllowedOrigins } = require("./config/env");
 
 const app = express();
@@ -42,6 +43,7 @@ app.use(
 app.use(cookieParser());
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
+app.use(rejectMongoOperators);
 
 // Hỗ trợ cả /api và /api/v1 kèm rate limiter chung
 app.use("/api/v1", apiLimiter, apiRoutes);
