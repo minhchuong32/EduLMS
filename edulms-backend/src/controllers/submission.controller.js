@@ -69,15 +69,24 @@ const getSubmissionsByAssignment = async (req, res, next) => {
     const assignmentId =
       req.params.assignmentId || req.params.id || req.query.assignment;
 
-    const submissions = await submissionService.getSubmissionsByAssignment(
+    const result = await submissionService.getSubmissionsByAssignment(
       assignmentId,
       req.query,
       getRequestContext(req)
     );
 
+    if (result && !Array.isArray(result) && result.pagination) {
+      return res.status(200).json({
+        success: true,
+        message: "Lấy danh sách bài nộp thành công",
+        data: result.items,
+        pagination: result.pagination,
+      });
+    }
+
     return successResponse(
       res,
-      submissions,
+      result,
       "Lấy danh sách bài nộp thành công"
     );
   } catch (error) {
