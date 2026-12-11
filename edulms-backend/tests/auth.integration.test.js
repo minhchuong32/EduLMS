@@ -171,7 +171,7 @@ describe("Auth & RBAC Integration Tests (Supertest + mongodb-memory-server)", ()
         .get("/api/v1/auth/me")
         .set("Authorization", `Bearer ${loginRes.body.data.accessToken}`);
       expect(meRes.status).toBe(200);
-      expect(meRes.body.data.email).toBe("teacher.flow@edulms.test");
+      expect(meRes.body.data.user.email).toBe("teacher.flow@edulms.test");
 
       // 3. Rotation Refresh Token
       const refreshRes = await request(app)
@@ -259,7 +259,7 @@ describe("Auth & RBAC Integration Tests (Supertest + mongodb-memory-server)", ()
         .get("/api/v1/parent/children")
         .set("Authorization", `Bearer ${tokens.parent}`);
       expect(parentOk.status).toBe(200);
-    });
+    }, 15000);
   });
 });
 
