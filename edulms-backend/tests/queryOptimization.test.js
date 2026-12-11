@@ -7,9 +7,15 @@ const Question = require("../src/models/Question");
 const Assignment = require("../src/models/Assignment");
 const Submission = require("../src/models/Submission");
 const LessonContent = require("../src/models/LessonContent");
+const User = require("../src/models/User");
+const Class = require("../src/models/Class");
+const Grade = require("../src/models/Grade");
+const Notification = require("../src/models/Notification");
 
 const { getGradeRecords } = require("../src/services/gradebook.service");
 const { getSubmissionsByAssignment } = require("../src/services/submission.service");
+const { getStudentsByClass } = require("../src/services/studentAssignment.service");
+const { getMyNotifications } = require("../src/services/notification.service");
 
 function collectStages(stageNode) {
   if (!stageNode) return [];
@@ -37,6 +43,9 @@ describe("Query Optimization: Indexes, explain() & Pagination", () => {
       Assignment.syncIndexes(),
       Submission.syncIndexes(),
       LessonContent.syncIndexes(),
+      User.syncIndexes(),
+      Class.syncIndexes(),
+      Notification.syncIndexes(),
     ]);
   }, 90000);
 
@@ -47,6 +56,10 @@ describe("Query Optimization: Indexes, explain() & Pagination", () => {
       Assignment.deleteMany({}),
       Submission.deleteMany({}),
       LessonContent.deleteMany({}),
+      User.deleteMany({}),
+      Class.deleteMany({}),
+      Grade.deleteMany({}),
+      Notification.deleteMany({}),
     ]);
   });
 
@@ -210,6 +223,96 @@ describe("Query Optimization: Indexes, explain() & Pagination", () => {
     );
     expect(subPage.items).toHaveLength(2);
     expect(subPage.pagination).toEqual({
+      total: 5,
+      page: 2,
+      limit: 2,
+      totalPages: 3,
+    });
+  });
+
+  it("không còn COLLSCAN trên User, Class, Notification và hỗ trợ pagination cho roster & notifications", async () => {
+    const gradeDoc = await Grade.create({ level: 10, name: "Khối 10" });
+    const teacherDoc = await User.create({
+      fullName: "Giáo viên Chủ nhiệm",
+      email: "gvcn.opt@edulms.test",
+      password: "hashed_password_placeholder",
+      userCode: "GVOPT01",
+      role: "teacher",
+    });
+    const classDoc = await Class.create({
+      name: "10A9",
+      grade: gradeDoc._id,
+      academicYear: "2025-2026",
+      homeroomTeacher: teacherDoc._id,
+    });
+
+    const students = await User.insertMany(
+      Array.from({ length: 5 }, (_, idx) => ({
+        fullName: `Học sinh ${idx + 1}`,
+        email: `hsopt${idx + 1}@edulms.test`,
+        password: "hashed_password_placeholder",
+        userCode: `HSOPT0${idx + 1}`,
+        role: "student",
+        classRef: classDoc._id,
+        className: classDoc.name,
+      }))
+    );
+
+    await Notification.insertMany(
+      Array.from({ length: 5 }, (_, idx) => ({
+        recipient: students[0]._id,
+        type: "general",
+        title: `TB ${idx + 1}`,
+        content: `Nội dung ${idx + 1}`,
+        isRead: idx === 0,
+      }))
+    );
+
+    const plans = await Promise.all([
+      User.find({
+        role: "student",
+        $or: [{ classRef: classDoc._id }, { className: classDoc.name }],
+      }).explain("executionStats"),
+      User.find({ userCode: "HSOPT01" }).explain("executionStats"),
+      Class.find({ homeroomTeacher: teacherDoc._id, isDeleted: false }).explain("executionStats"),
+      Class.find({
+        grade: gradeDoc._id,
+        academicYear: "2025-2026",
+        isDeleted: false,
+      }).explain("executionStats"),
+      Notification.find({ recipient: students[0]._id, isDeleted: false })
+        .sort({ createdAt: -1 })
+        .explain("executionStats"),
+    ]);
+
+    for (const plan of plans) {
+      const stages = collectStages(plan.executionStats.executionStages);
+      expect(stages.some((s) => s === "IXSCAN" || s === "EXPRESS_IXSCAN")).toBe(true);
+      expect(stages).not.toContain("COLLSCAN");
+    }
+
+    const notifStages = collectStages(plans[4].executionStats.executionStages);
+    expect(notifStages).not.toContain("SORT");
+
+    const rosterPage = await getStudentsByClass(classDoc._id.toString(), {
+      page: "2",
+      limit: "2",
+    });
+    expect(rosterPage.students).toHaveLength(2);
+    expect(rosterPage.pagination).toEqual({
+      total: 5,
+      page: 2,
+      limit: 2,
+      totalPages: 3,
+    });
+
+    const notifPage = await getMyNotifications(students[0]._id.toString(), {
+      page: "2",
+      limit: "2",
+    });
+    expect(notifPage.notifications).toHaveLength(2);
+    expect(notifPage.unreadCount).toBe(4);
+    expect(notifPage.pagination).toEqual({
       total: 5,
       page: 2,
       limit: 2,
