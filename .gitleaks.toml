@@ -12,5 +12,7 @@ paths = [
 ]
 commits = [
   "3ca91eab1aacd9f4fc5803d9443bb35da5348957",
+  # False positive on test fixture password ("StudentPass123") in tests/adminDashboard.test.js
+  "50a258aafd322ae8cb0f7b3cc6d92d1e308e721e",
 ]
 

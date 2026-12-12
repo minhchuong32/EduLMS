@@ -1083,7 +1083,13 @@ const getGradeRecords = async (query = {}, context = {}) => {
     };
   }
 
-  const records = await GradeRecord.find(filter)
+  const hasPagination =
+    query.page !== undefined || query.limit !== undefined;
+  const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
+  const limitNum = Math.max(1, Math.min(200, parseInt(query.limit, 10) || 50));
+  const skip = (pageNum - 1) * limitNum;
+
+  const findQuery = GradeRecord.find(filter)
     .sort({ semester: 1, gradeType: 1, createdAt: 1 })
     .populate("student", "fullName userCode email className classRef")
     .populate({
@@ -1094,8 +1100,19 @@ const getGradeRecords = async (query = {}, context = {}) => {
         { path: "subject", select: "name code" },
         { path: "teacher", select: "fullName userCode email" },
       ],
-    })
-    .lean();
+    });
+
+  let records;
+  let total;
+  if (hasPagination) {
+    [records, total] = await Promise.all([
+      findQuery.skip(skip).limit(limitNum).lean(),
+      GradeRecord.countDocuments(filter),
+    ]);
+  } else {
+    records = await findQuery.lean();
+    total = records.length;
+  }
 
   // Tính điểm trung bình tổng của tập kết quả
   const average = calculateWeightedAverage(records);
@@ -1140,6 +1157,12 @@ const getGradeRecords = async (query = {}, context = {}) => {
     academicPerformance: classifyAcademicPerformance(average),
     weightConfig: getGradeWeightConfig(),
     summaries,
+    pagination: {
+      total,
+      page: hasPagination ? pageNum : 1,
+      limit: hasPagination ? limitNum : total || 50,
+      totalPages: hasPagination ? Math.ceil(total / limitNum) || 1 : 1,
+    },
   };
 };
 

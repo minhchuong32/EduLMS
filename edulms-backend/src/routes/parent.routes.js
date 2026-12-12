@@ -14,6 +14,54 @@ router.use(protect);
 // Middleware giới hạn quyền ghi đối với tài khoản Phụ huynh (chặn mọi POST, PUT, PATCH, DELETE từ role = 'parent')
 router.use(enforceParentReadOnly);
 
+/**
+ * @openapi
+ * /parent/children:
+ *   get:
+ *     tags: [Parent]
+ *     summary: Lấy danh sách con em được liên kết với tài khoản Phụ huynh
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Danh sách học sinh được liên kết
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ * /parent/children/{studentId}/grades:
+ *   get:
+ *     tags: [Parent]
+ *     summary: Xem bảng điểm và tổng hợp học lực của con (chỉ đọc)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: studentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Bảng điểm và GPA của học sinh
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ * /parent/children/{studentId}/notifications:
+ *   get:
+ *     tags: [Parent]
+ *     summary: Xem thông báo của con (chỉ đọc)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: studentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Danh sách thông báo liên quan đến học sinh
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 // 1. Lấy danh sách học sinh được liên kết với tài khoản Phụ huynh (dựa trên childrenRefs)
 router.get(
   "/children",

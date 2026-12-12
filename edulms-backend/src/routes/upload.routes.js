@@ -29,6 +29,41 @@ router.use(protect);
  * - Hình ảnh: JPG, JPEG, PNG, WEBP (tối đa 5MB)
  * - Video: MP4, MOV, WEBM (tối đa 30MB)
  */
+/**
+ * @openapi
+ * /upload:
+ *   post:
+ *     tags: [Upload]
+ *     summary: Tải lên một tệp (PDF, DOC, XLSX, PPT, ZIP, ảnh, video) lên Cloudinary
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [file]
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Tải tệp lên thành công (trả url, publicId, fileType)
+ *       400:
+ *         $ref: '#/components/responses/BadRequest400'
+ *       415:
+ *         description: Định dạng tệp hoặc magic bytes không được hỗ trợ
+ *   delete:
+ *     tags: [Upload]
+ *     summary: Xóa tệp đã tải lên trên Cloudinary theo publicId hoặc url
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Xóa tệp thành công
+ */
 router.post("/", uploadFile, uploadSingleFile);
 
 /**

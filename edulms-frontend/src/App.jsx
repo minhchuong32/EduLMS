@@ -1,15 +1,21 @@
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
-import AppRoutes from "@/routes/AppRoutes";
+import { ToastProvider } from './context/ToastContext.jsx'
+import ErrorBoundary from '@/components/common/ErrorBoundary'
+import AppRoutes from '@/routes/AppRoutes'
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
-  );
+    <ErrorBoundary>
+      <ToastProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </BrowserRouter>
+      </ToastProvider>
+    </ErrorBoundary>
+  )
 }
 
-export default App;
+export default App

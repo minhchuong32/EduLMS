@@ -17,10 +17,12 @@ const getStudentsByClass = async (classId, query = {}) => {
     throw error;
   }
 
-  const studentFilter = {
+  const baseStudentFilter = {
     role: "student",
     $or: [{ classRef: cls._id }, { className: cls.name }],
   };
+
+  const studentFilter = { ...baseStudentFilter };
 
   if (query.search) {
     const searchRegex = new RegExp(query.search.trim(), "i");
@@ -35,13 +37,33 @@ const getStudentsByClass = async (classId, query = {}) => {
     ];
   }
 
-  const students = await User.find(studentFilter)
-    .select("fullName userCode email className classRef isActivated createdAt")
-    .sort({ userCode: 1, fullName: 1 })
-    .lean();
+  const hasPagination =
+    query.page !== undefined || query.limit !== undefined;
+  const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
+  const limitNum = Math.max(1, Math.min(200, parseInt(query.limit, 10) || 50));
+  const skip = (pageNum - 1) * limitNum;
 
-  // Đảm bảo sĩ số đồng bộ
-  const currentStudentsCount = students.length;
+  const studentQuery = User.find(studentFilter)
+    .select("fullName userCode email className classRef isActivated createdAt")
+    .sort({ userCode: 1, fullName: 1 });
+
+  let students;
+  let total;
+  if (hasPagination) {
+    [students, total] = await Promise.all([
+      studentQuery.skip(skip).limit(limitNum).lean(),
+      User.countDocuments(studentFilter),
+    ]);
+  } else {
+    students = await studentQuery.lean();
+    total = students.length;
+  }
+
+  // Đảm bảo sĩ số đồng bộ khi không lọc search/pagination hoặc đếm tổng thực tế
+  const currentStudentsCount =
+    !query.search && !hasPagination
+      ? students.length
+      : await User.countDocuments(baseStudentFilter);
   if (cls.currentStudents !== currentStudentsCount) {
     await Class.findByIdAndUpdate(cls._id, { currentStudents: currentStudentsCount });
     cls.currentStudents = currentStudentsCount;
@@ -49,8 +71,14 @@ const getStudentsByClass = async (classId, query = {}) => {
 
   return {
     class: cls,
-    totalStudents: currentStudentsCount,
+    totalStudents: total,
     students,
+    pagination: {
+      total,
+      page: hasPagination ? pageNum : 1,
+      limit: hasPagination ? limitNum : total || 50,
+      totalPages: hasPagination ? Math.ceil(total / limitNum) || 1 : 1,
+    },
   };
 };
 

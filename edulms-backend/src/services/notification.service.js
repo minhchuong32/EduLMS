@@ -404,18 +404,40 @@ const getMyNotifications = async (userId, query = {}) => {
     filter.type = String(query.type).trim();
   }
 
+  const hasPagination =
+    query.page !== undefined || query.limit !== undefined;
+  const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
+  const limitNum = Math.max(1, Math.min(100, parseInt(query.limit, 10) || 20));
+  const skip = (pageNum - 1) * limitNum;
+
   const notifQuery = Notification.find(filter);
-  const notifications =
-    notifQuery && typeof notifQuery.sort === "function"
-      ? await notifQuery
-          .sort({ createdAt: -1 })
-          .populate("sender", "fullName email role")
-          .populate("assignment", "title dueDate status")
-          .populate("submission", "score feedback submittedAt isLate")
-          .lean()
-      : Array.isArray(notifQuery)
-        ? notifQuery
-        : [];
+  let notifications;
+  let total;
+
+  if (notifQuery && typeof notifQuery.sort === "function") {
+    let chain = notifQuery.sort({ createdAt: -1 });
+    if (hasPagination && typeof chain.skip === "function" && typeof chain.limit === "function") {
+      chain = chain.skip(skip).limit(limitNum);
+    }
+    const populatedChain = chain
+      .populate("sender", "fullName email role")
+      .populate("assignment", "title dueDate status")
+      .populate("submission", "score feedback submittedAt isLate")
+      .lean();
+
+    if (hasPagination && typeof Notification.countDocuments === "function") {
+      [notifications, total] = await Promise.all([
+        populatedChain,
+        Notification.countDocuments(filter),
+      ]);
+    } else {
+      notifications = await populatedChain;
+      total = notifications.length;
+    }
+  } else {
+    notifications = Array.isArray(notifQuery) ? notifQuery : [];
+    total = notifications.length;
+  }
 
   const unreadCount =
     typeof Notification.countDocuments === "function"
@@ -429,6 +451,12 @@ const getMyNotifications = async (userId, query = {}) => {
   return {
     notifications,
     unreadCount,
+    pagination: {
+      total,
+      page: hasPagination ? pageNum : 1,
+      limit: hasPagination ? limitNum : total || 20,
+      totalPages: hasPagination ? Math.ceil(total / limitNum) || 1 : 1,
+    },
   };
 };
 

@@ -10,6 +10,8 @@ import LoginPage from '@/features/auth/LoginPage'
 import ActivatePage from '@/features/auth/ActivatePage'
 import AdminDashboard from '@/features/admin/AdminDashboard'
 import ImportUsersPage from '@/features/admin/ImportUsersPage'
+import UsersManagementPage from '@/features/admin/UsersManagementPage'
+import AdminReportsPage from '@/features/admin/AdminReportsPage'
 import AcademicStructurePage from '@/features/admin/AcademicStructurePage'
 import ClassStudentsPage from '@/features/admin/ClassStudentsPage'
 import TeacherDashboard from '@/features/teacher/TeacherDashboard'
@@ -70,7 +72,9 @@ export const AppRoutes = () => {
             <Route path="/admin/class-students" element={<ClassStudentsPage />} />
             <Route path="/admin/classes/:classId/students" element={<ClassStudentsPage />} />
             <Route path="/admin/timetable" element={<WeeklyTimetablePage />} />
+            <Route path="/admin/users" element={<UsersManagementPage />} />
             <Route path="/admin/import-users" element={<ImportUsersPage />} />
+            <Route path="/admin/reports" element={<AdminReportsPage />} />
           </Route>
         </Route>
 

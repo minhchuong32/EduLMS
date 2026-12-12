@@ -68,6 +68,7 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ classRef: 1, role: 1 });
+userSchema.index({ role: 1, className: 1 });
 userSchema.index({ role: 1, childrenRefs: 1 });
 
 module.exports = mongoose.model("User", userSchema);

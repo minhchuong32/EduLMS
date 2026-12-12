@@ -115,12 +115,17 @@ submissionSchema.statics.calculateIsLate = function (submittedAt, dueDate) {
   return submitTime > dueTime;
 };
 
-// Index phục vụ tra cứu bài nộp của học sinh theo bài tập
-submissionSchema.index({
-  assignment: 1,
-  student: 1,
-  isDeleted: 1,
-});
+// Index unique đảm bảo mỗi học sinh chỉ có 1 bài nộp active cho mỗi bài tập
+submissionSchema.index(
+  {
+    assignment: 1,
+    student: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: { isDeleted: false },
+  }
+);
 
 // Index phục vụ lọc danh sách bài nộp theo bài tập và trạng thái đúng hạn / trễ hạn
 submissionSchema.index({

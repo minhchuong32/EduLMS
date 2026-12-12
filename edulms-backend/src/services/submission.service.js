@@ -422,12 +422,34 @@ const getSubmissionsByAssignment = async (
     filter.isLate = query.isLate === "true" || query.isLate === true;
   }
 
-  const submissions = await Submission.find(filter)
+  const hasPagination =
+    query.page !== undefined || query.limit !== undefined;
+  const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
+  const limitNum = Math.max(1, Math.min(100, parseInt(query.limit, 10) || 20));
+  const skip = (pageNum - 1) * limitNum;
+
+  const findQuery = Submission.find(filter)
     .sort({ submittedAt: -1 })
     .populate("student", "fullName userCode email className")
-    .populate("assignment", "title dueDate status attachmentUrl")
-    .lean();
+    .populate("assignment", "title dueDate status attachmentUrl");
 
+  if (hasPagination) {
+    const [submissions, total] = await Promise.all([
+      findQuery.skip(skip).limit(limitNum).lean(),
+      Submission.countDocuments(filter),
+    ]);
+    return {
+      items: submissions,
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(total / limitNum) || 1,
+      },
+    };
+  }
+
+  const submissions = await findQuery.lean();
   return submissions;
 };
 
