@@ -8,12 +8,33 @@ const assignmentController = require("../controllers/teachingAssignment.controll
 const studentAssignmentController = require("../controllers/studentAssignment.controller");
 const teacherDashboardController = require("../controllers/teacherDashboard.controller");
 const studentDashboardController = require("../controllers/studentDashboard.controller");
+const adminDashboardController = require("../controllers/adminDashboard.controller");
 const timetableRoutes = require("./timetable.routes");
 
 const router = express.Router();
 
 // Tất cả các route học vụ đều yêu cầu đăng nhập
 router.use(protect);
+
+/**
+ * @openapi
+ * /academic/admin-dashboard:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Thống kê tổng quan toàn trường dành cho Admin
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Số liệu tổng quan, biểu đồ theo tháng và xếp hạng lớp theo ĐTB
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
+router.get(
+  "/admin-dashboard",
+  authorize("admin"),
+  adminDashboardController.getAdminDashboardStats
+);
 
 // Thống kê Dashboard dành cho Giáo viên (chỉ trả về dữ liệu trong phạm vi GV phụ trách)
 router.get(
