@@ -123,6 +123,10 @@ router.post(
   importUsers
 );
 
+// Admin - Quản lý người dùng & Báo cáo
+const adminRoutes = require("./admin.routes");
+router.use("/admin", adminRoutes);
+
 // Quản lý Khối, Lớp, Môn học & Phân công giảng dạy
 const academicRoutes = require("./academic.routes");
 router.use("/academic", academicRoutes);
