@@ -10,12 +10,66 @@ const upload = require("../config/upload");
 
 const router = express.Router();
 
+/**
+ * @openapi
+ * /health:
+ *   get:
+ *     tags: [Health]
+ *     summary: Kiểm tra trạng thái sống của API (công khai)
+ *     responses:
+ *       200:
+ *         description: Hệ thống và MongoDB hoạt động bình thường
+ *       503:
+ *         description: Kết nối MongoDB chưa sẵn sàng
+ */
 router.get("/health", getHealth);
+
+/**
+ * @openapi
+ * /health/details:
+ *   get:
+ *     tags: [Health]
+ *     summary: Xem chi tiết thông số hệ thống (chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Chi tiết Node version, bộ nhớ, uptime và trạng thái DB
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 router.get("/health/details", protect, authorize("admin"), getHealthDetails);
 
 // Xác thực & Kích hoạt tài khoản
 router.use("/auth", authRoutes);
 
+/**
+ * @openapi
+ * /admin/import/template/{role}:
+ *   get:
+ *     tags: [Admin Import]
+ *     summary: Tải file Excel (.xlsx) mẫu theo vai trò
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: role
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [student, teacher, parent]
+ *     responses:
+ *       200:
+ *         description: File Excel mẫu (.xlsx)
+ *       400:
+ *         $ref: '#/components/responses/BadRequest400'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 // Admin - Tải file Excel mẫu (.xlsx)
 router.get(
   "/admin/import/template/:role",
@@ -24,6 +78,42 @@ router.get(
   downloadTemplate
 );
 
+/**
+ * @openapi
+ * /admin/import/{role}:
+ *   post:
+ *     tags: [Admin Import]
+ *     summary: Import danh sách tài khoản người dùng từ file Excel (.xlsx)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: role
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [student, teacher, parent]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [file]
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Kết quả import kèm danh sách thành công và dòng lỗi
+ *       400:
+ *         $ref: '#/components/responses/BadRequest400'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 // Admin - Import Excel hàng loạt
 router.post(
   "/admin/import/:role",
@@ -78,6 +168,50 @@ router.use("/grade-records", gradebookRoutes);
 const parentRoutes = require("./parent.routes");
 const parentController = require("../controllers/parent.controller");
 router.use("/parent", parentRoutes);
+/**
+ * @openapi
+ * /admin/parents/{parentId}/children:
+ *   put:
+ *     tags: [Parent]
+ *     summary: Liên kết tài khoản Phụ huynh với danh sách Học sinh (chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: parentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               studentCodes:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               studentIds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               mode:
+ *                 type: string
+ *                 enum: [replace, append]
+ *     responses:
+ *       200:
+ *         description: Liên kết thành công
+ *       400:
+ *         $ref: '#/components/responses/BadRequest400'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ *       404:
+ *         $ref: '#/components/responses/NotFound404'
+ */
 router.put(
   "/admin/parents/:parentId/children",
   protect,

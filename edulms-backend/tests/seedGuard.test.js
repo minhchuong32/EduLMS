@@ -112,15 +112,14 @@ describe("Part 1 - mongoUri & seed.js Environment Guard", () => {
   });
 
   describe("1.3 assertSeedPasswordValid(password)", () => {
-    it("từ chối mật khẩu thiếu, < 10 ký tự hoặc nằm trong danh sách yếu", () => {
+    it("từ chối khi thiếu mật khẩu hoặc chỉ chứa khoảng trắng", () => {
       expect(() => assertSeedPasswordValid("")).toThrow();
-      expect(() => assertSeedPasswordValid("short123")).toThrow();
-      expect(() => assertSeedPasswordValid("1234567890")).toThrow();
-      expect(() => assertSeedPasswordValid("password123")).toThrow();
-      expect(() => assertSeedPasswordValid("EduLMS@2026")).toThrow();
+      expect(() => assertSeedPasswordValid("   ")).toThrow();
+      expect(() => assertSeedPasswordValid(null)).toThrow();
     });
 
-    it("chấp nhận mật khẩu mạnh >= 10 ký tự", () => {
+    it("chấp nhận mật khẩu dev/local như 123 hoặc mật khẩu mạnh", () => {
+      expect(assertSeedPasswordValid("123")).toBe(true);
       expect(assertSeedPasswordValid("StrongSeedPass#2026!")).toBe(true);
     });
   });

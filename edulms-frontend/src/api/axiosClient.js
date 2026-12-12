@@ -1,7 +1,10 @@
 import axios from 'axios'
 import { clearAllAuthStorage } from '@/utils/storage'
 
-const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const rawBaseURL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+).replace(/\/+$/, '')
+const baseURL = rawBaseURL.endsWith('/v1') ? rawBaseURL.slice(0, -3) : rawBaseURL
 
 /**
  * Axios Instance dùng chung cho toàn bộ hệ thống Edu-LMS
@@ -12,7 +15,7 @@ const axiosClient = axios.create({
     'Content-Type': 'application/json',
   },
   withCredentials: true, // Gửi và nhận HttpOnly Cookie (Refresh Token) qua các domain/port
-  timeout: 15000,
+  timeout: 45000,
 })
 
 // Request Interceptor: Tự động đính kèm Access Token vào Header Authorization

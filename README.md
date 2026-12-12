@@ -340,21 +340,115 @@ npm run create-admin
 unset ADMIN_PASSWORD MONGO_URI
 ```
 
-# 🐳 Triển khai bằng Docker
+## 🐳 Chạy dự án bằng Docker
 
-Có thể triển khai toàn bộ hệ thống (Frontend, Backend và MongoDB) bằng Docker Compose:
+### Yêu cầu
+- Docker Desktop đã cài và đang chạy
+- Git
+
+### 1. Cấu hình biến môi trường
+
+Copy file mẫu thành `.env` (đặt cùng thư mục với `docker-compose.yml`):
 
 ```bash
-docker compose up --build -d
+cp .env.example .env          # macOS / Linux / Git Bash
+copy .env.example .env        # Windows CMD
 ```
 
-### Thông tin các dịch vụ
+Thay các placeholder trong `.env`:
 
-| Dịch vụ           | Tên container     | URL / Cổng            |
-| ----------------- | ----------------- | --------------------- |
-| **Frontend**      | `edulms-frontend` | http://localhost:5173 |
-| **Backend API**   | `edulms-backend`  | http://localhost:5000 |
-| **Cơ sở dữ liệu** | `mongodb`         | localhost:27017       |
+| Biến | Ý nghĩa | Ghi chú |
+|---|---|---|
+| `MONGO_INITDB_ROOT_USERNAME` | Tài khoản root MongoDB | Mặc định `edulms_admin` |
+| `MONGO_INITDB_ROOT_PASSWORD` | Mật khẩu root MongoDB | Chỉ dùng chữ và số (ký tự đặc biệt như `@ : /` làm hỏng `MONGO_URI`) |
+| `MONGO_DB_NAME` | Tên database | Mặc định `edulms` |
+| `JWT_SECRET` | Khóa ký access token | Tối thiểu 32 ký tự |
+| `JWT_REFRESH_SECRET` | Khóa ký refresh token | Tối thiểu 32 ký tự, khác `JWT_SECRET` |
+| `CLIENT_URL` | URL frontend (cấu hình CORS) | `http://localhost:5173` |
+| `VITE_API_URL` | URL API mà trình duyệt gọi | `http://localhost:5000/api/v1` |
+
+Tạo chuỗi bí mật ngẫu nhiên cho JWT:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+Chạy 2 lần để có 2 giá trị khác nhau.
+
+> ⚠️ Không commit file `.env` lên Git. Chỉ commit `.env.example`.
+
+### 2. Chạy lần đầu (kèm dữ liệu mẫu)
+
+```bash
+# Build image và khởi động toàn bộ dịch vụ
+docker compose up --build -d
+
+# Đợi backend kết nối MongoDB xong (thấy log "connected" thì Ctrl+C để thoát)
+docker compose logs -f backend
+
+# Nạp dữ liệu mẫu
+docker compose exec -e SEED_PASSWORD="<mat_khau_tai_khoan_mau>" backend npm run seed -- --force
+```
+
+- `SEED_PASSWORD`: mật khẩu dùng cho các tài khoản mẫu, bạn tự chọn.
+- `--force`: xóa dữ liệu cũ rồi tạo lại, **chỉ dùng ở môi trường dev**.
+
+Sau đó truy cập:
+
+| Dịch vụ | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:5000/api/v1 |
+| MongoDB | `127.0.0.1:27017` (chỉ truy cập từ máy local) |
+
+### 3. Chạy hằng ngày
+
+```bash
+docker compose up -d          # bật
+docker compose stop           # tắt (giữ nguyên dữ liệu)
+docker compose logs -f        # xem log tất cả dịch vụ
+docker compose ps             # kiểm tra trạng thái
+```
+
+Mã nguồn được ánh xạ vào container nên sửa code là tự cập nhật (nodemon cho backend, HMR cho frontend), không cần build lại.
+
+### 4. Khi nào cần build lại
+
+| Tình huống | Lệnh |
+|---|---|
+| Thêm/sửa package trong `package.json` | `docker compose up --build -d` |
+| Sửa `Dockerfile` hoặc `docker-compose.yml` | `docker compose up --build -d` |
+| Sửa `.env` | `docker compose up -d --force-recreate` |
+| Chỉ cần nạp lại dữ liệu mẫu | `docker compose exec -e SEED_PASSWORD="..." backend npm run seed -- --force` |
+
+Cài package mới nên chạy trong container:
+```bash
+docker compose exec backend npm install <ten-package>
+docker compose exec frontend npm install <ten-package>
+```
+
+### 5. Reset toàn bộ từ đầu
+
+Dùng khi đổi username/password MongoDB, DB bị lỗi, hoặc muốn làm sạch hoàn toàn:
+
+```bash
+docker compose down -v              # xóa container, network và volume (MẤT DỮ LIỆU)
+docker compose build --no-cache     # build lại image không dùng cache
+docker compose up -d
+docker compose logs -f backend      # đợi backend kết nối DB
+docker compose exec -e SEED_PASSWORD="<mat_khau_tai_khoan_mau>" backend npm run seed -- --force
+```
+
+### 6. Xử lý sự cố thường gặp
+
+| Triệu chứng | Nguyên nhân / Cách xử lý |
+|---|---|
+| `Authentication failed` ở backend | Mật khẩu trong `.env` khác với lúc volume được tạo. Chạy `docker compose down -v` rồi `up` lại |
+| Backend không khởi động, chờ MongoDB | Xem `docker compose logs mongodb`, kiểm tra healthcheck |
+| Cổng 5173 / 5000 / 27017 đã bị chiếm | Tắt tiến trình đang dùng cổng đó hoặc đổi cổng trong compose |
+| Frontend không tự reload (Windows) | Bật `usePolling: true` trong `vite.config.js` |
+| Frontend gọi API lỗi CORS / sai URL | Kiểm tra `CLIENT_URL`, `VITE_API_URL` rồi `docker compose up -d --force-recreate` |
+| Lỗi `timeout of 15000ms exceeded` | Backend chưa chạy hoặc không kết nối được DB, xem `docker compose logs backend` |
+| Muốn xem dữ liệu trong DB | `docker compose exec mongodb mongosh -u <user> -p <pass> --authenticationDatabase admin` |
 
 
 # 📈 Định hướng phát triển trong tương lai

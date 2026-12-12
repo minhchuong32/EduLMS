@@ -58,5 +58,7 @@ const classSchema = new mongoose.Schema(
 );
 
 classSchema.index({ name: 1, academicYear: 1, isDeleted: 1 });
+classSchema.index({ homeroomTeacher: 1, isDeleted: 1 });
+classSchema.index({ grade: 1, academicYear: 1, isDeleted: 1 });
 
 module.exports = mongoose.model("Class", classSchema);

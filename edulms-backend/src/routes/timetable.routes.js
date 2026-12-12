@@ -7,6 +7,46 @@ const router = express.Router();
 // Yêu cầu xác thực tài khoản cho toàn bộ API thời khóa biểu
 router.use(protect);
 
+/**
+ * @openapi
+ * /timetables/my-schedule:
+ *   get:
+ *     tags: [Timetables]
+ *     summary: Lấy thời khóa biểu cá nhân (Học sinh hoặc Giáo viên)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Lịch học / lịch dạy cá nhân
+ * /timetables:
+ *   get:
+ *     tags: [Timetables]
+ *     summary: Lấy danh sách Thời khóa biểu
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Danh sách tiết học
+ *   post:
+ *     tags: [Timetables]
+ *     summary: Tạo tiết Thời khóa biểu mới (chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Tạo tiết thời khóa biểu thành công
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ * /timetables/check-conflict:
+ *   post:
+ *     tags: [Timetables]
+ *     summary: Kiểm tra trùng tiết trước khi xếp lịch (chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Kết quả kiểm tra xung đột
+ */
 // Xem thời khóa biểu cá nhân của tài khoản đăng nhập (Học sinh xem lớp mình, Giáo viên xem lịch dạy)
 router.get("/my-schedule", timetableController.getMyTimetable);
 

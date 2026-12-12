@@ -63,6 +63,7 @@ services:
       - "5173:5173"
     environment:
       - VITE_API_URL=${VITE_API_URL:-http://localhost:5000/api/v1}
+      - CHOKIDAR_USEPOLLING=true
     volumes:
       # Ánh xạ mã nguồn Frontend để Hot Module Replacement (HMR) trong container
       - ./edulms-frontend:/app

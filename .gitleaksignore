@@ -2,4 +2,6 @@
 # Ignores false positive / historical example in .env.example
 3ca91eab1aacd9f4fc5803d9443bb35da5348957:edulms-backend/.env.example:generic-api-key:26
 edulms-backend/.env.example:generic-api-key:26
+# False positive on test fixture password ("ActivatedPass123") in auth.integration.test.js
+e0ce1e41ce3856540f4593b43433b880a8ff3002:edulms-backend/tests/auth.integration.test.js:generic-api-key:89
 

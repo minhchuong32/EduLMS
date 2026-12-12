@@ -113,6 +113,13 @@ gradeRecordSchema.index({
   isDeleted: 1,
 });
 
+// Index phục vụ truy vấn điểm theo học sinh và phân công giảng dạy
+gradeRecordSchema.index({
+  student: 1,
+  teachingAssignment: 1,
+  isDeleted: 1,
+});
+
 const GradeRecord = mongoose.model("GradeRecord", gradeRecordSchema);
 
 GradeRecord.DEFAULT_GRADE_WEIGHTS = DEFAULT_GRADE_WEIGHTS;

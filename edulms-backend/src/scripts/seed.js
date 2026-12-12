@@ -783,32 +783,11 @@ const SAMPLE_LESSONS_BY_TA = {
    5. HÀM KIỂM TRA BẢO VỆ MÔI TRƯỜNG
 ============================================================================ */
 const ALLOWED_SEED_DB_REGEX = /^[a-z0-9]+([_-][a-z0-9]+)*[_-](local|staging|dev|test)$/i;
-const WEAK_SEED_PASSWORDS = new Set([
-  "123456",
-  "12345678",
-  "123456789",
-  "1234567890",
-  "password",
-  "password123",
-  "edulms",
-  "edulms@2026",
-  "edulms2026",
-  "admin12345",
-  "admin@1234",
-  "qwerty1234",
-  "changeme",
-  "<changeme>",
-]);
 
 function assertSeedPasswordValid(password) {
-  if (!password || typeof password !== "string" || password.trim().length < 10) {
+  if (!password || typeof password !== "string" || !password.trim()) {
     throw new Error(
-      "Thiếu hoặc mật khẩu SEED_PASSWORD quá ngắn (bắt buộc tối thiểu 10 ký tự)."
-    );
-  }
-  if (WEAK_SEED_PASSWORDS.has(password.trim().toLowerCase())) {
-    throw new Error(
-      "SEED_PASSWORD thuộc danh sách mật khẩu yếu không được phép sử dụng."
+      "Thiếu mật khẩu SEED_PASSWORD! Vui lòng đặt SEED_PASSWORD (ví dụ: 123) trước khi chạy seed."
     );
   }
   return true;
