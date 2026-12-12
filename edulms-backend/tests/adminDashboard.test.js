@@ -42,30 +42,38 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
     }
   });
 
-  it("từ chối 401 khi chưa đăng nhập và 403 khi không phải admin", async () => {
+  it("từ chối 401 khi chưa đăng nhập và 403 với các role khác (student, teacher, parent)", async () => {
     const unauth = await request(app).get("/api/v1/academic/admin-dashboard");
     expect(unauth.status).toBe(401);
 
-    const pw = await hashPassword("StudentPass123");
-    await User.create({
-      fullName: "HS Test",
-      email: "hs.admdash@edulms.test",
-      userCode: "HS_ADM_01",
-      password: pw,
-      role: "student",
-      isActivated: true,
-    });
-    const loginRes = await request(app)
-      .post("/api/v1/auth/login")
-      .send({ email: "hs.admdash@edulms.test", password: "StudentPass123" });
+    const pw = await hashPassword("RoleTestPass123");
+    const nonAdminRoles = [
+      { role: "student", email: "hs.admdash@edulms.test", userCode: "HS_ADM_01" },
+      { role: "teacher", email: "gv.admdash@edulms.test", userCode: "GV_ADM_01" },
+      { role: "parent", email: "ph.admdash@edulms.test", userCode: "PH_ADM_01" },
+    ];
 
-    const forbidden = await request(app)
-      .get("/api/v1/academic/admin-dashboard")
-      .set("Authorization", `Bearer ${loginRes.body.data.accessToken}`);
-    expect(forbidden.status).toBe(403);
+    for (const item of nonAdminRoles) {
+      await User.create({
+        fullName: `User ${item.role}`,
+        email: item.email,
+        userCode: item.userCode,
+        password: pw,
+        role: item.role,
+        isActivated: true,
+      });
+      const loginRes = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: item.email, password: "RoleTestPass123" });
+
+      const forbidden = await request(app)
+        .get("/api/v1/academic/admin-dashboard")
+        .set("Authorization", `Bearer ${loginRes.body.data.accessToken}`);
+      expect(forbidden.status).toBe(403);
+    }
   });
 
-  it("trả về metric tổng quan, monthlyStats và classRankings theo điểm TB cho Admin", async () => {
+  it("trả về metric tổng quan, enrollmentByGrade, monthlyStats, chartData và classRankings đúng với dữ liệu mẫu", async () => {
     const pw = await hashPassword("AdminDash123");
     await User.create({
       fullName: "Admin Trường",
@@ -93,6 +101,7 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
     });
 
     const grade10 = await Grade.create({ level: 10, name: "Khối 10" });
+    const grade11 = await Grade.create({ level: 11, name: "Khối 11" });
     const subjectMath = await Subject.create({ name: "Toán", code: "TOAN_D" });
     const clsA1 = await Class.create({
       name: "10A1",
@@ -107,6 +116,12 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
       academicYear: "2025-2026",
       currentStudents: 32,
     });
+    const clsB1 = await Class.create({
+      name: "11A1",
+      grade: grade11._id,
+      academicYear: "2025-2026",
+      currentStudents: 30,
+    });
 
     const ta1 = await TeachingAssignment.create({
       class: clsA1._id,
@@ -116,6 +131,12 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
     });
     const ta2 = await TeachingAssignment.create({
       class: clsA2._id,
+      subject: subjectMath._id,
+      teacher: teacher._id,
+      academicYear: "2025-2026",
+    });
+    await TeachingAssignment.create({
+      class: clsB1._id,
       subject: subjectMath._id,
       teacher: teacher._id,
       academicYear: "2025-2026",
@@ -152,17 +173,41 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
       totalUsers: 3,
       totalTeachers: 1,
       totalStudents: 1,
-      activeClasses: 2,
+      activeClasses: 3,
       totalAssignments: 1,
       schoolAverage: 8,
     });
-    expect(res.body.data.classRankings).toHaveLength(2);
+    expect(res.body.data.enrollmentByGrade).toEqual([
+      expect.objectContaining({
+        gradeLevel: 10,
+        gradeName: "Khối 10",
+        classCount: 2,
+        totalStudents: 67,
+      }),
+      expect.objectContaining({
+        gradeLevel: 11,
+        gradeName: "Khối 11",
+        classCount: 1,
+        totalStudents: 30,
+      }),
+    ]);
+    expect(res.body.data.classRankings).toHaveLength(3);
     expect(res.body.data.classRankings[0]).toMatchObject({
       rank: 1,
       className: "10A1",
       averageScore: 9,
     });
+    expect(res.body.data.classRankings[2]).toMatchObject({
+      rank: 3,
+      className: "11A1",
+      averageScore: null,
+    });
     expect(res.body.data.monthlyStats.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.data.chartData).toBeDefined();
+    expect(res.body.data.chartData.labels).toHaveLength(res.body.data.monthlyStats.length);
+    expect(res.body.data.chartData.datasets).toHaveLength(2);
+    expect(res.body.data.chartData.datasets[0].data[0]).toBe(100);
+    expect(res.body.data.chartData.datasets[1].data[0]).toBe(80);
   }, 15000);
 });
 

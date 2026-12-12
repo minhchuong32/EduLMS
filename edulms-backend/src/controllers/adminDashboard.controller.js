@@ -20,10 +20,11 @@ const getAdminDashboardStats = async (_req, res, next) => {
   try {
     const [
       userRoleAgg,
+      enrollmentByGradeAgg,
       activeClasses,
       totalAssignments,
-      teachingAssignments,
-      taGradeAgg,
+      classGradeAgg,
+      schoolGradeAgg,
       monthlySubmissionAgg,
       monthlyGradeAgg,
     ] = await Promise.all([
@@ -31,20 +32,80 @@ const getAdminDashboardStats = async (_req, res, next) => {
         { $match: { isDeleted: { $ne: true } } },
         { $group: { _id: "$role", count: { $sum: 1 } } },
       ]),
+      Class.aggregate([
+        { $match: { isDeleted: false, isActive: true } },
+        {
+          $group: {
+            _id: "$grade",
+            classCount: { $sum: 1 },
+            totalStudents: { $sum: { $ifNull: ["$currentStudents", 0] } },
+          },
+        },
+        {
+          $lookup: {
+            from: "grades",
+            localField: "_id",
+            foreignField: "_id",
+            as: "gradeInfo",
+          },
+        },
+        { $unwind: { path: "$gradeInfo", preserveNullAndEmptyArrays: true } },
+        {
+          $project: {
+            _id: 0,
+            gradeId: "$_id",
+            gradeLevel: "$gradeInfo.level",
+            gradeName: {
+              $ifNull: [
+                "$gradeInfo.name",
+                {
+                  $cond: [
+                    { $ifNull: ["$gradeInfo.level", false] },
+                    { $concat: ["Khối ", { $toString: "$gradeInfo.level" }] },
+                    "Khác",
+                  ],
+                },
+              ],
+            },
+            classCount: 1,
+            totalStudents: 1,
+          },
+        },
+        { $sort: { gradeLevel: 1, gradeName: 1 } },
+      ]),
       Class.find({ isDeleted: false, isActive: true })
         .populate("grade", "level name")
         .populate("homeroomTeacher", "fullName userCode")
         .lean(),
       Assignment.countDocuments({ isDeleted: false }),
-      TeachingAssignment.find({ isDeleted: false }).select("_id class").lean(),
+      GradeRecord.aggregate([
+        { $match: { isDeleted: false } },
+        {
+          $lookup: {
+            from: TeachingAssignment.collection.name,
+            localField: "teachingAssignment",
+            foreignField: "_id",
+            as: "ta",
+          },
+        },
+        { $unwind: "$ta" },
+        { $match: { "ta.isDeleted": { $ne: true } } },
+        {
+          $group: {
+            _id: "$ta.class",
+            weightedSum: { $sum: { $multiply: ["$value", "$weight"] } },
+            weightSum: { $sum: "$weight" },
+            recordCount: { $sum: 1 },
+          },
+        },
+      ]),
       GradeRecord.aggregate([
         { $match: { isDeleted: false } },
         {
           $group: {
-            _id: "$teachingAssignment",
+            _id: null,
             weightedSum: { $sum: { $multiply: ["$value", "$weight"] } },
             weightSum: { $sum: "$weight" },
-            recordCount: { $sum: 1 },
           },
         },
       ]),
@@ -89,39 +150,20 @@ const getAdminDashboardStats = async (_req, res, next) => {
     const totalUsers =
       roleCounts.admin + roleCounts.teacher + roleCounts.student + roleCounts.parent;
 
-    // Map teachingAssignment -> classId
-    const taToClassMap = new Map();
-    for (const ta of teachingAssignments) {
-      if (ta.class) {
-        taToClassMap.set(ta._id.toString(), ta.class.toString());
-      }
-    }
-
-    // Tổng hợp điểm theo lớp
     const classGradeMap = new Map();
-    let schoolWeightedSum = 0;
-    let schoolWeightSum = 0;
-
-    for (const row of taGradeAgg) {
-      schoolWeightedSum += row.weightedSum || 0;
-      schoolWeightSum += row.weightSum || 0;
-      const classId = taToClassMap.get(row._id?.toString());
-      if (!classId) continue;
-
-      const prev = classGradeMap.get(classId) || {
-        weightedSum: 0,
-        weightSum: 0,
-        recordCount: 0,
-      };
-      prev.weightedSum += row.weightedSum || 0;
-      prev.weightSum += row.weightSum || 0;
-      prev.recordCount += row.recordCount || 0;
-      classGradeMap.set(classId, prev);
+    for (const row of classGradeAgg) {
+      if (!row._id) continue;
+      classGradeMap.set(row._id.toString(), {
+        weightedSum: row.weightedSum || 0,
+        weightSum: row.weightSum || 0,
+        recordCount: row.recordCount || 0,
+      });
     }
 
+    const schoolAggRow = schoolGradeAgg[0];
     const schoolAverage =
-      schoolWeightSum > 0
-        ? Math.round((schoolWeightedSum / schoolWeightSum) * 10) / 10
+      schoolAggRow && schoolAggRow.weightSum > 0
+        ? Math.round((schoolAggRow.weightedSum / schoolAggRow.weightSum) * 10) / 10
         : null;
 
     const classRankings = activeClasses
@@ -190,6 +232,22 @@ const getAdminDashboardStats = async (_req, res, next) => {
       .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
       .slice(-6);
 
+    const chartData = {
+      labels: monthlyStats.map((m) => m.label),
+      datasets: [
+        {
+          label: "Tỷ lệ nộp bài đúng hạn (%)",
+          data: monthlyStats.map((m) => m.onTimeRate),
+        },
+        {
+          label: "Điểm TB tháng (thang 100)",
+          data: monthlyStats.map((m) =>
+            m.averageScore !== null ? Math.round(m.averageScore * 10) : 0
+          ),
+        },
+      ],
+    };
+
     return successResponse(
       res,
       {
@@ -202,7 +260,9 @@ const getAdminDashboardStats = async (_req, res, next) => {
           totalAssignments,
           schoolAverage,
         },
+        enrollmentByGrade: enrollmentByGradeAgg,
         monthlyStats,
+        chartData,
         classRankings,
         systemStatus: {
           database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",

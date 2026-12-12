@@ -126,27 +126,39 @@ export const AdminDashboard = () => {
     },
   ]
 
-  const chartData = {
-    labels: monthlyStats.map((item) => item.label),
-    datasets: [
-      {
-        label: 'Tỷ lệ nộp bài đúng hạn (%)',
-        data: monthlyStats.map((item) => item.onTimeRate ?? 0),
-        backgroundColor: 'rgba(37, 99, 235, 0.8)',
-        borderRadius: 8,
-      },
-      {
-        label: 'Điểm TB tháng (thang 10 → ×10)',
-        data: monthlyStats.map((item) =>
-          item.averageScore !== null && item.averageScore !== undefined
-            ? Math.round(item.averageScore * 10)
-            : 0
-        ),
-        backgroundColor: 'rgba(16, 185, 129, 0.75)',
-        borderRadius: 8,
-      },
-    ],
-  }
+  const DATASET_STYLES = [
+    { backgroundColor: 'rgba(37, 99, 235, 0.8)', borderRadius: 8 },
+    { backgroundColor: 'rgba(16, 185, 129, 0.75)', borderRadius: 8 },
+  ]
+
+  const chartData =
+    data?.chartData && Array.isArray(data.chartData.labels)
+      ? {
+          labels: data.chartData.labels,
+          datasets: (data.chartData.datasets || []).map((ds, idx) => ({
+            ...ds,
+            ...(DATASET_STYLES[idx] || DATASET_STYLES[0]),
+          })),
+        }
+      : {
+          labels: monthlyStats.map((item) => item.label),
+          datasets: [
+            {
+              label: 'Tỷ lệ nộp bài đúng hạn (%)',
+              data: monthlyStats.map((item) => item.onTimeRate ?? 0),
+              ...DATASET_STYLES[0],
+            },
+            {
+              label: 'Điểm TB tháng (thang 100)',
+              data: monthlyStats.map((item) =>
+                item.averageScore !== null && item.averageScore !== undefined
+                  ? Math.round(item.averageScore * 10)
+                  : 0
+              ),
+              ...DATASET_STYLES[1],
+            },
+          ],
+        }
 
   const chartOptions = {
     responsive: true,
