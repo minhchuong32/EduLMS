@@ -2,6 +2,8 @@ const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./config/swagger");
 
 const apiRoutes = require("./routes");
 const { notFound, errorHandler } = require("./middlewares");
@@ -44,6 +46,20 @@ app.use(cookieParser());
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(rejectMongoOperators);
+
+// Tài liệu API Swagger / OpenAPI
+app.get("/api-docs.json", (_req, res) => {
+  res.setHeader("Content-Type", "application/json");
+  res.send(swaggerSpec);
+});
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    explorer: true,
+    customSiteTitle: "Edu-LMS API Documentation",
+  })
+);
 
 // Hỗ trợ cả /api và /api/v1 kèm rate limiter chung
 app.use("/api/v1", apiLimiter, apiRoutes);

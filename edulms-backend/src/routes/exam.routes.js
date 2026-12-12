@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const {
   protect,
   canCreateExam,
@@ -12,6 +12,56 @@ const router = express.Router();
 // Tất cả các route quản lý và xem đề kiểm tra đều yêu cầu đăng nhập
 router.use(protect);
 
+/**
+ * @openapi
+ * /exams:
+ *   get:
+ *     tags: [Exams]
+ *     summary: Lấy danh sách đề kiểm tra
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Danh sách đề kiểm tra
+ *   post:
+ *     tags: [Exams]
+ *     summary: Tạo đề kiểm tra (thủ công hoặc ngẫu nhiên)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Tạo đề kiểm tra thành công
+ * /exams/{id}/submit:
+ *   post:
+ *     tags: [Exams]
+ *     summary: Học sinh nộp bài kiểm tra và chấm điểm tự động
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Kết quả bài làm và điểm số
+ * /exams/{id}/publish:
+ *   patch:
+ *     tags: [Exams]
+ *     summary: Phát hành đề kiểm tra cho học sinh (Giáo viên / Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Phát hành thành công
+ */
 // 1. Tạo danh sách câu hỏi ngẫu nhiên xem trước (preview)
 router.post(
   "/preview-random",

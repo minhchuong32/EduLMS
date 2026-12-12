@@ -29,6 +29,48 @@ router.post(
   submissionController.submitAssignment
 );
 
+/**
+ * @openapi
+ * /assignments:
+ *   get:
+ *     tags: [Assignments]
+ *     summary: Lấy danh sách bài tập theo phân công giảng dạy hoặc lớp học sinh
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: teachingAssignment
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [open, locked]
+ *     responses:
+ *       200:
+ *         description: Danh sách bài tập
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *   post:
+ *     tags: [Assignments]
+ *     summary: Tạo mới bài tập (Giáo viên phụ trách / Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/AssignmentRequest'
+ *     responses:
+ *       201:
+ *         description: Tạo bài tập thành công
+ *       400:
+ *         $ref: '#/components/responses/BadRequest400'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 // 1. Lấy danh sách bài tập (hỗ trợ lọc theo teachingAssignment, status, search)
 router.get(
   "/",
@@ -60,6 +102,60 @@ router.get(
   assignmentController.getAssignments
 );
 
+/**
+ * @openapi
+ * /assignments/{id}:
+ *   get:
+ *     tags: [Assignments]
+ *     summary: Lấy chi tiết bài tập theo ID
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Chi tiết bài tập
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ *       404:
+ *         $ref: '#/components/responses/NotFound404'
+ *   put:
+ *     tags: [Assignments]
+ *     summary: Cập nhật bài tập theo ID
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Cập nhật bài tập thành công
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ *   delete:
+ *     tags: [Assignments]
+ *     summary: Xóa mềm bài tập theo ID
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Xóa bài tập thành công
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 // 4. Lấy chi tiết một bài tập theo ID (Kiểm tra quyền theo TeachingAssignment)
 router.get(
   "/:id",

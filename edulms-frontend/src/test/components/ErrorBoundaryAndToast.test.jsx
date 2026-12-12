@@ -23,7 +23,7 @@ const ToastTrigger = () => {
 
 describe('ErrorBoundary & ToastProvider', () => {
   it('ErrorBoundary bắt lỗi render và hiển thị giao diện fallback an toàn', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => { })
     render(
       <ErrorBoundary>
         <BrokenComponent />

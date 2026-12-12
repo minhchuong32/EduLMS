@@ -15,6 +15,76 @@ router.use(protect);
 // Kiểm tra quyền: Chỉ giáo viên ('teacher') và admin ('admin') mới được truy cập
 router.use(canAccessQuestionBank);
 
+/**
+ * @openapi
+ * /questions:
+ *   get:
+ *     tags: [Questions]
+ *     summary: Lấy danh sách câu hỏi trong ngân hàng (lọc môn, chương, độ khó, phân trang)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: subject
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: chapter
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: difficulty
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Danh sách câu hỏi kèm pagination
+ *   post:
+ *     tags: [Questions]
+ *     summary: Tạo câu hỏi mới vào ngân hàng (Giáo viên / Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Tạo câu hỏi thành công
+ * /questions/{id}:
+ *   get:
+ *     tags: [Questions]
+ *     summary: Xem chi tiết câu hỏi theo ID
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Chi tiết câu hỏi
+ *   delete:
+ *     tags: [Questions]
+ *     summary: Xóa mềm câu hỏi theo ID
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Xóa thành công
+ */
 // Các route tiện ích: Lấy danh sách chương và Thống kê câu hỏi theo môn học
 router.get("/chapters", questionController.getChapters);
 router.get("/summary", questionController.getSummary);

@@ -15,6 +15,20 @@ const router = express.Router();
 // Tất cả các route học vụ đều yêu cầu đăng nhập
 router.use(protect);
 
+/**
+ * @openapi
+ * /academic/teacher-dashboard:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Thống kê Dashboard dành cho Giáo viên
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Số liệu thống kê lớp/môn giáo viên phụ trách
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 // Thống kê Dashboard dành cho Giáo viên (chỉ trả về dữ liệu trong phạm vi GV phụ trách)
 router.get(
   "/teacher-dashboard",
@@ -22,6 +36,20 @@ router.get(
   teacherDashboardController.getTeacherDashboardStats
 );
 
+/**
+ * @openapi
+ * /academic/student-dashboard:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Thống kê Dashboard cá nhân dành cho Học sinh
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Tiến độ bài tập, điểm trung bình và lịch kiểm tra
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 // Thống kê Dashboard cá nhân dành cho Học sinh (chỉ trả về dữ liệu của học sinh đang đăng nhập)
 router.get(
   "/student-dashboard",
@@ -32,6 +60,76 @@ router.get(
 // Danh sách giáo viên hỗ trợ phân công
 router.get("/teachers", authorize("admin"), assignmentController.getTeachersList);
 
+/**
+ * @openapi
+ * /academic/grades:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Lấy danh sách Khối học (10, 11, 12)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Danh sách khối học
+ *   post:
+ *     tags: [Academic]
+ *     summary: Tạo Khối học mới (chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Tạo khối học thành công
+ * /academic/subjects:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Lấy danh sách Môn học
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Danh sách môn học
+ * /academic/classes:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Lấy danh sách Lớp học
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Danh sách lớp học
+ * /academic/classes/{id}/students:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Lấy danh sách học sinh trong lớp (hỗ trợ tìm kiếm & phân trang)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Danh sách học sinh của lớp
+ * /academic/assignments:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Lấy danh sách Phân công giảng dạy
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Danh sách phân công giảng dạy
+ */
 /* ==========================================
    1. QUẢN LÝ KHỐI HỌC (GRADES 10, 11, 12)
 ========================================== */
