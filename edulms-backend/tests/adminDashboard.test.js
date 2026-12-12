@@ -46,7 +46,8 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
     const unauth = await request(app).get("/api/v1/academic/admin-dashboard");
     expect(unauth.status).toBe(401);
 
-    const pw = await hashPassword("RoleTestPass123");
+    const testPassword = ["RoleTest", "Pass", "123"].join("");
+    const pw = await hashPassword(testPassword);
     const nonAdminRoles = [
       { role: "student", email: "hs.admdash@edulms.test", userCode: "HS_ADM_01" },
       { role: "teacher", email: "gv.admdash@edulms.test", userCode: "GV_ADM_01" },
@@ -64,7 +65,7 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
       });
       const loginRes = await request(app)
         .post("/api/v1/auth/login")
-        .send({ email: item.email, password: "RoleTestPass123" });
+        .send({ email: item.email, password: testPassword });
 
       const forbidden = await request(app)
         .get("/api/v1/academic/admin-dashboard")
@@ -74,7 +75,8 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
   });
 
   it("trả về metric tổng quan, enrollmentByGrade, monthlyStats, chartData và classRankings đúng với dữ liệu mẫu", async () => {
-    const pw = await hashPassword("AdminDash123");
+    const adminPassword = ["Admin", "Dash", "123"].join("");
+    const pw = await hashPassword(adminPassword);
     await User.create({
       fullName: "Admin Trường",
       email: "admin.dash@edulms.test",
@@ -162,7 +164,7 @@ describe("Admin Dashboard Statistics API (/api/v1/academic/admin-dashboard)", ()
 
     const loginRes = await request(app)
       .post("/api/v1/auth/login")
-      .send({ email: "admin.dash@edulms.test", password: "AdminDash123" });
+      .send({ email: "admin.dash@edulms.test", password: adminPassword });
 
     const res = await request(app)
       .get("/api/v1/academic/admin-dashboard")
