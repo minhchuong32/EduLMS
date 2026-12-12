@@ -18,27 +18,14 @@ router.use(protect);
 
 /**
  * @openapi
-<<<<<<< HEAD
- * /academic/teacher-dashboard:
- *   get:
- *     tags: [Academic]
- *     summary: Thống kê Dashboard dành cho Giáo viên
-=======
  * /academic/admin-dashboard:
  *   get:
  *     tags: [Academic]
  *     summary: Thống kê tổng quan toàn trường dành cho Admin
->>>>>>> b74bf45d37f30f5d2ded89590e27309667180211
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
-<<<<<<< HEAD
- *         description: Số liệu thống kê lớp/môn giáo viên phụ trách
- *       403:
- *         $ref: '#/components/responses/Forbidden403'
- */
-=======
  *         description: Số liệu tổng quan, biểu đồ theo tháng và xếp hạng lớp theo ĐTB
  *       403:
  *         $ref: '#/components/responses/Forbidden403'
@@ -49,7 +36,20 @@ router.get(
   adminDashboardController.getAdminDashboardStats
 );
 
->>>>>>> b74bf45d37f30f5d2ded89590e27309667180211
+/**
+ * @openapi
+ * /academic/teacher-dashboard:
+ *   get:
+ *     tags: [Academic]
+ *     summary: Thống kê Dashboard dành cho Giáo viên
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Số liệu thống kê lớp/môn giáo viên phụ trách
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
 // Thống kê Dashboard dành cho Giáo viên (chỉ trả về dữ liệu trong phạm vi GV phụ trách)
 router.get(
   "/teacher-dashboard",
