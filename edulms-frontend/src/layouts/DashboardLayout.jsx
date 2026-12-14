@@ -37,14 +37,14 @@ export const DashboardLayout = () => {
   }, [isMobileSidebarOpen])
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100">
+    <div className="min-h-screen flex flex-col bg-slate-100 overflow-x-clip">
       {/* Top Header kèm nút Hamburger cho thiết bị di động */}
       <Header
         onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
         isSidebarOpen={isMobileSidebarOpen}
       />
 
-      <div className="flex flex-1 relative">
+      <div className="flex flex-1 min-w-0 relative">
         {/* Sidebar cố định trên Desktop (md: trở lên) */}
         <div className="hidden md:block shrink-0">
           <Sidebar />
@@ -102,7 +102,7 @@ export const DashboardLayout = () => {
         </div>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full">
+        <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 overflow-y-auto w-full">
           <Outlet />
         </main>
       </div>
