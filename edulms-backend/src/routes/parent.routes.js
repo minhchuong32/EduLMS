@@ -70,26 +70,19 @@ router.get(
   parentController.getLinkedChildren
 );
 
-// 2. Lấy tổng hợp điểm số và điểm danh của từng học sinh được liên kết
+// 2. Lấy tổng hợp điểm số của từng học sinh được liên kết
 router.get(
   "/children/:studentId",
   authorize("parent"),
   verifyParentChildAccess,
-  parentController.getLinkedChildAcademicAndAttendance
+  parentController.getLinkedChildAcademic
 );
 
 router.get(
   "/children/:studentId/grades",
   authorize("parent"),
   verifyParentChildAccess,
-  parentController.getLinkedChildAcademicAndAttendance
-);
-
-router.get(
-  "/children/:studentId/attendance",
-  authorize("parent"),
-  verifyParentChildAccess,
-  parentController.getLinkedChildAcademicAndAttendance
+  parentController.getLinkedChildAcademic
 );
 
 // 3. Lấy danh sách thông báo từ nhà trường và giáo viên của từng học sinh được liên kết

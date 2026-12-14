@@ -132,23 +132,7 @@ const buildChildAcademicAndAttendanceSummary = async (
   );
   const academicPerformance = classifyAcademicPerformance(currentGPA);
 
-  // 3. Tổng hợp thông tin điểm danh / chuyên cần của học sinh (để tương thích đầy đủ API tra cứu điểm & điểm danh)
-  const attendanceRate =
-    typeof studentDoc.attendanceRate === "number"
-      ? studentDoc.attendanceRate
-      : typeof classDoc?.attendanceRate === "number"
-        ? classDoc.attendanceRate
-        : 100;
-  const absentCount = Number(studentDoc.absentCount) || 0;
-  const excusedAbsentCount = Number(studentDoc.excusedAbsentCount) || 0;
-  const unexcusedAbsentCount = Math.max(0, absentCount - excusedAbsentCount);
-  const totalSessions = Number(studentDoc.totalSessions) || 45;
-  const presentCount = Math.max(0, totalSessions - absentCount);
-  const attendanceRecords = Array.isArray(studentDoc.attendanceRecords)
-    ? studentDoc.attendanceRecords
-    : [];
-
-  // 4. Truy vấn danh sách thông báo từ nhà trường và giáo viên của học sinh
+  // 3. Truy vấn danh sách thông báo từ nhà trường và giáo viên của học sinh
   const notifQuery = Notification.find({
     recipient: studentDoc._id,
     isDeleted: false,
@@ -194,21 +178,6 @@ const buildChildAcademicAndAttendanceSummary = async (
       totalRecords: gradeRecords.length,
       subjects,
       records: gradeRecords,
-    },
-    attendance: {
-      attendanceRate,
-      totalSessions,
-      presentCount,
-      absentCount,
-      excusedAbsentCount,
-      unexcusedAbsentCount,
-      status:
-        attendanceRate >= 95
-          ? "Chuyên cần tốt"
-          : attendanceRate >= 85
-            ? "Đảm bảo chuyên cần"
-            : "Cần lưu ý chuyên cần",
-      records: attendanceRecords,
     },
     notifications,
     unreadNotificationsCount,
@@ -287,9 +256,6 @@ const getLinkedChildren = async (req, res, next) => {
             currentGPA: summary.grades.currentGPA,
             academicPerformance: summary.grades.academicPerformance,
             totalSubjects: summary.grades.totalSubjects,
-            attendanceRate: summary.attendance.attendanceRate,
-            absentCount: summary.attendance.absentCount,
-            attendanceStatus: summary.attendance.status,
           };
         })
     );
@@ -315,11 +281,11 @@ const getLinkedChildren = async (req, res, next) => {
 };
 
 /**
- * [GET] /api/v1/parent/children/:studentId/overview
- * (Hoặc /grades, /attendance)
- * API lấy điểm và điểm danh của từng học sinh được liên kết với tài khoản Phụ huynh
+ * [GET] /api/v1/parent/children/:studentId
+ * (Hoặc /grades)
+ * API lấy điểm số của từng học sinh được liên kết với tài khoản Phụ huynh
  */
-const getLinkedChildAcademicAndAttendance = async (req, res, next) => {
+const getLinkedChildAcademic = async (req, res, next) => {
   try {
     const targetChildId = req.targetChildId || req.params.studentId;
     const authorizedChildrenIds = req.authorizedChildrenIds || [];
@@ -340,9 +306,7 @@ const getLinkedChildAcademicAndAttendance = async (req, res, next) => {
     const studentDoc =
       studentQuery && typeof studentQuery.select === "function"
         ? await studentQuery
-            .select(
-              "_id fullName userCode email className classRef attendanceRate absentCount excusedAbsentCount totalSessions attendanceRecords"
-            )
+            .select("_id fullName userCode email className classRef")
             .lean()
         : await studentQuery;
 
@@ -362,7 +326,7 @@ const getLinkedChildAcademicAndAttendance = async (req, res, next) => {
     return successResponse(
       res,
       detail,
-      `Lấy dữ liệu điểm số và điểm danh của học sinh ${studentDoc.fullName} thành công`
+      `Lấy dữ liệu điểm số của học sinh ${studentDoc.fullName} thành công`
     );
   } catch (error) {
     next(error);
@@ -543,7 +507,7 @@ const linkParentWithChildren = async (req, res, next) => {
 
 module.exports = {
   getLinkedChildren,
-  getLinkedChildAcademicAndAttendance,
+  getLinkedChildAcademic,
   getLinkedChildNotifications,
   linkParentWithChildren,
 };
