@@ -353,7 +353,7 @@ const UsersManagementPage = () => {
             setRoleFilter(e.target.value)
             setPage(1)
           }}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="w-full md:w-auto px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
         >
           <option value="">Tất cả vai trò</option>
           <option value="admin">Quản trị viên</option>
@@ -368,7 +368,7 @@ const UsersManagementPage = () => {
             setStatusFilter(e.target.value)
             setPage(1)
           }}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="w-full md:w-auto px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
         >
           <option value="">Mọi trạng thái</option>
           <option value="true">Đã kích hoạt</option>
@@ -531,8 +531,8 @@ const UsersManagementPage = () => {
 
       {/* Modal Thêm / Sửa người dùng */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-slate-900">
                 {editingUser ? 'Cập nhật người dùng' : 'Thêm người dùng mới'}
