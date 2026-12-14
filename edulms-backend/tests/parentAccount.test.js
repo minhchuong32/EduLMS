@@ -15,7 +15,7 @@ const {
 } = require("../src/middlewares/gradeRecordPermission.middleware");
 const {
   getLinkedChildren,
-  getLinkedChildAcademicAndAttendance,
+  getLinkedChildAcademic,
   getLinkedChildNotifications,
   linkParentWithChildren,
 } = require("../src/controllers/parent.controller");
@@ -539,8 +539,6 @@ describe("Parent-Child Linking (childrenRefs), Excel Import, Linked Children API
         className: "10A1",
         currentGPA: 9.0,
         academicPerformance: "Xuất sắc",
-        attendanceRate: 98,
-        absentCount: 1,
       });
 
       expect(secondChild).toMatchObject({
@@ -550,55 +548,43 @@ describe("Parent-Child Linking (childrenRefs), Excel Import, Linked Children API
         className: "12B2",
         currentGPA: 7.5,
         academicPerformance: "Khá",
-        attendanceRate: 92,
-        absentCount: 3,
       });
     });
 
-    it("GET /api/v1/parent/children/:studentId trả về chính xác điểm số và điểm danh của từng người con trong childrenRefs", async () => {
+    it("GET /api/v1/parent/children/:studentId trả về chính xác điểm số của từng người con trong childrenRefs", async () => {
       // Truy vấn con thứ 1 (child1Id)
       const resChild1 = await invokeParentPipeline({
         token: parentToken,
         method: "GET",
         params: { studentId: child1Id },
-        controller: getLinkedChildAcademicAndAttendance,
+        controller: getLinkedChildAcademic,
       });
 
       expect(resChild1.status).toBe(200);
       expect(resChild1.body.data.student._id).toBe(child1Id);
       expect(resChild1.body.data.grades.currentGPA).toBe(9.0);
-      expect(resChild1.body.data.attendance).toMatchObject({
-        attendanceRate: 98,
-        absentCount: 1,
-        excusedAbsentCount: 1,
-        unexcusedAbsentCount: 0,
-      });
+      expect(resChild1.body.data.attendance).toBeUndefined();
 
       // Truy vấn con thứ 2 (child2Id)
       const resChild2 = await invokeParentPipeline({
         token: parentToken,
         method: "GET",
         params: { studentId: child2Id },
-        controller: getLinkedChildAcademicAndAttendance,
+        controller: getLinkedChildAcademic,
       });
 
       expect(resChild2.status).toBe(200);
       expect(resChild2.body.data.student._id).toBe(child2Id);
       expect(resChild2.body.data.grades.currentGPA).toBe(7.5);
-      expect(resChild2.body.data.attendance).toMatchObject({
-        attendanceRate: 92,
-        absentCount: 3,
-        excusedAbsentCount: 2,
-        unexcusedAbsentCount: 1,
-      });
+      expect(resChild2.body.data.attendance).toBeUndefined();
     });
 
-    it("trả về HTTP 403 khi Phụ huynh cố truy vấn điểm/điểm danh của một học sinh KHÔNG nằm trong childrenRefs", async () => {
+    it("trả về HTTP 403 khi Phụ huynh cố truy vấn điểm của một học sinh KHÔNG nằm trong childrenRefs", async () => {
       const res = await invokeParentPipeline({
         token: parentToken,
         method: "GET",
         params: { studentId: unlinkedStudentId },
-        controller: getLinkedChildAcademicAndAttendance,
+        controller: getLinkedChildAcademic,
       });
 
       expect(res.status).toBe(403);
