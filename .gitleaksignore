@@ -4,4 +4,6 @@
 edulms-backend/.env.example:generic-api-key:26
 # False positive on test fixture password ("ActivatedPass123") in auth.integration.test.js
 e0ce1e41ce3856540f4593b43433b880a8ff3002:edulms-backend/tests/auth.integration.test.js:generic-api-key:89
+# False positive on E2E test JWT_SECRET placeholder in e2e/run-e2e.js
+fe9b4064f1c1174354ddabe34ffbdd63c0394e4f:e2e/run-e2e.js:generic-api-key:4
 

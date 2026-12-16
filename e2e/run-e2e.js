@@ -1,8 +1,9 @@
 const path = require("path");
+const crypto = require("crypto");
 process.env.NODE_ENV = "test";
 process.env.MONGO_URI = "mongodb://localhost:27017/edulms_e2e";
-process.env.JWT_SECRET = "e2e_test_jwt_secret_key_at_least_32_characters_long";
-process.env.JWT_REFRESH_SECRET = "e2e_test_refresh_secret_key_at_least_32_chars_long";
+process.env.JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex");
+process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || crypto.randomBytes(32).toString("hex");
 process.env.CLIENT_URL = "http://localhost:5173";
 
 const beRoot = path.resolve(__dirname, "../edulms-backend");
