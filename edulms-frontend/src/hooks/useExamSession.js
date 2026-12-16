@@ -70,7 +70,8 @@ export default function useExamSession(examId, exam, onSubmitDone) {
       .getServerTime()
       .then((res) => {
         if (!isMounted) return
-        const serverTime = res?.data?.data?.serverTime ?? Date.now()
+        const serverPayload = res?.data?.data ?? res?.data
+        const serverTime = serverPayload?.serverTime ?? Date.now()
         const offset = serverTime - Date.now()
         setServerOffset(offset)
 
@@ -139,7 +140,7 @@ export default function useExamSession(examId, exam, onSubmitDone) {
         startedAt: startedAt ? new Date(startedAt).toISOString() : undefined,
       })
       clearSession(examId)
-      if (onSubmitDone) onSubmitDone(res?.data?.data)
+      if (onSubmitDone) onSubmitDone(res?.data?.data ?? res?.data)
     } catch (err) {
       const msg =
         err?.response?.data?.message ?? 'Nộp bài thất bại. Vui lòng thử lại.'

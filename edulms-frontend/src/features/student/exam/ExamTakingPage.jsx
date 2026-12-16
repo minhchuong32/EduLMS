@@ -65,6 +65,13 @@ export default function ExamTakingPage() {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [showConfirm, setShowConfirm] = useState(false)
   const [result, setResult] = useState(null) // kết quả sau khi nộp
+  const [retryCount, setRetryCount] = useState(0)
+
+  const handleRetry = useCallback(() => {
+    setLoading(true)
+    setFetchError(null)
+    setRetryCount((c) => c + 1)
+  }, [])
 
   // Callback khi nộp bài thành công
   const handleSubmitDone = useCallback((data) => {
@@ -84,7 +91,11 @@ export default function ExamTakingPage() {
       .getExamById(examId)
       .then((res) => {
         if (!isMounted) return
-        const data = res?.data?.data
+        const data = res?.data?.data ?? res?.data
+        if (!data || typeof data !== 'object') {
+          setFetchError('Không thể tải dữ liệu đề kiểm tra.')
+          return
+        }
         // Nếu đã nộp trước đó, load kết quả luôn
         if (data?.hasSubmitted && data?.attempt) {
           setResult(data.attempt)
@@ -102,7 +113,7 @@ export default function ExamTakingPage() {
     return () => {
       isMounted = false
     }
-  }, [examId])
+  }, [examId, retryCount])
 
   const questions = exam?.questions ?? []
   const currentQuestion = questions[currentIndex] ?? null
@@ -130,13 +141,22 @@ export default function ExamTakingPage() {
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
         <AlertTriangle className="w-10 h-10 text-red-400" />
         <p className="text-red-600 font-medium">{fetchError}</p>
-        <button
-          type="button"
-          onClick={() => navigate('/student/exams')}
-          className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium"
-        >
-          Quay lại
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-medium"
+          >
+            Thử lại
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/student/exams')}
+            className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium"
+          >
+            Quay lại
+          </button>
+        </div>
       </div>
     )
   }
@@ -150,6 +170,34 @@ export default function ExamTakingPage() {
         onBack={() => navigate('/student/exams')}
         backButtonLabel="Quay lại lớp học"
       />
+    )
+  }
+
+  // Không có dữ liệu đề hoặc không có câu hỏi: không hiện đồng hồ 00:00 hay nút Nộp bài
+  if (!exam || questions.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <AlertTriangle className="w-10 h-10 text-amber-500" />
+        <p className="text-gray-700 font-medium">
+          Đề kiểm tra hiện không có câu hỏi hoặc không thể tải dữ liệu.
+        </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-medium"
+          >
+            Thử lại
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/student/exams')}
+            className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium"
+          >
+            Quay lại
+          </button>
+        </div>
+      </div>
     )
   }
 

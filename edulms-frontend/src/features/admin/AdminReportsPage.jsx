@@ -110,12 +110,12 @@ const AdminReportsPage = () => {
             Tổng hợp sĩ số theo khối, kết quả theo môn học, bảng tổng kết lớp và xuất CSV.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <select
             aria-label="Chọn năm học"
             value={academicYear}
             onChange={(e) => setAcademicYear(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+            className="w-full sm:w-auto px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
           >
             <option value="">Tất cả năm học</option>
             {academicYears.map((yr) => (
@@ -128,7 +128,7 @@ const AdminReportsPage = () => {
             aria-label="Chọn học kỳ"
             value={semester}
             onChange={(e) => setSemester(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+            className="w-full sm:w-auto px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
           >
             <option value="">Cả năm (HK1 + HK2)</option>
             <option value="HK1">Học kỳ 1</option>
@@ -138,7 +138,7 @@ const AdminReportsPage = () => {
             type="button"
             onClick={handleExportCsv}
             disabled={exporting || loading}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 disabled:opacity-50"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
             {exporting ? 'Đang xuất...' : 'Xuất CSV'}

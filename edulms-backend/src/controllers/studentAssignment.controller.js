@@ -31,7 +31,7 @@ const addStudentsToClass = async (req, res, next) => {
     const result = await studentAssignmentService.addStudentsToClass(
       req.params.id,
       req.body,
-      req.user._id
+      req.user.userId
     );
     return successResponse(
       res,
@@ -50,7 +50,7 @@ const removeStudentFromClass = async (req, res, next) => {
       req.params.id,
       req.params.studentId,
       req.body,
-      req.user._id
+      req.user.userId
     );
     return successResponse(res, result, result.message);
   } catch (error) {
@@ -62,7 +62,7 @@ const transferStudent = async (req, res, next) => {
   try {
     const result = await studentAssignmentService.transferStudent(
       req.body,
-      req.user._id
+      req.user.userId
     );
     return successResponse(res, result, result.message);
   } catch (error) {
