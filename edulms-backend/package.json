@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "test": "jest --runInBand",
     "test:ci": "jest --coverage --runInBand --ci",
+    "test:e2e": "node ../e2e/run-e2e.js",
     "seed": "node src/scripts/seed.js",
     "seed:reset": "node src/scripts/seed.js --reset",
     "seed:dry-run": "node src/scripts/seed.js --dry-run",
