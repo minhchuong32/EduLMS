@@ -179,4 +179,79 @@ describe('ExamTakingPage Integration Tests', () => {
       expect(screen.getByText('10.00')).toBeInTheDocument()
     })
   })
+
+  it('đọc đúng response đã unwrap từ axiosClient ({ success, data }) và hiển thị đầy đủ đề, đồng hồ, kết quả', async () => {
+    examApi.getServerTime.mockResolvedValue({ success: true, data: { serverTime: Date.now() } })
+    examApi.getExamById.mockResolvedValue({
+      success: true,
+      data: {
+        _id: 'exam_unwrapped',
+        title: 'Đề 15 phút Unwrapped',
+        duration: 15,
+        hasSubmitted: false,
+        questions: [
+          { _id: 'q1', content: '2 + 2 = ?', options: ['3', '4', '5', '6'] },
+        ],
+      },
+    })
+    examApi.submitExam.mockResolvedValue({
+      success: true,
+      data: { score: 10, totalQuestions: 1, correctCount: 1, answers: [] },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/student/exams/exam_unwrapped/take']}>
+        <Routes>
+          <Route path="/student/exams/:examId/take" element={<ExamTakingPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Đề 15 phút Unwrapped')).toBeInTheDocument()
+      expect(screen.getByText('2 + 2 = ?')).toBeInTheDocument()
+    })
+    expect(screen.queryByText('00:00')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('4'))
+    fireEvent.click(screen.getByRole('button', { name: /^Nộp bài$/i }))
+    await waitFor(() => expect(screen.getByText('Xác nhận nộp bài')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /Xác nhận nộp/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Kết quả bài làm')).toBeInTheDocument()
+    })
+  })
+
+  it('không hiện đồng hồ 00:00 hay nút Nộp bài khi không tải được đề hoặc đề rỗng, và có nút Thử lại khi API lỗi', async () => {
+    examApi.getServerTime.mockResolvedValue({ success: true, data: { serverTime: Date.now() } })
+    examApi.getExamById
+      .mockRejectedValueOnce({ response: { data: { message: 'Mất kết nối máy chủ' } } })
+      .mockResolvedValueOnce({
+        success: true,
+        data: { _id: 'exam_empty', title: 'Đề rỗng', duration: 15, questions: [] },
+      })
+
+    render(
+      <MemoryRouter initialEntries={['/student/exams/exam_err/take']}>
+        <Routes>
+          <Route path="/student/exams/:examId/take" element={<ExamTakingPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Mất kết nối máy chủ')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Thử lại/i })).toBeInTheDocument()
+    })
+    expect(screen.queryByText('00:00')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Nộp bài$/i })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Thử lại/i }))
+    await waitFor(() => {
+      expect(screen.getByText(/không có câu hỏi|không thể tải/i)).toBeInTheDocument()
+    })
+    expect(screen.queryByText('00:00')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Nộp bài$/i })).not.toBeInTheDocument()
+  })
 })

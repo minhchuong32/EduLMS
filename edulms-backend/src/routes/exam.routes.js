@@ -94,6 +94,15 @@ router.post("/", canCreateExam, (req, res, next) => {
 // 4. Lấy danh sách đề kiểm tra (giáo viên xem đề của mình/phân công; học sinh chỉ xem đề đã phát hành của lớp)
 router.get("/", examController.getExams);
 
+// 4.1. Đồng bộ thời gian máy chủ cho đồng hồ đếm ngược
+router.get("/server-time", (_req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "Lấy thời gian máy chủ thành công",
+    data: { serverTime: Date.now() },
+  });
+});
+
 // 5. Lấy chi tiết đề kiểm tra (học sinh không nhận correctIndex và explanation)
 router.get("/:id", canViewExamDetail, examController.getExamById);
 
