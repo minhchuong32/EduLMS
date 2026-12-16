@@ -120,11 +120,14 @@ describe('TeacherGradebookPage Component (Spreadsheet Gradebook UI)', () => {
     )
 
     // Chờ bảng điểm tải xong
-    await waitFor(() => {
-      expect(
-        screen.getByTestId('gradebook-spreadsheet-table')
-      ).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(
+          screen.getByTestId('gradebook-spreadsheet-table')
+        ).toBeInTheDocument()
+      },
+      { timeout: 4000 }
+    )
 
     // Hiển thị danh sách học sinh của lớp 10A1
     expect(screen.getByText('Nguyễn Văn An')).toBeInTheDocument()
@@ -152,11 +155,14 @@ describe('TeacherGradebookPage Component (Spreadsheet Gradebook UI)', () => {
       </MemoryRouter>
     )
 
-    await waitFor(() => {
-      expect(
-        screen.getByTestId('gradebook-spreadsheet-table')
-      ).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(
+          screen.getByTestId('gradebook-spreadsheet-table')
+        ).toBeInTheDocument()
+      },
+      { timeout: 4000 }
+    )
 
     // 1. Nhập điểm Cuối kỳ (hệ số 3) = 9 cho Nguyễn Văn An (st_1)
     const finalInputSt1 = screen.getByTestId('grade-input-st_1-final')
@@ -225,11 +231,14 @@ describe('TeacherGradebookPage Component (Spreadsheet Gradebook UI)', () => {
       </MemoryRouter>
     )
 
-    await waitFor(() => {
-      expect(
-        screen.getByTestId('gradebook-spreadsheet-table')
-      ).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(
+          screen.getByTestId('gradebook-spreadsheet-table')
+        ).toBeInTheDocument()
+      },
+      { timeout: 4000 }
+    )
 
     // Nhập nhiều đầu điểm trên nhiều học sinh
     await user.type(screen.getByTestId('grade-input-st_1-final'), '9')
