@@ -317,7 +317,7 @@ export const TeacherQuestionExamPage = () => {
           subject: currentExamSubjectId,
           chapter: manualFilterChapter || undefined,
           difficulty: manualFilterDifficulty || undefined,
-          limit: 100,
+          limit: 50,
         }
         const res = await questionApi.getQuestions(params)
         if (!ignore && res?.data) {

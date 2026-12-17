@@ -9,6 +9,7 @@ const {
 } = require("../controllers/auth.controller");
 const { protect } = require("../middlewares");
 const {
+  loginIpLimiter,
   loginLimiter,
   activationLimiter,
   refreshLimiter,
@@ -114,6 +115,7 @@ router.post(
 // Đăng nhập
 router.post(
   "/login",
+  loginIpLimiter,
   loginLimiter,
   validateBody({
     email: { required: true, type: "string", maxLength: 254, label: "Email" },

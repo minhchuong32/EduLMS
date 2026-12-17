@@ -407,7 +407,7 @@ const getMyNotifications = async (userId, query = {}) => {
   const hasPagination =
     query.page !== undefined || query.limit !== undefined;
   const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
-  const limitNum = Math.max(1, Math.min(100, parseInt(query.limit, 10) || 20));
+  const limitNum = Math.max(1, Math.min(50, parseInt(query.limit, 10) || 20));
   const skip = (pageNum - 1) * limitNum;
 
   const notifQuery = Notification.find(filter);
