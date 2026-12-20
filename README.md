@@ -293,7 +293,7 @@ Các URL staging hiện tại:
 | ---------------- | ------------------------------------------------- |
 | **Frontend**     | `https://edu-lms-n34z.vercel.app/`                |
 | **Backend API**  | `https://edulms-backend-709y.onrender.com/api/v1` |
-| **Health check** | `https://edulms-backend-709y.onrender.com/health` |
+| **Health check** | `https://edulms-backend-709y.onrender.com/api/v1/health` |
 
 
 ## Quy trình deploy

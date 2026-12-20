@@ -7,9 +7,17 @@ const buildRateLimitHandler = (message) => (_req, res) => {
   });
 };
 
+/**
+ * Chỉ cho phép bỏ qua giới hạn apiLimiter khi chạy kiểm thử tải ở môi trường phi production.
+ * Mặc định tắt và luôn bị bỏ qua khi NODE_ENV === "production".
+ */
+const isLoadTestMode = () =>
+  process.env.LOAD_TEST_MODE === "true" && process.env.NODE_ENV !== "production";
+
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 300,
+  skip: () => isLoadTestMode(),
   standardHeaders: "draft-7",
   legacyHeaders: false,
   handler: buildRateLimitHandler(
@@ -17,9 +25,22 @@ const apiLimiter = rateLimit({
   ),
 });
 
+const loginIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip || "unknown"),
+  handler: buildRateLimitHandler(
+    "Quá nhiều lần đăng nhập thất bại từ địa chỉ IP này, vui lòng thử lại sau 15 phút."
+  ),
+});
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
+  skipSuccessfulRequests: true,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   keyGenerator: (req) => {
@@ -53,7 +74,9 @@ const refreshLimiter = rateLimit({
 });
 
 module.exports = {
+  isLoadTestMode,
   apiLimiter,
+  loginIpLimiter,
   loginLimiter,
   activationLimiter,
   refreshLimiter,

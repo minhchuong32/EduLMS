@@ -253,7 +253,7 @@ const SAMPLE_USERS = [
   },
   {
     userCode: "PH002",
-    email: "23110187@student.hcmute.edu.vn",
+    email: "parent2@edulms.test",
     fullName: "Phụ huynh Trần Thị Lan",
     role: "parent",
     phone: "0904000002",

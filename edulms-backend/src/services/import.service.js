@@ -1,7 +1,10 @@
 const ExcelJS = require("exceljs");
 const crypto = require("crypto");
 const User = require("../models/User");
-const { hashPassword } = require("../utils/password");
+const { hashPassword, hashPasswordsBatch } = require("../utils/password");
+
+const VN_PHONE_REGEX = /^(0|\+84)(3|5|7|8|9)\d{8}$/;
+const normalizePhone = (raw) => String(raw || "").replace(/[\s.-]+/g, "").trim();
 
 /**
  * Tạo mật khẩu tạm thời ngẫu nhiên (8 ký tự)
@@ -196,9 +199,26 @@ const validateRow = (row, role) => {
     );
   }
 
+  // Kiểm tra định dạng số điện thoại nếu có cung cấp
+  if (phone && !VN_PHONE_REGEX.test(normalizePhone(phone))) {
+    errors.push(
+      `Số điện thoại '${phone}' không hợp lệ (định dạng VN: 10 số bắt đầu bằng 03/05/07/08/09 hoặc +84)`
+    );
+  }
+
   // Nếu dòng học sinh có khai báo Email Phụ huynh thì kiểm tra định dạng email phụ huynh
   if (role === "student" && parentEmail && !/^\S+@\S+\.\S+$/.test(parentEmail)) {
     errors.push(`Email Phụ huynh '${parentEmail}' không hợp lệ`);
+  }
+
+  if (
+    role === "student" &&
+    parentPhone &&
+    !VN_PHONE_REGEX.test(normalizePhone(parentPhone))
+  ) {
+    errors.push(
+      `Số điện thoại Phụ huynh '${parentPhone}' không hợp lệ (định dạng VN: 10 số bắt đầu bằng 03/05/07/08/09 hoặc +84)`
+    );
   }
 
   const hasInlineParent =
@@ -395,55 +415,59 @@ const processImport = async (fileBuffer, role) => {
         : [];
     const classMap = new Map(matchedClasses.map((c) => [c.name, c._id]));
 
-    const usersToCreate = await Promise.all(
-      toInsert.map(async (row) => {
-        const tempPassword = generateTempPassword();
-        const hashedPassword = await hashPassword(tempPassword);
-        const classRef = row.parsed.className
-          ? classMap.get(row.parsed.className) || null
-          : null;
-        const childrenRefs = Array.isArray(row.parsed.childrenRefs)
-          ? row.parsed.childrenRefs
-          : [];
+    const tempPasswords = toInsert.map(() => generateTempPassword());
+    const hashedPasswords =
+      toInsert.length > 4 && typeof hashPasswordsBatch === "function"
+        ? await hashPasswordsBatch(tempPasswords, 10)
+        : await Promise.all(tempPasswords.map((pw) => hashPassword(pw, 10)));
 
-        const createdItem = {
-          rowIndex: row.rowIndex,
-          fullName: row.parsed.fullName,
-          userCode: row.parsed.userCode,
-          email: row.parsed.email,
-          role: row.parsed.role,
-          tempPassword,
-        };
+    const usersToCreate = toInsert.map((row, idx) => {
+      const tempPassword = tempPasswords[idx];
+      const hashedPassword = hashedPasswords[idx];
+      const classRef = row.parsed.className
+        ? classMap.get(row.parsed.className) || null
+        : null;
+      const childrenRefs = Array.isArray(row.parsed.childrenRefs)
+        ? row.parsed.childrenRefs
+        : [];
 
-        if (role === "parent") {
-          createdItem.childrenCodes = row.parsed.childrenCodes;
-          createdItem.childrenRefs = childrenRefs;
-        }
+      const createdItem = {
+        rowIndex: row.rowIndex,
+        fullName: row.parsed.fullName,
+        userCode: row.parsed.userCode,
+        email: row.parsed.email,
+        role: row.parsed.role,
+        tempPassword,
+      };
 
-        createdAccounts.push(createdItem);
+      if (role === "parent") {
+        createdItem.childrenCodes = row.parsed.childrenCodes;
+        createdItem.childrenRefs = childrenRefs;
+      }
 
-        const userDocPayload = {
-          fullName: row.parsed.fullName,
-          email: row.parsed.email,
-          userCode: row.parsed.userCode,
-          role: row.parsed.role,
-          className: row.parsed.className,
-          classRef,
-          password: hashedPassword,
-          mustChangePassword: true,
-          isActivated: false,
-        };
+      createdAccounts.push(createdItem);
 
-        if (childrenRefs.length > 0) {
-          userDocPayload.childrenRefs = childrenRefs;
-        }
-        if (row.parsed.phone) {
-          userDocPayload.phone = row.parsed.phone;
-        }
+      const userDocPayload = {
+        fullName: row.parsed.fullName,
+        email: row.parsed.email,
+        userCode: row.parsed.userCode,
+        role: row.parsed.role,
+        className: row.parsed.className,
+        classRef,
+        password: hashedPassword,
+        mustChangePassword: true,
+        isActivated: false,
+      };
 
-        return userDocPayload;
-      })
-    );
+      if (childrenRefs.length > 0) {
+        userDocPayload.childrenRefs = childrenRefs;
+      }
+      if (row.parsed.phone) {
+        userDocPayload.phone = row.parsed.phone;
+      }
+
+      return userDocPayload;
+    });
 
     const insertedDocs = await User.insertMany(usersToCreate, {
       ordered: false,
