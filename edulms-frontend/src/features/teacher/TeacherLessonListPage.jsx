@@ -109,8 +109,8 @@ const SortableLessonItem = ({ lesson, onEdit, onDelete }) => {
     Array.isArray(lesson.attachments) && lesson.attachments.length > 0
       ? lesson.attachments.length
       : lesson.resourceUrl && lesson.contentType !== 'text' && lesson.contentType !== 'video'
-      ? 1
-      : 0
+        ? 1
+        : 0
 
   return (
     <div
@@ -118,11 +118,10 @@ const SortableLessonItem = ({ lesson, onEdit, onDelete }) => {
       style={style}
       onClick={() => onEdit(lesson)}
       title="Nhấp vào thẻ bài học để chỉnh sửa"
-      className={`group relative bg-white border rounded-2xl p-4 transition-all duration-200 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-        isDragging
+      className={`group relative bg-white border rounded-2xl p-4 transition-all duration-200 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 ${isDragging
           ? 'shadow-xl border-blue-500 bg-blue-50/40 z-20 opacity-90 scale-[1.01]'
           : 'border-slate-200 hover:border-blue-400 hover:shadow-md hover:bg-blue-50/20 active:scale-[0.998]'
-      }`}
+        }`}
     >
       <div className="flex items-start md:items-center gap-3.5 min-w-0">
         {/* Nút nắm kéo thả */}
@@ -159,11 +158,10 @@ const SortableLessonItem = ({ lesson, onEdit, onDelete }) => {
               {typeConfig.label}
             </span>
             <span
-              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                lesson.isActive
+              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${lesson.isActive
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : 'bg-slate-100 text-slate-500 border-slate-200'
-              }`}
+                }`}
             >
               {lesson.isActive ? 'Đang kích hoạt' : 'Tạm ẩn'}
             </span>
@@ -750,13 +748,20 @@ export const TeacherLessonListPage = () => {
       setFormSubmitting(true)
       setFormError(null)
 
+      const sanitizedAttachments = (formData.attachments || []).map((att) => {
+        const cleaned = { ...att }
+        if (cleaned._id === 'primary') delete cleaned._id
+        if (cleaned.id === 'primary') delete cleaned.id
+        return cleaned
+      })
+
       if (modalType === 'create') {
         const payload = {
           ...formData,
           title: formData.title.trim(),
           description: formData.description?.trim() || '',
           resourceUrl: formData.resourceUrl?.trim() || '',
-          attachments: formData.attachments || [],
+          attachments: sanitizedAttachments,
           order: Number(formData.order) || 1,
           teachingAssignment: selectedAssignmentId,
         }
@@ -768,7 +773,7 @@ export const TeacherLessonListPage = () => {
           description: formData.description?.trim() || '',
           contentType: formData.contentType,
           resourceUrl: formData.resourceUrl?.trim() || '',
-          attachments: formData.attachments || [],
+          attachments: sanitizedAttachments,
           order: Number(formData.order) || 1,
           isActive: formData.isActive,
         }
@@ -916,11 +921,10 @@ export const TeacherLessonListPage = () => {
                       setSelectedAssignmentId(assignment._id)
                     }
                   }}
-                  className={`text-left p-3.5 rounded-xl border transition-all ${
-                    isSelected
+                  className={`text-left p-3.5 rounded-xl border transition-all ${isSelected
                       ? 'bg-blue-50/70 border-blue-500 shadow-xs ring-1 ring-blue-500'
                       : 'bg-slate-50/70 border-slate-200 hover:border-slate-300 hover:bg-slate-100/60'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs font-bold text-slate-800 truncate">
@@ -1176,17 +1180,17 @@ export const TeacherLessonListPage = () => {
                 )
               )}
 
-              {/* Đường dẫn tài nguyên (resourceUrl) cho các loại tài liệu không phải video và không phải text */}
-              {formData.contentType !== 'text' && formData.contentType !== 'video' && (
+              {/* Chỉ hiển thị ô nhập URL khi loại bài giảng là Liên kết tham khảo (link) */}
+              {formData.contentType === 'link' && (
                 <div className="space-y-1">
                   <label htmlFor={resourceId} className="text-xs font-semibold text-slate-700">
-                    Đường dẫn tài nguyên (URL) <span className="text-red-500">*</span>
+                    Đường dẫn liên kết (URL) <span className="text-red-500">*</span>
                   </label>
                   <input
                     id={resourceId}
                     type="text"
                     required
-                    placeholder="https://... hoặc tải lên từ nút bên trên"
+                    placeholder="https://..."
                     value={formData.resourceUrl}
                     onChange={(e) => setFormData({ ...formData, resourceUrl: e.target.value })}
                     className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
