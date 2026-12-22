@@ -50,27 +50,6 @@ const GRADE_TYPE_SHORT_LABELS = {
 }
 
 /**
- * Màu sắc badge xếp loại học lực
- */
-const getPerformanceStyle = (performance) => {
-  switch (performance) {
-    case 'Xuất sắc':
-      return 'bg-purple-100 text-purple-800 border-purple-200'
-    case 'Giỏi':
-      return 'bg-emerald-100 text-emerald-800 border-emerald-200'
-    case 'Khá':
-      return 'bg-blue-100 text-blue-800 border-blue-200'
-    case 'Trung bình':
-      return 'bg-amber-100 text-amber-800 border-amber-200'
-    case 'Yếu':
-    case 'Kém':
-      return 'bg-red-100 text-red-800 border-red-200'
-    default:
-      return 'bg-slate-100 text-slate-500 border-slate-200'
-  }
-}
-
-/**
  * Màu sắc ô điểm thành phần theo mức điểm
  */
 const getScoreChipClass = (score) => {
@@ -91,14 +70,23 @@ const GradeTrendChart = ({
   selectedTrendSubject,
   onSelectTrendSubject,
 }) => {
-  const chartWidth = 720
-  const chartHeight = 230
   const padLeft = 42
-  const padRight = 28
-  const padTop = 24
-  const padBottom = 42
+  const padRight = 48
+  const padTop = 28
+  const padBottom = 48
+  const pointSpacing = 96
+  const chartWidth = Math.max(
+    720,
+    padLeft + padRight + Math.max(0, (trendPoints?.length || 0) - 1) * pointSpacing
+  )
+  const chartHeight = 240
   const innerWidth = chartWidth - padLeft - padRight
   const innerHeight = chartHeight - padTop - padBottom
+
+  const formatAxisLabel = (label = '') => {
+    const str = String(label || '').trim()
+    return str.length > 14 ? `${str.slice(0, 13)}…` : str
+  }
 
   const coordinates = useMemo(() => {
     if (!Array.isArray(trendPoints) || trendPoints.length === 0) return []
@@ -182,11 +170,12 @@ const GradeTrendChart = ({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="w-full overflow-x-auto">
+          <div className="w-full overflow-x-auto pb-2">
             <svg
               data-testid="grade-trend-svg"
               viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-              className="w-full min-w-[520px] h-56 select-none"
+              style={{ width: `${chartWidth}px`, minWidth: '100%' }}
+              className="h-60 select-none block"
               role="img"
               aria-label="Biểu đồ đường xu hướng điểm số theo thời gian"
             >
@@ -257,6 +246,9 @@ const GradeTrendChart = ({
                   key={pt.id || idx}
                   data-testid={`trend-point-${idx}`}
                 >
+                  <title>
+                    {`${pt.subjectName || ''} • ${pt.typeLabel || pt.shortLabel || ''}: ${pt.value}đ (${pt.dateLabel || ''})`}
+                  </title>
                   <circle
                     cx={pt.x}
                     cy={pt.y}
@@ -276,17 +268,17 @@ const GradeTrendChart = ({
                   {/* Nhãn trục hoành (Loại điểm / Ngày) */}
                   <text
                     x={pt.x}
-                    y={chartHeight - 16}
+                    y={chartHeight - 20}
                     textAnchor="middle"
-                    className="fill-slate-500 text-[9px] font-medium"
+                    className="fill-slate-600 text-[10px] font-medium"
                   >
-                    {pt.shortLabel}
+                    {formatAxisLabel(pt.shortLabel)}
                   </text>
                   <text
                     x={pt.x}
-                    y={chartHeight - 5}
+                    y={chartHeight - 6}
                     textAnchor="middle"
-                    className="fill-slate-400 text-[8px]"
+                    className="fill-slate-400 text-[9px]"
                   >
                     {pt.dateLabel}
                   </text>
@@ -758,37 +750,37 @@ export const StudentGradeLookupPage = () => {
         </div>
       )}
 
-      {/* 2. Các Card Điểm Trung Bình (Làm nổi bật ĐTB Học kỳ & ĐTB Môn cao nhất) */}
+      {/* 2. Các Card Điểm Trung Bình (Phong cách giáo dục trang nhã, rõ ràng) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Điểm Trung Bình Học Kỳ (Nổi bật nhất) */}
+        {/* Card 1: Điểm Trung Bình Học Kỳ */}
         <div
           data-testid="semester-gpa-card"
-          className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5 rounded-2xl shadow-md flex flex-col justify-between"
+          className="bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-blue-700 shadow-2xs flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-100">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Điểm TB Học kỳ ({selectedSemester})
             </span>
-            <Sparkles className="w-4 h-4 text-amber-300" />
+            <Sparkles className="w-4 h-4 text-blue-700" />
           </div>
 
-          <div className="my-2 flex items-baseline gap-2">
+          <div className="my-2 flex items-baseline gap-1.5">
             <span
               data-testid="semester-gpa-value"
-              className="text-3xl font-extrabold tracking-tight"
+              className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums"
             >
               {semesterSummary.semesterGpa !== null
                 ? semesterSummary.semesterGpa.toFixed(1)
                 : '---'}
             </span>
-            <span className="text-xs text-blue-200 font-medium">/ 10</span>
+            <span className="text-xs text-slate-400 font-medium">/ 10</span>
           </div>
 
-          <div className="pt-2.5 border-t border-white/20 flex items-center justify-between text-xs">
-            <span className="text-blue-100">Xếp loại học kỳ:</span>
+          <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span className="text-slate-500">Xếp loại học kỳ:</span>
             <span
               data-testid="semester-performance-badge"
-              className="px-2.5 py-0.5 rounded-full font-bold bg-white/20 text-white"
+              className="px-2.5 py-0.5 rounded-md font-semibold bg-slate-100 text-slate-800 border border-slate-200"
             >
               {semesterSummary.semesterPerformance}
             </span>
@@ -798,24 +790,24 @@ export const StudentGradeLookupPage = () => {
         {/* Card 2: Môn học có Điểm Trung Bình Môn cao nhất */}
         <div
           data-testid="best-subject-card"
-          className="bg-white p-5 rounded-2xl border-2 border-emerald-200 shadow-xs flex flex-col justify-between"
+          className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              ĐTB Môn Cao Nhất
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Môn điểm cao nhất
             </span>
-            <Award className="w-4 h-4 text-emerald-600" />
+            <Award className="w-4 h-4 text-slate-500" />
           </div>
 
           <div className="my-2">
-            <p className="text-base font-extrabold text-slate-900 truncate">
+            <p className="text-base font-bold text-slate-900 truncate">
               {semesterSummary.bestSubject
                 ? semesterSummary.bestSubject.subjectName
                 : 'Chưa có dữ liệu'}
             </p>
             <p
               data-testid="best-subject-average"
-              className="text-2xl font-extrabold text-emerald-600 mt-0.5"
+              className="text-2xl font-bold text-blue-700 mt-0.5 tabular-nums"
             >
               {semesterSummary.bestSubject
                 ? `${semesterSummary.bestSubject.average.toFixed(1)} / 10`
@@ -950,106 +942,112 @@ export const StudentGradeLookupPage = () => {
               className="w-full text-left border-collapse"
             >
               <thead>
-                <tr className="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                  <th className="py-3 px-3 text-center w-12">STT</th>
-                  <th className="py-3 px-4 min-w-[190px]">Môn học & Giáo viên</th>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
+                  <th className="py-3 px-3 text-center w-11">STT</th>
+                  <th className="py-3 px-4 min-w-[200px]">Môn học & Giáo viên</th>
                   {GRADE_COLUMN_DEFINITIONS.map((col) => (
                     <th
                       key={col.key}
-                      className="py-3 px-2.5 text-center min-w-[95px]"
+                      className="py-3 px-3 text-center whitespace-nowrap"
                     >
-                      <div>{col.shortLabel}</div>
-                      <div className="text-[10px] font-semibold text-blue-600 normal-case">
-                        Hệ số x{weightConfig[col.key] || col.defaultWeight}
+                      <div className="text-slate-700">{col.shortLabel}</div>
+                      <div className="text-[10px] font-normal text-slate-400 normal-case mt-0.5">
+                        Hệ số {weightConfig[col.key] || col.defaultWeight}
                       </div>
                     </th>
                   ))}
-                  <th className="py-3 px-3 text-center w-32 bg-blue-600 text-white">
+                  <th className="py-3 px-4 text-center w-24 bg-slate-100/90 text-slate-900 border-x border-slate-200 whitespace-nowrap">
                     <div>ĐTB Môn</div>
-                    <div className="text-[10px] font-normal text-blue-100 normal-case">
-                      Tổng kết môn
+                    <div className="text-[10px] font-normal text-slate-500 normal-case mt-0.5">
+                      Tổng kết
                     </div>
                   </th>
-                  <th className="py-3 px-3 text-center w-28">Xếp loại</th>
+                  <th className="py-3 px-3 text-center w-28 whitespace-nowrap">Xếp loại</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-200 text-xs">
+              <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredSubjectRows.map((row, idx) => (
                   <tr
                     key={row.key}
                     data-testid={`subject-grade-row-${row.key}`}
-                    className="hover:bg-slate-50/80 transition-colors"
+                    className="hover:bg-slate-50/70 transition-colors"
                   >
-                    <td className="py-3 px-3 text-center font-medium text-slate-500">
+                    <td className="py-3 px-3 text-center text-slate-400 tabular-nums">
                       {idx + 1}
                     </td>
 
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">
+                      <div className="font-semibold text-slate-900">
                         {row.subjectName}
                       </div>
                       <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                        <span className="font-semibold text-slate-600">
+                        <span className="font-medium text-slate-500">
                           {row.subjectCode}
                         </span>
                         <span>•</span>
-                        <span className="truncate max-w-[160px]">
+                        <span className="truncate max-w-[165px]">
                           GV: {row.teacherName}
                         </span>
                       </div>
                     </td>
 
-                    {/* Các cột điểm thành phần (Chỉ hiển thị Read-Only, không có input sửa/xóa) */}
+                    {/* Các cột điểm thành phần — hiển thị hàng ngang gọn gàng, chỉ nhấn đỏ điểm < 5.0 */}
                     {GRADE_COLUMN_DEFINITIONS.map((col) => {
                       const items = row.gradesByType[col.key] || []
                       return (
                         <td
                           key={col.key}
                           data-testid={`subject-cell-${row.key}-${col.key}`}
-                          className="py-3 px-2.5 text-center"
+                          className="py-3 px-3 text-center whitespace-nowrap"
                         >
                           {items.length === 0 ? (
-                            <span className="text-slate-300 font-medium">
-                              —
-                            </span>
+                            <span className="text-slate-300">—</span>
                           ) : (
-                            <div className="flex flex-wrap items-center justify-center gap-1">
-                              {items.map((item, i) => (
-                                <span
-                                  key={item._id || i}
-                                  title={
-                                    item.note
-                                      ? `Ghi chú: ${item.note}`
-                                      : `${col.label}: ${item.value} điểm`
-                                  }
-                                  className={`inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded-lg text-xs font-bold border ${getScoreChipClass(
-                                    item.value
-                                  )}`}
-                                >
-                                  {item.value}
-                                </span>
-                              ))}
+                            <div className="inline-flex items-center justify-center gap-1.5 tabular-nums">
+                              {items.map((item, i) => {
+                                const isLow = Number(item.value) < 5.0
+                                return (
+                                  <span
+                                    key={item._id || i}
+                                    title={
+                                      item.note
+                                        ? `Lần ${i + 1} (${col.label}): ${item.value}đ — ${item.note}`
+                                        : `Lần ${i + 1} (${col.label}): ${item.value} điểm`
+                                    }
+                                    className="inline-flex items-center gap-1.5"
+                                  >
+                                    {i > 0 && (
+                                      <span className="text-slate-300 select-none">·</span>
+                                    )}
+                                    <span
+                                      className={
+                                        isLow
+                                          ? 'px-1.5 py-0.5 rounded bg-red-50 text-red-700 font-semibold border border-red-200'
+                                          : 'font-semibold text-slate-800'
+                                      }
+                                    >
+                                      {item.value}
+                                    </span>
+                                  </span>
+                                )
+                              })}
                             </div>
                           )}
                         </td>
                       )
                     })}
 
-                    {/* Điểm Trung Bình Môn (ĐTB Môn) - Được làm nổi bật */}
-                    <td className="py-3 px-3 text-center bg-blue-50/70 border-x border-blue-100">
+                    {/* Điểm Trung Bình Môn (ĐTB Môn) */}
+                    <td className="py-3 px-4 text-center bg-slate-50/70 border-x border-slate-200">
                       <span
                         data-testid={`subject-average-badge-${row.key}`}
-                        className={`inline-flex items-center justify-center min-w-[54px] px-3 py-1 rounded-xl text-sm font-extrabold shadow-2xs border-2 ${
+                        className={`text-sm font-bold tabular-nums ${
                           row.average === null
-                            ? 'bg-slate-100 text-slate-400 border-slate-200'
-                            : row.average >= 8.0
-                              ? 'bg-emerald-600 text-white border-emerald-700'
-                              : row.average >= 6.5
-                                ? 'bg-blue-600 text-white border-blue-700'
-                                : row.average >= 5.0
-                                  ? 'bg-amber-500 text-white border-amber-600'
-                                  : 'bg-red-600 text-white border-red-700'
+                            ? 'text-slate-400'
+                            : row.average < 5.0
+                              ? 'text-red-700'
+                              : 'text-slate-900'
                         }`}
                       >
                         {row.average !== null ? row.average.toFixed(1) : '---'}
@@ -1057,12 +1055,16 @@ export const StudentGradeLookupPage = () => {
                     </td>
 
                     {/* Xếp loại học lực môn */}
-                    <td className="py-3 px-3 text-center">
+                    <td className="py-3 px-3 text-center whitespace-nowrap">
                       <span
                         data-testid={`subject-performance-badge-${row.key}`}
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getPerformanceStyle(
-                          row.performance
-                        )}`}
+                        className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${
+                          row.performance === 'Yếu' || row.performance === 'Kém'
+                            ? 'bg-red-50 text-red-700 border-red-200'
+                            : row.performance === 'Giỏi'
+                              ? 'bg-emerald-50/70 text-emerald-800 border-emerald-200'
+                              : 'bg-slate-50 text-slate-700 border-slate-200'
+                        }`}
                       >
                         {row.performance}
                       </span>
@@ -1073,12 +1075,12 @@ export const StudentGradeLookupPage = () => {
 
               {/* Hàng Tổng kết Điểm Trung Bình Học Kỳ ở chân bảng */}
               <tfoot>
-                <tr className="bg-gradient-to-r from-slate-900 to-blue-950 text-white text-xs font-bold">
-                  <td colSpan={2 + GRADE_COLUMN_DEFINITIONS.length} className="py-3.5 px-4 text-right uppercase tracking-wider">
+                <tr className="bg-slate-100/90 border-t-2 border-slate-300 text-slate-900 text-xs font-semibold">
+                  <td colSpan={2 + GRADE_COLUMN_DEFINITIONS.length} className="py-3 px-4 text-right uppercase tracking-wide text-slate-700">
                     Điểm trung bình học kỳ ({selectedSemester}) • Tổng hợp{' '}
                     {semesterSummary.gradedSubjectCount} môn:
                   </td>
-                  <td className="py-3.5 px-3 text-center">
+                  <td className="py-3 px-4 text-center border-x border-slate-200">
                     <span
                       data-testid="table-footer-semester-gpa"
                       className="inline-flex items-center justify-center px-3 py-1 rounded-xl bg-amber-400 text-slate-950 text-sm font-extrabold shadow-xs"
