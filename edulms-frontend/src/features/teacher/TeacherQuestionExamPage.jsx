@@ -145,35 +145,52 @@ export const TeacherQuestionExamPage = () => {
   const [examDetailModal, setExamDetailModal] = useState(null)
 
   // Tải dữ liệu ban đầu: Môn học và Phân công giảng dạy
+  const currentTeacherId = user?.id || user?._id || user?.userId
+
   useEffect(() => {
     let ignore = false
 
     const fetchAcademicData = async () => {
       try {
         setLoadingInitial(true)
+        const fetchTAs =
+          typeof academicApi.getTeachingAssignments === 'function'
+            ? academicApi.getTeachingAssignments
+            : academicApi.getAssignments
+        const taParams = currentTeacherId ? { teacher: currentTeacherId } : {}
         const [taRes, subRes] = await Promise.allSettled([
-          academicApi.getTeachingAssignments({ teacher: user?.userId }),
+          fetchTAs(taParams),
           academicApi.getSubjects({ isActive: true }),
         ])
 
         if (!ignore) {
           if (taRes.status === 'fulfilled' && taRes.value?.data) {
-            const list = Array.isArray(taRes.value.data)
-              ? taRes.value.data
-              : taRes.value.data?.data || []
+            const rawTa = taRes.value.data
+            const list = Array.isArray(rawTa)
+              ? rawTa
+              : Array.isArray(rawTa?.assignments)
+                ? rawTa.assignments
+                : Array.isArray(rawTa?.data)
+                  ? rawTa.data
+                  : []
             setTeachingAssignments(list)
             if (list.length > 0) {
               setExamFormData((prev) => ({
                 ...prev,
-                teachingAssignment: list[0]._id,
+                teachingAssignment: prev.teachingAssignment || list[0]._id,
               }))
             }
           }
 
           if (subRes.status === 'fulfilled' && subRes.value?.data) {
-            const subList = Array.isArray(subRes.value.data)
-              ? subRes.value.data
-              : subRes.value.data?.data || []
+            const rawSub = subRes.value.data
+            const subList = Array.isArray(rawSub)
+              ? rawSub
+              : Array.isArray(rawSub?.subjects)
+                ? rawSub.subjects
+                : Array.isArray(rawSub?.data)
+                  ? rawSub.data
+                  : []
             setSubjects(subList)
             if (subList.length > 0) {
               setFilterSubject(subList[0]._id)
@@ -195,7 +212,7 @@ export const TeacherQuestionExamPage = () => {
     return () => {
       ignore = true
     }
-  }, [user?.userId])
+  }, [currentTeacherId])
 
   // Tải danh sách chương khi chọn môn học trong bộ lọc câu hỏi
   useEffect(() => {
