@@ -22,6 +22,7 @@ EduLMS là hệ thống quản lý học tập (LMS) hiện đại, được thi
 - **Quản lý cơ cấu học vụ**: Quản lý khối lớp (10, 11, 12), lớp học, môn học và năm học.
 - **Quản lý người dùng và vai trò**: Tạo, cấp tài khoản cho giáo viên, học sinh và phụ huynh theo cơ chế phân quyền RBAC.
 - **Phân công giáo viên chủ nhiệm**: Gán giáo viên chủ nhiệm (GVCN) cho từng lớp và quản lý danh sách học sinh.
+- **Đợt xếp lớp học sinh mới (`/admin/class-placements`)**: Tạo đợt xếp lớp theo năm học/khối/lớp dự kiến, nhập danh sách trúng tuyển từ Excel/CSV (hỗ trợ ánh xạ cột nhanh & chuẩn hóa dữ liệu), chạy thuật toán xếp lớp tất định theo nguyện vọng – phổ điểm – cân bằng nam/nữ, chỉnh tay/ghim học sinh, áp dụng chính thức idempotent (tự tạo tài khoản, lớp, lịch sử xếp lớp, gửi thông báo GVCN) và xuất Excel bản nháp/chính thức.
 - **Phân công giảng dạy**: Phân công giáo viên bộ môn phụ trách các lớp và học kỳ cụ thể.
 - **Cấu hình hệ thống và bảng điều khiển**: Theo dõi các chỉ số tổng quan, số liệu thống kê và nhật ký hệ thống.
 
