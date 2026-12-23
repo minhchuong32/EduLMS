@@ -1,0 +1,180 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "name": "10A1",
+    "academicYear": "2025-2026",
+    "__v": 0,
+    "capacity": 45,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.148Z"
+    },
+    "currentStudents": 4,
+    "description": "Lớp chọn Khoa học Tự nhiên Khối 10",
+    "grade": {
+      "$oid": "6b2a7c7c770190ebafa9e9d0"
+    },
+    "homeroomTeacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "room": "P.101",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.148Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "name": "10A2",
+    "academicYear": "2025-2026",
+    "__v": 0,
+    "capacity": 45,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.165Z"
+    },
+    "currentStudents": 2,
+    "description": "Lớp chọn Khoa học Xã hội Khối 10",
+    "grade": {
+      "$oid": "6b2a7c7c770190ebafa9e9d0"
+    },
+    "homeroomTeacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "room": "P.102",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.165Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f8"
+    },
+    "name": "10A3",
+    "academicYear": "2025-2026",
+    "__v": 0,
+    "capacity": 40,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.167Z"
+    },
+    "currentStudents": 0,
+    "description": "Lớp cơ bản Khối 10",
+    "grade": {
+      "$oid": "6b2a7c7c770190ebafa9e9d0"
+    },
+    "homeroomTeacher": null,
+    "isActive": true,
+    "isDeleted": false,
+    "room": "P.103",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.167Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "name": "11A1",
+    "academicYear": "2025-2026",
+    "__v": 0,
+    "capacity": 42,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.169Z"
+    },
+    "currentStudents": 2,
+    "description": "Lớp định hướng Ngoại ngữ & Tin học Khối 11",
+    "grade": {
+      "$oid": "6b2a7c7c770190ebafa9e9d1"
+    },
+    "homeroomTeacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "room": "P.201",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.169Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9fa"
+    },
+    "name": "11A2",
+    "academicYear": "2025-2026",
+    "__v": 0,
+    "capacity": 42,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.171Z"
+    },
+    "currentStudents": 1,
+    "description": "Lớp định hướng KHTN Khối 11",
+    "grade": {
+      "$oid": "6b2a7c7c770190ebafa9e9d1"
+    },
+    "homeroomTeacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e3"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "room": "P.202",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.171Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9fb"
+    },
+    "name": "12A1",
+    "academicYear": "2025-2026",
+    "__v": 0,
+    "capacity": 40,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.173Z"
+    },
+    "currentStudents": 1,
+    "description": "Lớp trọng điểm ôn thi THPT Quốc gia",
+    "grade": {
+      "$oid": "6b2a7c7c770190ebafa9e9d2"
+    },
+    "homeroomTeacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "room": "P.301",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.173Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9fc"
+    },
+    "name": "12A2",
+    "academicYear": "2025-2026",
+    "__v": 0,
+    "capacity": 40,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.175Z"
+    },
+    "currentStudents": 0,
+    "description": "Lớp chuẩn bị thi TN THPT",
+    "grade": {
+      "$oid": "6b2a7c7c770190ebafa9e9d2"
+    },
+    "homeroomTeacher": null,
+    "isActive": true,
+    "isDeleted": false,
+    "room": "P.302",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.175Z"
+    }
+  }
+]

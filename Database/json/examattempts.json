@@ -1,0 +1,128 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea67"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "exam": {
+      "$oid": "6b2a7c7d770190ebafa9ea66"
+    },
+    "__v": 0,
+    "answers": [
+      {
+        "question": {
+          "$oid": "6b2a7c7d770190ebafa9ea62"
+        },
+        "selectedOption": 0,
+        "isCorrect": true
+      },
+      {
+        "question": {
+          "$oid": "6b2a7c7d770190ebafa9ea63"
+        },
+        "selectedOption": 1,
+        "isCorrect": true
+      },
+      {
+        "question": {
+          "$oid": "6b2a7c7d770190ebafa9ea64"
+        },
+        "selectedOption": 2,
+        "isCorrect": true
+      },
+      {
+        "question": {
+          "$oid": "6b2a7c7d770190ebafa9ea65"
+        },
+        "selectedOption": 0,
+        "isCorrect": true
+      }
+    ],
+    "correctCount": 4,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.425Z"
+    },
+    "durationSpent": 480,
+    "isDeleted": false,
+    "score": 10,
+    "scoreWeight": 10,
+    "startedAt": {
+      "$date": "2026-12-22T13:34:53.426Z"
+    },
+    "status": "completed",
+    "submittedAt": {
+      "$date": "2026-12-22T13:34:53.426Z"
+    },
+    "totalQuestions": 4,
+    "unansweredCount": 0,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.425Z"
+    },
+    "wrongCount": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea68"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "exam": {
+      "$oid": "6b2a7c7d770190ebafa9ea66"
+    },
+    "__v": 0,
+    "answers": [
+      {
+        "question": {
+          "$oid": "6b2a7c7d770190ebafa9ea62"
+        },
+        "selectedOption": 0,
+        "isCorrect": true
+      },
+      {
+        "question": {
+          "$oid": "6b2a7c7d770190ebafa9ea63"
+        },
+        "selectedOption": 1,
+        "isCorrect": true
+      },
+      {
+        "question": {
+          "$oid": "6b2a7c7d770190ebafa9ea64"
+        },
+        "selectedOption": 3,
+        "isCorrect": false
+      },
+      {
+        "question": {
+          "$oid": "6b2a7c7d770190ebafa9ea65"
+        },
+        "selectedOption": 3,
+        "isCorrect": false
+      }
+    ],
+    "correctCount": 2,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.427Z"
+    },
+    "durationSpent": 720,
+    "isDeleted": false,
+    "score": 5,
+    "scoreWeight": 10,
+    "startedAt": {
+      "$date": "2026-12-22T13:34:53.428Z"
+    },
+    "status": "completed",
+    "submittedAt": {
+      "$date": "2026-12-22T13:34:53.428Z"
+    },
+    "totalQuestions": 4,
+    "unansweredCount": 0,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.427Z"
+    },
+    "wrongCount": 2
+  }
+]

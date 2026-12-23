@@ -1,0 +1,43 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "teachingAssignment": 1,
+        "student": 1,
+        "semester": 1,
+        "gradeType": 1,
+        "isDeleted": 1
+      },
+      "name": "teachingAssignment_1_student_1_semester_1_gradeType_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "student": 1,
+        "semester": 1,
+        "isDeleted": 1
+      },
+      "name": "student_1_semester_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "student": 1,
+        "teachingAssignment": 1,
+        "isDeleted": 1
+      },
+      "name": "student_1_teachingAssignment_1_isDeleted_1"
+    }
+  ],
+  "uuid": "1465958a3b3244bdbe704cd31faa7366",
+  "collectionName": "graderecords",
+  "type": "collection"
+}

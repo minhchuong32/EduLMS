@@ -1,0 +1,138 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea62"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d3"
+    },
+    "content": "Trong các câu sau, câu nào là một mệnh đề toán học?",
+    "__v": 0,
+    "chapter": "Chương 1: Mệnh đề và Tập hợp",
+    "correctIndex": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.418Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "difficulty": "easy",
+    "explanation": "[SEED] Mệnh đề toán học là câu khẳng định có tính đúng hoặc sai rõ ràng.",
+    "isActive": true,
+    "isDeleted": false,
+    "options": [
+      "Số 17 là một số nguyên tố.",
+      "Hôm nay trời đẹp quá!",
+      "Bạn đã làm bài tập Toán chưa?",
+      "Hãy đứng lên trả lời!"
+    ],
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.418Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea63"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d3"
+    },
+    "content": "Cho tập hợp A = {1; 2; 3; 4} và B = {3; 4; 5; 6}. Tập hợp A ∩ B là:",
+    "__v": 0,
+    "chapter": "Chương 1: Mệnh đề và Tập hợp",
+    "correctIndex": 1,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.420Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "difficulty": "medium",
+    "explanation": "[SEED] Giao của hai tập hợp A và B gồm các phần tử thuộc cả A và B.",
+    "isActive": true,
+    "isDeleted": false,
+    "options": [
+      "{1; 2}",
+      "{3; 4}",
+      "{5; 6}",
+      "{1; 2; 3; 4; 5; 6}"
+    ],
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.420Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea64"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d3"
+    },
+    "content": "Cặp số (x; y) nào sau đây là nghiệm của bất phương trình 2x + y - 3 > 0?",
+    "__v": 0,
+    "chapter": "Chương 2: Bất phương trình bậc nhất hai ẩn",
+    "correctIndex": 2,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.421Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "difficulty": "medium",
+    "explanation": "[SEED] Thay (2; 1) vào vế trái: 2(2) + 1 - 3 = 2 > 0 (đúng).",
+    "isActive": true,
+    "isDeleted": false,
+    "options": [
+      "(0; 0)",
+      "(1; 1)",
+      "(2; 1)",
+      "(-1; 2)"
+    ],
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.421Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea65"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d3"
+    },
+    "content": "Cho tam giác ABC có b = 6, c = 8 và góc A = 60°. Độ dài cạnh a bằng:",
+    "__v": 0,
+    "chapter": "Chương 3: Hệ thức lượng trong tam giác",
+    "correctIndex": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.422Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "difficulty": "hard",
+    "explanation": "[SEED] Áp dụng định lí Côsin: a² = b² + c² - 2bc.cos60° = 36 + 64 - 48 = 52 => a = 2√13.",
+    "isActive": true,
+    "isDeleted": false,
+    "options": [
+      "2√13",
+      "10",
+      "2√37",
+      "7"
+    ],
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.422Z"
+    }
+  }
+]

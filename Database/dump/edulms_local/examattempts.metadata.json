@@ -1,0 +1,31 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "exam": 1,
+        "student": 1,
+        "isDeleted": 1
+      },
+      "name": "exam_1_student_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "student": 1,
+        "isDeleted": 1
+      },
+      "name": "student_1_isDeleted_1"
+    }
+  ],
+  "uuid": "bb541ac559864eb6be327b91f58d2a84",
+  "collectionName": "examattempts",
+  "type": "collection"
+}
