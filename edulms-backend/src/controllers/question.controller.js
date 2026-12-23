@@ -1,5 +1,9 @@
 const questionService = require("../services/question.service");
-const { successResponse } = require("../utils/apiResponse");
+const {
+  importQuestionsFromExcel,
+  generateQuestionTemplate,
+} = require("../services/questionImport.service");
+const { successResponse, errorResponse } = require("../utils/apiResponse");
 
 /**
  * Controller Tạo mới câu hỏi vào Ngân hàng câu hỏi
@@ -100,7 +104,57 @@ const getSummary = async (req, res, next) => {
   }
 };
 
+/**
+ * Controller Import câu hỏi từ file Excel (.xlsx) vào ngân hàng của 1 môn học
+ * - body.subject: mã môn học (đã được canCreateQuestion kiểm tra quyền)
+ * - body.dryRun = "true": chỉ kiểm tra dữ liệu, không lưu (xem trước)
+ */
+const importQuestions = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return errorResponse(res, "Vui lòng tải lên file Excel (.xlsx)", 400);
+    }
+
+    const dryRun = String(req.body.dryRun || "").toLowerCase() === "true";
+    const result = await importQuestionsFromExcel(req.file.buffer, {
+      subjectId: req.targetSubject?._id || req.body.subject,
+      user: req.user,
+      dryRun,
+    });
+
+    const message = dryRun
+      ? `Kiểm tra file: ${result.validCount}/${result.totalRows} câu hỏi hợp lệ`
+      : `Import thành công ${result.successCount}/${result.totalRows} câu hỏi`;
+
+    return successResponse(res, result, message, dryRun ? 200 : 201);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Controller Tải file Excel mẫu import ngân hàng câu hỏi
+ */
+const downloadQuestionTemplate = async (req, res, next) => {
+  try {
+    const buffer = await generateQuestionTemplate();
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=mau_import_ngan_hang_cau_hoi.xlsx"
+    );
+    return res.send(Buffer.from(buffer));
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
+  importQuestions,
+  downloadQuestionTemplate,
   createQuestion,
   getQuestions,
   getQuestionById,
