@@ -1,0 +1,54 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "email": 1
+      },
+      "name": "email_1",
+      "unique": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "userCode": 1
+      },
+      "name": "userCode_1",
+      "unique": true
+    },
+    {
+      "v": 2,
+      "key": {
+        "classRef": 1,
+        "role": 1
+      },
+      "name": "classRef_1_role_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "role": 1,
+        "className": 1
+      },
+      "name": "role_1_className_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "role": 1,
+        "childrenRefs": 1
+      },
+      "name": "role_1_childrenRefs_1"
+    }
+  ],
+  "uuid": "877742298b92440fa70fb527487ee730",
+  "collectionName": "users",
+  "type": "collection"
+}

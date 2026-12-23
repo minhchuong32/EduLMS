@@ -1,0 +1,45 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "student": 1,
+        "changedAt": -1
+      },
+      "name": "student_1_changedAt_-1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "fromClass": 1,
+        "changedAt": -1
+      },
+      "name": "fromClass_1_changedAt_-1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "toClass": 1,
+        "changedAt": -1
+      },
+      "name": "toClass_1_changedAt_-1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "academicYear": 1
+      },
+      "name": "academicYear_1"
+    }
+  ],
+  "uuid": "869a501eebbc444ca179eeca10181972",
+  "collectionName": "classhistories",
+  "type": "collection"
+}

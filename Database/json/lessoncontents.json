@@ -1,0 +1,423 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea46"
+    },
+    "order": 1,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "Slide_Bai_1_Menh_De.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 254800,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c01"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.364Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.364Z"
+        }
+      }
+    ],
+    "contentType": "video",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.364Z"
+    },
+    "description": "Khái niệm mệnh đề toán học, mệnh đề phủ định, mệnh đề kéo theo và mệnh đề tương đương.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    "title": "Bài 1: Mệnh đề và Mệnh đề chứa biến",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.364Z"
+    },
+    "videoId": null,
+    "videoProvider": "custom"
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea47"
+    },
+    "order": 2,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "Tai_lieu_Tap_hop_Toan_10.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 312000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c03"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.367Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.367Z"
+        }
+      }
+    ],
+    "contentType": "pdf",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.367Z"
+    },
+    "description": "Tập con, hai tập hợp bằng nhau. Các phép toán giao, hợp, hiệu của hai tập hợp và biểu đồ Ven.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "title": "Bài 2: Tập hợp và các phép toán trên tập hợp",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.367Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea48"
+    },
+    "order": 3,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "slide",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.369Z"
+    },
+    "description": "Biểu diễn miền nghiệm của bất phương trình và hệ bất phương trình bậc nhất hai ẩn trên mặt phẳng Oxy.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://view.officeapps.live.com/op/view.aspx?src=https://filesamples.com/samples/document/pptx/sample1.pptx",
+    "title": "Bài 3: Bất phương trình bậc nhất hai ẩn & Miền nghiệm",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.369Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea49"
+    },
+    "order": 4,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "De_cuong_Chuong_1_Toan_10.docx",
+        "url": "https://calibre-ebook.com/downloads/demos/demo.docx",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 420000,
+        "format": "docx",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c05"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.370Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.370Z"
+        }
+      }
+    ],
+    "contentType": "document",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.370Z"
+    },
+    "description": "Tổng hợp 50 câu hỏi trắc nghiệm và 10 bài toán tự luận trọng tâm Chương 1.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://calibre-ebook.com/downloads/demos/demo.docx",
+    "title": "Bài 4: Đề cương ôn tập Chương 1 Đại số 10 (Tài liệu Word)",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.370Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea4a"
+    },
+    "order": 5,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "text",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.372Z"
+    },
+    "description": "Tóm tắt lý thuyết trục đối xứng, đỉnh parabol và bảng biến thiên của hàm số y = ax² + bx + c.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "",
+    "title": "Bài 5: Hướng dẫn tự học lý thuyết Hàm số bậc hai",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.372Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea4b"
+    },
+    "order": 1,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "video",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.373Z"
+    },
+    "description": "Hình tượng người anh hùng sử thi Đăm Săn và nghệ thuật miêu tả, phóng đại trong sử thi Tây Nguyên.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    "title": "Bài 1: Chiến thắng Mtao Mxây (Trích Sử thi Đăm Săn)",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.373Z"
+    },
+    "videoId": null,
+    "videoProvider": "custom"
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea4c"
+    },
+    "order": 2,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "pdf",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.375Z"
+    },
+    "description": "Phân tích hình tượng nhân vật Huấn Cao, viên quản ngục và cảnh cho chữ trong nhà giam.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "title": "Bài 2: Văn bản Chữ người tử tù (Nguyễn Tuân)",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.375Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea4d"
+    },
+    "order": 1,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "video",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.377Z"
+    },
+    "description": "Phân biệt đại lượng vô hướng và vecto trong chuyển động cơ học. Đồ thị độ dịch chuyển – thời gian.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    "title": "Bài 1: Độ dịch chuyển và Quãng đường đi được",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.377Z"
+    },
+    "videoId": null,
+    "videoProvider": "custom"
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea4e"
+    },
+    "order": 2,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "pdf",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.378Z"
+    },
+    "description": "Các phương trình vận tốc, độ dịch chuyển và công thức độc lập thời gian v² - v0² = 2ad.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "title": "Bài 2: Gia tốc và Chuyển động thẳng biến đổi đều",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.378Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea4f"
+    },
+    "order": 1,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea1e"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "video",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.379Z"
+    },
+    "description": "Cấu trúc chương trình Python, biến, kiểu dữ liệu cơ bản và các phép toán số học.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    "title": "Bài 1: Làm quen với ngôn ngữ lập trình Python",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.379Z"
+    },
+    "videoId": null,
+    "videoProvider": "custom"
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea50"
+    },
+    "order": 2,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea1e"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "pdf",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.380Z"
+    },
+    "description": "Hướng dẫn giải các bài toán lập trình cơ bản bằng cấu trúc điều khiển trong Python.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "title": "Bài 2: Cấu trúc rẽ nhánh if - elif - else và Vòng lặp for/while",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.380Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea51"
+    },
+    "order": 1,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "video",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.382Z"
+    },
+    "description": "Các hệ thức lượng trong tam giác và ứng dụng đo đạc thực tế.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    "title": "Bài 1: Định lí Côsin và Định lí Sin trong tam giác",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.382Z"
+    },
+    "videoId": null,
+    "videoProvider": "custom"
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea52"
+    },
+    "order": 2,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "pdf",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.384Z"
+    },
+    "description": "Quy tắc 3 điểm, quy tắc hình bình hành và tính chất trung điểm đoạn thẳng, trọng tâm tam giác.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "title": "Bài 2: Khái niệm Vecto và Tổng hiệu hai Vecto",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.384Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea53"
+    },
+    "order": 1,
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea40"
+    },
+    "__v": 0,
+    "attachments": [],
+    "contentType": "pdf",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.386Z"
+    },
+    "description": "Khóa chính, khóa ngoại và các câu lệnh truy vấn SELECT, INNER JOIN, GROUP BY.",
+    "isActive": true,
+    "isDeleted": false,
+    "originalVideoUrl": null,
+    "resourceUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "title": "Bài 1: Hệ quản trị Cơ sở dữ liệu quan hệ & Ngôn ngữ SQL",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.386Z"
+    },
+    "videoId": null,
+    "videoProvider": null
+  }
+]

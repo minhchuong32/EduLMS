@@ -1,0 +1,40 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "subject": 1,
+        "chapter": 1,
+        "difficulty": 1,
+        "isDeleted": 1
+      },
+      "name": "subject_1_chapter_1_difficulty_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "subject": 1,
+        "isDeleted": 1
+      },
+      "name": "subject_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "teacher": 1,
+        "isDeleted": 1
+      },
+      "name": "teacher_1_isDeleted_1"
+    }
+  ],
+  "uuid": "9f52c405595541c99c453791bd9acd1c",
+  "collectionName": "questions",
+  "type": "collection"
+}

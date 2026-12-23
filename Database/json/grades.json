@@ -1,0 +1,53 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7c770190ebafa9e9d0"
+    },
+    "level": 10,
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:52.784Z"
+    },
+    "description": "Khối lớp 10 THPT",
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Khối 10",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:52.784Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7c770190ebafa9e9d1"
+    },
+    "level": 11,
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:52.895Z"
+    },
+    "description": "Khối lớp 11 THPT",
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Khối 11",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:52.895Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7c770190ebafa9e9d2"
+    },
+    "level": 12,
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:52.910Z"
+    },
+    "description": "Khối lớp 12 THPT",
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Khối 12",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:52.910Z"
+    }
+  }
+]

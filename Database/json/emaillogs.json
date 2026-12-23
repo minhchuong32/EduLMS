@@ -1,0 +1,84 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eae4"
+    },
+    "recipientEmail": "parent2@edulms.test",
+    "eventKey": "seed_low_grade_alert_6b2a7c7d770190ebafa9e9e9_TOAN_HK1",
+    "__v": 0,
+    "attempts": 1,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.549Z"
+    },
+    "eventType": "low_grade_alert",
+    "htmlContent": "<p>Kính gửi Quý Phụ huynh <strong>Trần Thị Lan</strong>, hệ thống EduLMS thông báo điểm kiểm tra Giữa kỳ 1 môn Toán học của em <strong>Trần Thị Bình</strong> (Lớp 10A1) đạt <strong>4.0/10</strong>.</p>",
+    "lastAttemptAt": {
+      "$date": "2026-12-22T11:34:53.388Z"
+    },
+    "lastError": null,
+    "maxRetries": 3,
+    "messageId": "<seed-msg-low-grade-hs002@edulms.test>",
+    "metadata": {
+      "isSeedData": true,
+      "subjectName": "Toán học",
+      "score": 4,
+      "semester": "HK1"
+    },
+    "parent": {
+      "$oid": "6b2a7c7d770190ebafa9e9f3"
+    },
+    "sentAt": {
+      "$date": "2026-12-22T11:34:53.388Z"
+    },
+    "status": "sent",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "subject": "[EduLMS - Cảnh báo học tập] Học sinh Trần Thị Bình (10A1) có điểm môn Toán học dưới 5.0",
+    "textContent": "Cảnh báo học tập: Học sinh Trần Thị Bình (10A1) đạt 4.0/10 môn Toán học HK1.",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.549Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eae5"
+    },
+    "recipientEmail": "parent1@edulms.test",
+    "eventKey": "seed_periodic_report_6b2a7c7d770190ebafa9e9e8_HK1_2025_2026",
+    "__v": 0,
+    "attempts": 1,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.552Z"
+    },
+    "eventType": "periodic_academic_report",
+    "htmlContent": "<p>Kính gửi Quý Phụ huynh <strong>Nguyễn Văn Nam</strong>, Điểm trung bình tổng kết Học kỳ 1 của em <strong>Nguyễn Văn An</strong> (Lớp 10A1) đạt <strong>8.7/10</strong> (Xếp loại: <strong>Giỏi</strong>).</p>",
+    "lastAttemptAt": {
+      "$date": "2026-12-22T12:34:53.388Z"
+    },
+    "lastError": null,
+    "maxRetries": 3,
+    "messageId": "<seed-msg-periodic-hs001@edulms.test>",
+    "metadata": {
+      "isSeedData": true,
+      "gpa": 8.7,
+      "academicPerformance": "Giỏi",
+      "semester": "HK1"
+    },
+    "parent": {
+      "$oid": "6b2a7c7d770190ebafa9e9f2"
+    },
+    "sentAt": {
+      "$date": "2026-12-22T12:34:53.388Z"
+    },
+    "status": "sent",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "subject": "[EduLMS - Báo cáo học tập định kỳ] Tổng hợp kết quả Học kỳ 1 của em Nguyễn Văn An (10A1)",
+    "textContent": "Báo cáo học tập định kỳ HK1: Em Nguyễn Văn An (10A1) đạt GPA 8.7/10 (Loại Giỏi).",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.552Z"
+    }
+  }
+]
