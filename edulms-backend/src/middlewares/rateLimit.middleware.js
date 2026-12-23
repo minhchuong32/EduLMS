@@ -73,6 +73,28 @@ const refreshLimiter = rateLimit({
   ),
 });
 
+const placementUploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  skip: () => isLoadTestMode(),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: buildRateLimitHandler(
+    "Quá nhiều yêu cầu tải file xếp lớp, vui lòng thử lại sau 15 phút."
+  ),
+});
+
+const placementApplyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  skip: () => isLoadTestMode(),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: buildRateLimitHandler(
+    "Quá nhiều yêu cầu xử lý đợt xếp lớp, vui lòng thử lại sau 15 phút."
+  ),
+});
+
 module.exports = {
   isLoadTestMode,
   apiLimiter,
@@ -80,5 +102,7 @@ module.exports = {
   loginLimiter,
   activationLimiter,
   refreshLimiter,
+  placementUploadLimiter,
+  placementApplyLimiter,
 };
 

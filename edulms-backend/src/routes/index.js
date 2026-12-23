@@ -131,6 +131,10 @@ router.use("/admin", adminRoutes);
 const academicRoutes = require("./academic.routes");
 router.use("/academic", academicRoutes);
 
+// Quản lý Đợt xếp lớp học sinh mới (chỉ Admin)
+const placementRoutes = require("./placement.routes");
+router.use("/placements", placementRoutes);
+
 // Quản lý Thời khóa biểu (Timetables)
 const timetableRoutes = require("./timetable.routes");
 router.use("/timetables", timetableRoutes);
