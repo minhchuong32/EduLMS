@@ -49,6 +49,31 @@ export const questionApi = {
     axiosClient.get('/v1/questions/summary', {
       params: { subject: subjectId },
     }),
+
+  /**
+   * Import câu hỏi từ file Excel (.xlsx) vào ngân hàng của 1 môn học
+   * @param {string} subjectId
+   * @param {File} file
+   * @param {{ dryRun?: boolean }} options - dryRun = true: chỉ kiểm tra, không lưu
+   */
+  importQuestions: (subjectId, file, { dryRun = false } = {}) => {
+    const formData = new FormData()
+    formData.append('subject', subjectId)
+    formData.append('dryRun', dryRun ? 'true' : 'false')
+    formData.append('file', file)
+    return axiosClient.post('/v1/questions/import', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    })
+  },
+
+  /**
+   * Tải file Excel mẫu import ngân hàng câu hỏi
+   */
+  downloadImportTemplate: () =>
+    axiosClient.get('/v1/questions/import/template', {
+      responseType: 'blob',
+    }),
 }
 
 export default questionApi

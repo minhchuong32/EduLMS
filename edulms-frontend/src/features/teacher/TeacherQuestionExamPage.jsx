@@ -19,12 +19,14 @@ import {
   Check,
   Sparkles,
   Info,
+  FileSpreadsheet,
 } from 'lucide-react'
 import { useAuth } from '@/context/useAuth'
 import questionApi from '@/api/questionApi'
 import examApi from '@/api/examApi'
 import academicApi from '@/api/academicApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
+import QuestionImportModal from './QuestionImportModal'
 
 // Danh sách cấp độ độ khó chuẩn hóa
 const DIFFICULTY_OPTIONS = [
@@ -97,6 +99,9 @@ export const TeacherQuestionExamPage = () => {
   })
   const [questionFormError, setQuestionFormError] = useState('')
   const [submittingQuestion, setSubmittingQuestion] = useState(false)
+
+  // Modal import câu hỏi từ Excel
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false)
 
   // ==========================================
   // TAB 2: STATE TẠO ĐỀ KIỂM TRA
@@ -310,6 +315,29 @@ export const TeacherQuestionExamPage = () => {
       ignore = true
     }
   }, [activeTab, refreshExamsKey])
+
+  // Danh sách môn học được phép import: giáo viên chỉ import vào môn được phân công, admin được tất cả môn
+  const importableSubjects = useMemo(() => {
+    if (user?.role === 'admin') return subjects
+    const map = new Map()
+    teachingAssignments.forEach((ta) => {
+      const sub = ta.subject
+      const id = sub?._id || sub
+      if (!id || map.has(id)) return
+      const fromList = subjects.find((s) => s._id === id)
+      map.set(id, fromList || (typeof sub === 'object' ? sub : { _id: id, name: 'Môn học' }))
+    })
+    return Array.from(map.values())
+  }, [user?.role, subjects, teachingAssignments])
+
+  const handleQuestionsImported = (count, importedSubjectId) => {
+    showAlert(`Đã import ${count} câu hỏi vào ngân hàng!`)
+    if (importedSubjectId && importedSubjectId !== filterSubject) {
+      setFilterSubject(importedSubjectId)
+    }
+    setQuestionsPagination((prev) => ({ ...prev, page: 1 }))
+    setRefreshQuestionsKey((k) => k + 1)
+  }
 
   // Lấy SubjectId tương ứng từ TeachingAssignment đang được chọn trong Form tạo đề
   const currentExamSubjectId = useMemo(() => {
@@ -714,14 +742,24 @@ export const TeacherQuestionExamPage = () => {
           </div>
 
           {activeTab === 'questions' && (
-            <button
-              type="button"
-              onClick={handleOpenCreateQuestionModal}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm shadow-xs transition-all active:scale-95"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Thêm câu hỏi mới</span>
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(true)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded-xl font-semibold text-sm shadow-xs transition-all active:scale-95"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                <span>Import từ Excel</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenCreateQuestionModal}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm shadow-xs transition-all active:scale-95"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Thêm câu hỏi mới</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -886,6 +924,14 @@ export const TeacherQuestionExamPage = () => {
               >
                 <Plus className="w-4 h-4" />
                 Thêm câu hỏi ngay
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 ml-2 border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                Import từ Excel
               </button>
             </div>
           ) : (
@@ -1612,6 +1658,15 @@ export const TeacherQuestionExamPage = () => {
           )}
         </div>
       )}
+
+      {/* MODAL IMPORT CÂU HỎI TỪ EXCEL */}
+      <QuestionImportModal
+        open={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        subjects={importableSubjects}
+        defaultSubjectId={filterSubject}
+        onImported={handleQuestionsImported}
+      />
 
       {/* ========================================================
           MODAL 1: FORM TẠO / SỬA CÂU HỎI TRẮC NGHIỆM
