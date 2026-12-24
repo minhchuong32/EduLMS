@@ -1,0 +1,3302 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea69"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.429Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.429Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 9,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea6a"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.431Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.431Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea6b"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.432Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.432Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 9,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea6c"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.433Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.433Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea6d"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.434Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.434Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 9,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea6e"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.435Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.435Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 8,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea6f"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.436Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.436Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 8,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea70"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.437Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.437Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea71"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.438Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.438Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 8,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea72"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.439Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.439Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 8.5,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea73"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.440Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.440Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 9,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea74"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.441Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.441Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 9,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea75"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.442Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.442Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea76"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.443Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.443Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 9,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea77"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.444Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.444Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 8.8,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea78"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.445Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.445Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea79"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.446Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.446Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea7a"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.447Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.447Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea7b"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.448Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.448Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea7c"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.449Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.449Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8.5,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea7d"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea1e"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.450Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.450Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 9.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea7e"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea1e"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.451Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.451Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 9,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea7f"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea1e"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.452Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.452Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 9,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea80"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea1e"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.453Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.453Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 9.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea81"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea1e"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.454Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.454Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 9.5,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea82"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.455Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.455Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea83"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.456Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.456Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea84"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.456Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.456Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea85"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.457Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.457Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea86"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.458Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.458Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4.2,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea87"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.459Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.459Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 4,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea88"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.460Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.460Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 4.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea89"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.461Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.461Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 4,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea8a"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.462Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.462Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 4.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea8b"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.463Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.463Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 4,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea8c"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.465Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.465Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea8d"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.466Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.466Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea8e"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.467Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.467Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea8f"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.468Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.468Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea90"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.469Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.469Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea91"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.470Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.470Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 6.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea92"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.471Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.471Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 6,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea93"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.472Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.472Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 6.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea94"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.472Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.472Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 6,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea95"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.473Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.473Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 6.5,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea96"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.474Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.474Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 7.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea97"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.475Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.475Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 7,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea98"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.476Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.476Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 7.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea99"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.477Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.477Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 7.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea9a"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.478Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.478Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 7.8,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea9b"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.479Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.479Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea9c"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.480Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.480Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea9d"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.481Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.481Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea9e"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.481Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.481Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea9f"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.482Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.482Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7.5,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa0"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.483Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.483Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa1"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.484Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.484Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 7.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa2"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.485Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.485Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa3"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.486Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.486Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 7.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa4"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.486Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.486Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa5"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.487Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.487Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 3.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa6"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.488Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.488Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 3,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa7"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.489Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.489Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 3,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa8"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.490Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.490Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 3.2,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaa9"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.491Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.491Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 3,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaaa"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.492Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.492Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaab"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.493Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.493Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaac"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.494Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.494Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaad"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.495Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.495Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaae"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.496Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.496Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6.5,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaaf"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.497Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.497Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab0"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.498Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.498Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab1"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.499Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.499Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab2"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.499Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.499Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab3"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.500Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.500Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8.2,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab4"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.501Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.501Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab5"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.502Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.502Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 8,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab6"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.503Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.503Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab7"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.504Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.504Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 8,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab8"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.505Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.505Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 8,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eab9"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.506Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.506Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaba"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.507Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.507Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eabb"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.508Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.508Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eabc"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.509Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.509Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eabd"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.511Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.511Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 4.5,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eabe"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.512Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.512Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eabf"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.513Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.513Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac0"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.514Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.514Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac1"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.515Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.515Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 7,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac2"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.515Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.515Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "value": 6.8,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac3"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea37"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.516Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.516Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac4"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea37"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.517Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.517Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac5"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea37"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.518Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.518Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac6"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea37"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.519Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.519Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac7"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea37"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.520Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.520Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "value": 8.5,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac8"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea3a"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.521Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.521Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 9,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eac9"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea3a"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.522Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.522Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 8.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eaca"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea3a"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.522Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.522Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 9,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eacb"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea3a"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.523Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.523Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eacc"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea3a"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.524Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.524Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "value": 9,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eacd"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea40"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.525Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.525Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 8.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eace"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea40"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.526Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.526Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 9,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eacf"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea40"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.527Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.527Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead0"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea40"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.528Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.528Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead1"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea40"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.528Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.528Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "value": 8.8,
+    "weight": 3
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead2"
+    },
+    "semester": "HK1",
+    "gradeType": "oral",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9f1"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea43"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.529Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm oral học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.529Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead3"
+    },
+    "semester": "HK1",
+    "gradeType": "15min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9f1"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea43"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.530Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 15min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.530Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8.5,
+    "weight": 1
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead4"
+    },
+    "semester": "HK1",
+    "gradeType": "45min",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9f1"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea43"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.531Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm 45min học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.531Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead5"
+    },
+    "semester": "HK1",
+    "gradeType": "midterm",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9f1"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea43"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.532Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm midterm học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.532Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8.5,
+    "weight": 2
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead6"
+    },
+    "semester": "HK1",
+    "gradeType": "final",
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9f1"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea43"
+    },
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.533Z"
+    },
+    "createdBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "isDeleted": false,
+    "note": "[SEED] Điểm final học kỳ HK1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.533Z"
+    },
+    "updatedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "value": 8.5,
+    "weight": 3
+  }
+]

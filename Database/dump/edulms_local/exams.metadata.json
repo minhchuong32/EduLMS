@@ -1,0 +1,31 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "teachingAssignment": 1,
+        "status": 1,
+        "isDeleted": 1
+      },
+      "name": "teachingAssignment_1_status_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "teacher": 1,
+        "isDeleted": 1
+      },
+      "name": "teacher_1_isDeleted_1"
+    }
+  ],
+  "uuid": "25bd491c0f8c40fca2c79ac009b6c1a3",
+  "collectionName": "exams",
+  "type": "collection"
+}

@@ -1086,7 +1086,7 @@ const getGradeRecords = async (query = {}, context = {}) => {
   const hasPagination =
     query.page !== undefined || query.limit !== undefined;
   const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
-  const limitNum = Math.max(1, Math.min(200, parseInt(query.limit, 10) || 50));
+  const limitNum = Math.max(1, Math.min(50, parseInt(query.limit, 10) || 50));
   const skip = (pageNum - 1) * limitNum;
 
   const findQuery = GradeRecord.find(filter)

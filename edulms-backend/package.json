@@ -14,6 +14,7 @@
     "test:ci": "jest --coverage --runInBand --ci",
     "test:e2e": "node ../e2e/run-e2e.js",
     "seed": "node src/scripts/seed.js",
+    "seed:prod-demo": "node src/scripts/seed-prod-demo.js",
     "seed:reset": "node src/scripts/seed.js --reset",
     "seed:dry-run": "node src/scripts/seed.js --dry-run",
     "seed:lesson": "node src/seeds/lesson.seed.js",

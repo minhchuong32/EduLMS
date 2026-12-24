@@ -46,7 +46,7 @@ const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const getUsers = async (req, res, next) => {
   try {
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 15));
+    const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 15));
     const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
     const role = typeof req.query.role === "string" ? req.query.role.trim() : "";
     const isActivatedParam =

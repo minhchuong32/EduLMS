@@ -26,6 +26,7 @@ export const academicApi = {
 
   // --- PHÂN CÔNG GIẢNG DẠY (TEACHING ASSIGNMENTS) ---
   getAssignments: (params) => axiosClient.get('/v1/academic/assignments', { params }),
+  getTeachingAssignments: (params) => axiosClient.get('/v1/academic/assignments', { params }),
   getAssignmentById: (id) => axiosClient.get(`/v1/academic/assignments/${id}`),
   createAssignment: (data) => axiosClient.post('/v1/academic/assignments', data),
   updateAssignment: (id, data) => axiosClient.put(`/v1/academic/assignments/${id}`, data),

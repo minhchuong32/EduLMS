@@ -1,0 +1,458 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead7"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "title": "Bài tập mới môn Toán học: Bài tập Chương 1: Mệnh đề và Tập hợp",
+    "__v": 0,
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea54"
+    },
+    "content": "Giáo viên Nguyễn Văn Toán vừa giao bài tập mới \"Bài tập Chương 1: Mệnh đề và Tập hợp\" (Toán học).",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.534Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/student/assignments?assignmentId=6b2a7c7d770190ebafa9ea54",
+    "message": "Giáo viên Nguyễn Văn Toán vừa giao bài tập mới \"Bài tập Chương 1: Mệnh đề và Tập hợp\" (Toán học).",
+    "metadata": {
+      "isSeedData": true,
+      "subjectName": "Toán học",
+      "assignmentTitle": "Bài tập Chương 1: Mệnh đề và Tập hợp"
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "submission": null,
+    "type": "assignment_created",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.534Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead8"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "title": "Đã có điểm chấm bài: Bài tập Chương 1: Mệnh đề và Tập hợp",
+    "__v": 0,
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea54"
+    },
+    "content": "Bài nộp của bạn cho \"Bài tập Chương 1: Mệnh đề và Tập hợp\" đã được chấm 9/10 điểm. Nhận xét: \"Bài làm trình bày rất khoa học, lập luận chặt chẽ và chính xác!\"",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.535Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": true,
+    "link": "/student/assignments?assignmentId=6b2a7c7d770190ebafa9ea54",
+    "message": "Bài nộp của bạn cho \"Bài tập Chương 1: Mệnh đề và Tập hợp\" đã được chấm 9/10 điểm. Nhận xét: \"Bài làm trình bày rất khoa học, lập luận chặt chẽ và chính xác!\"",
+    "metadata": {
+      "isSeedData": true,
+      "score": 9,
+      "feedback": "Bài làm trình bày rất khoa học, lập luận chặt chẽ và chính xác!"
+    },
+    "readAt": {
+      "$date": "2026-12-22T07:34:53.388Z"
+    },
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "submission": {
+      "$oid": "6b2a7c7d770190ebafa9ea5a"
+    },
+    "type": "assignment_graded",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.535Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ead9"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "title": "Điểm mới môn Toán học: Điểm cuối kỳ",
+    "__v": 0,
+    "assignment": null,
+    "content": "Điểm cuối kỳ môn Toán học (HK1) của bạn vừa có điểm mới: 9.0/10 điểm.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.537Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/student/grades?semester=HK1",
+    "message": "Điểm cuối kỳ môn Toán học (HK1) của bạn vừa có điểm mới: 9.0/10 điểm.",
+    "metadata": {
+      "isSeedData": true,
+      "gradeType": "final",
+      "value": 9,
+      "weight": 3,
+      "semester": "HK1",
+      "subjectName": "Toán học"
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "submission": null,
+    "type": "grade_created",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.537Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eada"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "title": "Thông báo Nhà trường: Lịch họp Phụ huynh sơ kết Học kỳ 1 năm học 2025-2026",
+    "__v": 0,
+    "assignment": null,
+    "content": "Trường THPT thông báo lịch họp Phụ huynh học sinh toàn trường vào 08:00 Chủ nhật tuần này tại phòng học của từng lớp. Đính kèm thư mời và kế hoạch học tập HK2.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.538Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/student/dashboard",
+    "message": "Trường THPT thông báo lịch họp Phụ huynh học sinh toàn trường vào 08:00 Chủ nhật tuần này tại phòng học của từng lớp. Đính kèm thư mời và kế hoạch học tập HK2.",
+    "metadata": {
+      "isSeedData": true,
+      "attachments": [
+        {
+          "fileName": "Thu_moi_hop_Phu_huynh_HK1_2025_2026.pdf",
+          "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          "fileType": "document",
+          "fileSize": 256000
+        }
+      ]
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "submission": null,
+    "type": "system",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.538Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eadb"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "title": "Cảnh báo kết quả học tập môn Toán học: Điểm giữa kỳ 4.0/10",
+    "__v": 0,
+    "assignment": null,
+    "content": "Điểm giữa kỳ môn Toán học (HK1) của Trần Thị Bình đạt 4.0/10 điểm (dưới mức đạt 5.0). Đề nghị học sinh và Quý Phụ huynh phối hợp ôn tập bổ sung kiến thức Chương 1 & 2.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.539Z"
+    },
+    "gradeRecord": {
+      "$oid": "6b2a7c7d770190ebafa9ea85"
+    },
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/student/grades?semester=HK1",
+    "message": "Điểm giữa kỳ môn Toán học (HK1) của Trần Thị Bình đạt 4.0/10 điểm (dưới mức đạt 5.0). Đề nghị học sinh và Quý Phụ huynh phối hợp ôn tập bổ sung kiến thức Chương 1 & 2.",
+    "metadata": {
+      "isSeedData": true,
+      "gradeType": "midterm",
+      "value": 4,
+      "weight": 2,
+      "semester": "HK1",
+      "subjectName": "Toán học"
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "submission": null,
+    "type": "grade_updated",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.539Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eadc"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "title": "Thông báo GVCN Lớp 10A1: Lịch phụ đạo miễn phí môn Toán & Vật lí",
+    "__v": 0,
+    "assignment": null,
+    "content": "Thầy Nguyễn Văn Toán (GVCN 10A1) tổ chức buổi ôn tập củng cố kiến thức cơ bản cho học sinh lớp 10A1 vào chiều Thứ Sáu tại phòng P.101.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.540Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": true,
+    "link": "/student/timetable",
+    "message": "Thầy Nguyễn Văn Toán (GVCN 10A1) tổ chức buổi ôn tập củng cố kiến thức cơ bản cho học sinh lớp 10A1 vào chiều Thứ Sáu tại phòng P.101.",
+    "metadata": {
+      "isSeedData": true
+    },
+    "readAt": {
+      "$date": "2026-12-21T13:34:53.388Z"
+    },
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "submission": null,
+    "type": "general",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.540Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eadd"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "title": "Thông báo GVCN Lớp 10A2: Kế hoạch ngoại khóa & Đề cương ôn tập Học kỳ 1",
+    "__v": 0,
+    "assignment": null,
+    "content": "Cô Trần Thị Văn (GVCN 10A2) gửi Quý Phụ huynh và các em học sinh lớp 10A2 đề cương ôn tập tổng hợp các môn Học kỳ 1.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.541Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/student/lessons",
+    "message": "Cô Trần Thị Văn (GVCN 10A2) gửi Quý Phụ huynh và các em học sinh lớp 10A2 đề cương ôn tập tổng hợp các môn Học kỳ 1.",
+    "metadata": {
+      "isSeedData": true
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "submission": null,
+    "type": "system",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.541Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eade"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "title": "Điểm mới môn Tiếng Anh: Điểm cuối kỳ 9.0/10",
+    "__v": 0,
+    "assignment": null,
+    "content": "Điểm cuối kỳ môn Tiếng Anh (HK1) của Phạm Ngọc Dung vừa được cập nhật: 9.0/10 điểm.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.543Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/student/grades?semester=HK1",
+    "message": "Điểm cuối kỳ môn Tiếng Anh (HK1) của Phạm Ngọc Dung vừa được cập nhật: 9.0/10 điểm.",
+    "metadata": {
+      "isSeedData": true,
+      "score": 9,
+      "subjectName": "Tiếng Anh"
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "submission": null,
+    "type": "grade_created",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.543Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eadf"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9f2"
+    },
+    "title": "Thư mời họp Phụ huynh Học kỳ 1 - Lớp 10A1 & 10A2",
+    "__v": 0,
+    "assignment": null,
+    "content": "Kính mời Phụ huynh Nguyễn Văn Nam tham dự buổi họp Phụ huynh sơ kết Học kỳ 1 năm học 2025-2026 của em Nguyễn Văn An (10A1) và Lê Hoàng Cường (10A2).",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.544Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/parent/dashboard",
+    "message": "Kính mời Phụ huynh Nguyễn Văn Nam tham dự buổi họp Phụ huynh sơ kết Học kỳ 1 năm học 2025-2026 của em Nguyễn Văn An (10A1) và Lê Hoàng Cường (10A2).",
+    "metadata": {
+      "isSeedData": true
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "submission": null,
+    "type": "system",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.544Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eae0"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9f2"
+    },
+    "title": "Thông báo kết quả học tập của con: Nguyễn Văn An đạt 9.0 điểm Cuối kỳ Toán",
+    "__v": 0,
+    "assignment": null,
+    "content": "Em Nguyễn Văn An (Lớp 10A1) vừa đạt 9.0/10 điểm thi Cuối kỳ 1 môn Toán học. Điểm trung bình tổng kết hiện tại đạt loại Giỏi.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.545Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": true,
+    "link": "/parent/grades",
+    "message": "Em Nguyễn Văn An (Lớp 10A1) vừa đạt 9.0/10 điểm thi Cuối kỳ 1 môn Toán học. Điểm trung bình tổng kết hiện tại đạt loại Giỏi.",
+    "metadata": {
+      "isSeedData": true,
+      "score": 9
+    },
+    "readAt": {
+      "$date": "2026-12-22T10:34:53.388Z"
+    },
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "submission": null,
+    "type": "grade_created",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.545Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eae1"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9f3"
+    },
+    "title": "[Cảnh báo học lực] Điểm trung bình môn Toán của em Trần Thị Bình dưới 5.0",
+    "__v": 0,
+    "assignment": null,
+    "content": "Kính gửi Phụ huynh Trần Thị Lan, điểm trung bình môn Toán học (HK1) của em Trần Thị Bình (10A1) hiện là 4.2/10. Nhà trường kính đề nghị Quý Phụ huynh phối hợp đôn đốc em ôn tập.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.546Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/parent/grades",
+    "message": "Kính gửi Phụ huynh Trần Thị Lan, điểm trung bình môn Toán học (HK1) của em Trần Thị Bình (10A1) hiện là 4.2/10. Nhà trường kính đề nghị Quý Phụ huynh phối hợp đôn đốc em ôn tập.",
+    "metadata": {
+      "isSeedData": true,
+      "score": 4.2
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "submission": null,
+    "type": "grade_updated",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.546Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eae2"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9f4"
+    },
+    "title": "Báo cáo tình hình học tập định kỳ Lớp 11A1 & 10A2",
+    "__v": 0,
+    "assignment": null,
+    "content": "Giáo viên chủ nhiệm đã cập nhật bảng điểm tổng kết Học kỳ 1 của em Phạm Ngọc Dung (11A1) và Phan Minh Khang (10A2) trên Cổng thông tin Phụ huynh.",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.547Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/parent/dashboard",
+    "message": "Giáo viên chủ nhiệm đã cập nhật bảng điểm tổng kết Học kỳ 1 của em Phạm Ngọc Dung (11A1) và Phan Minh Khang (10A2) trên Cổng thông tin Phụ huynh.",
+    "metadata": {
+      "isSeedData": true
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "submission": null,
+    "type": "general",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.547Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9eae3"
+    },
+    "recipient": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "title": "Có 3 bài nộp mới đang chờ chấm điểm ở lớp 10A1",
+    "__v": 0,
+    "assignment": null,
+    "content": "Học sinh Trần Thị Bình và Đặng Quốc Bảo (10A1) vừa nộp bài cho \"Bài tập Chương 1: Mệnh đề và Tập hợp\".",
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.548Z"
+    },
+    "gradeRecord": null,
+    "isDeleted": false,
+    "isRead": false,
+    "link": "/teacher/assignments",
+    "message": "Học sinh Trần Thị Bình và Đặng Quốc Bảo (10A1) vừa nộp bài cho \"Bài tập Chương 1: Mệnh đề và Tập hợp\".",
+    "metadata": {
+      "isSeedData": true
+    },
+    "readAt": null,
+    "sender": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "submission": null,
+    "type": "submission_updated",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.548Z"
+    }
+  }
+]

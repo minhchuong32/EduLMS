@@ -4,3 +4,6 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Tài liệu báo cáo (chỉ giữ trên máy local, chỉ cho phép docs/sequence-diagram/ đẩy lên Git)
+docs/baocao/
