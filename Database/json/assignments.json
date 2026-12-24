@@ -1,0 +1,171 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea54"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "title": "Bài tập Chương 1: Mệnh đề và Tập hợp (Còn hạn nộp)",
+    "__v": 0,
+    "attachmentUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "attachments": [
+      {
+        "name": "De_bai_Tap_hop_10A1.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 185000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c07"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.388Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.388Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.388Z"
+    },
+    "description": "[SEED] Giải chi tiết các bài tập số 1 đến số 6 trang 18 SGK Toán 10 và nộp file PDF lời giải.",
+    "dueDate": {
+      "$date": "2026-12-27T13:34:53.388Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "status": "open",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.388Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea55"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "title": "Bài tập lớn: Hệ bất phương trình bậc nhất hai ẩn (Đã quá hạn - Chờ chấm)",
+    "__v": 0,
+    "attachmentUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "attachments": [],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.391Z"
+    },
+    "description": "[SEED] Lập mô hình bài toán quy hoạch tuyến tính và vẽ miền nghiệm trên hệ trục Oxy.",
+    "dueDate": {
+      "$date": "2026-12-19T13:34:53.388Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "status": "open",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.391Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea56"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "title": "Bài viết Nghị luận văn học: Phân tích nhân vật Huấn Cao",
+    "__v": 0,
+    "attachmentUrl": "",
+    "attachments": [],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.392Z"
+    },
+    "description": "[SEED] Viết bài văn nghị luận (khoảng 600 chữ) phân tích vẻ đẹp nhân cách Huấn Cao trong Chữ người tử tù.",
+    "dueDate": {
+      "$date": "2026-12-26T13:34:53.388Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "status": "open",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.392Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea57"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "title": "Báo cáo thực hành: Đo gia tốc rơi tự do (Đã khóa nhận bài)",
+    "__v": 0,
+    "attachmentUrl": "",
+    "attachments": [],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.393Z"
+    },
+    "description": "[SEED] Hoàn thành bảng số liệu đo 5 lần và tính sai số phép đo gia tốc rơi tự do g.",
+    "dueDate": {
+      "$date": "2026-12-15T13:34:53.388Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "status": "locked",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.393Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea58"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "title": "Phiếu bài tập Hệ thức lượng trong tam giác (Lớp 10A2)",
+    "__v": 0,
+    "attachmentUrl": "",
+    "attachments": [],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.394Z"
+    },
+    "description": "[SEED] Áp dụng định lí Côsin và định lí Sin giải các bài toán thực tế đo chiều cao.",
+    "dueDate": {
+      "$date": "2026-12-28T13:34:53.388Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "status": "open",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.394Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea59"
+    },
+    "teachingAssignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea40"
+    },
+    "title": "Bài tập thực hành Truy vấn CSDL SQL (Lớp 11A1)",
+    "__v": 0,
+    "attachmentUrl": "",
+    "attachments": [],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.395Z"
+    },
+    "description": "[SEED] Viết các câu lệnh SELECT, JOIN và GROUP BY trên lược đồ CSDL Quản lý thư viện.",
+    "dueDate": {
+      "$date": "2026-12-25T13:34:53.388Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "status": "open",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.395Z"
+    }
+  }
+]

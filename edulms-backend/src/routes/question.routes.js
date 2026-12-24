@@ -6,6 +6,7 @@ const {
   canModifyQuestion,
 } = require("../middlewares");
 const questionController = require("../controllers/question.controller");
+const upload = require("../config/upload");
 
 const router = express.Router();
 
@@ -85,6 +86,58 @@ router.use(canAccessQuestionBank);
  *       200:
  *         description: Xóa thành công
  */
+/**
+ * @openapi
+ * /questions/import/template:
+ *   get:
+ *     tags: [Questions]
+ *     summary: Tải file Excel (.xlsx) mẫu import ngân hàng câu hỏi
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: File Excel mẫu (.xlsx)
+ * /questions/import:
+ *   post:
+ *     tags: [Questions]
+ *     summary: Import câu hỏi trắc nghiệm từ file Excel vào ngân hàng của môn học
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [file, subject]
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *               subject:
+ *                 type: string
+ *               dryRun:
+ *                 type: string
+ *                 enum: ["true", "false"]
+ *     responses:
+ *       200:
+ *         description: Kết quả kiểm tra (dryRun=true), không lưu dữ liệu
+ *       201:
+ *         description: Import thành công, kèm danh sách dòng lỗi (nếu có)
+ *       400:
+ *         description: File không hợp lệ hoặc thiếu môn học
+ *       403:
+ *         description: Giáo viên không được phân công môn học này
+ */
+// Import Excel ngân hàng câu hỏi (đặt trước "/:id" để không bị nhận nhầm là ID)
+router.get("/import/template", questionController.downloadQuestionTemplate);
+router.post(
+  "/import",
+  upload.single("file"),
+  canCreateQuestion,
+  questionController.importQuestions
+);
+
 // Các route tiện ích: Lấy danh sách chương và Thống kê câu hỏi theo môn học
 router.get("/chapters", questionController.getChapters);
 router.get("/summary", questionController.getSummary);

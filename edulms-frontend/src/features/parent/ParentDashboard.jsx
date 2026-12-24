@@ -73,18 +73,6 @@ const getPerformanceBadgeClass = (performance) => {
 }
 
 /**
- * Màu sắc ô điểm thành phần
- */
-const getScorePillClass = (score) => {
-  const num = Number(score)
-  if (Number.isNaN(num)) return 'bg-slate-100 text-slate-600 border-slate-200'
-  if (num >= 8.0) return 'bg-emerald-50 text-emerald-800 border-emerald-200'
-  if (num >= 6.5) return 'bg-blue-50 text-blue-800 border-blue-200'
-  if (num >= 5.0) return 'bg-amber-50 text-amber-800 border-amber-200'
-  return 'bg-red-50 text-red-800 border-red-200'
-}
-
-/**
  * Nhãn phân loại thông báo
  */
 const getNotificationTypeBadge = (type) => {
@@ -944,23 +932,23 @@ export const ParentDashboard = () => {
                           className="w-full text-xs text-left border-collapse"
                         >
                           <thead>
-                            <tr className="bg-slate-100/80 text-slate-700 border-b border-slate-200">
-                              <th className="py-3 px-4 font-bold">Môn học</th>
+                            <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px] uppercase tracking-wide">
+                              <th className="py-3 px-4 font-semibold">Môn học</th>
                               {GRADE_COLUMN_DEFINITIONS.map((col) => (
                                 <th
                                   key={col.key || col.gradeType}
-                                  className="py-3 px-3 font-bold text-center"
+                                  className="py-3 px-3 font-semibold text-center whitespace-nowrap"
                                 >
-                                  <div>{col.shortLabel}</div>
-                                  <div className="text-[10px] font-normal text-slate-500">
-                                    HS {col.defaultWeight}
+                                  <div className="text-slate-700">{col.shortLabel}</div>
+                                  <div className="text-[10px] font-normal text-slate-400 normal-case mt-0.5">
+                                    Hệ số {col.defaultWeight}
                                   </div>
                                 </th>
                               ))}
-                              <th className="py-3 px-4 font-bold text-center bg-blue-50/60 text-blue-900">
+                              <th className="py-3 px-4 font-semibold text-center bg-slate-100/90 text-slate-900 border-x border-slate-200 whitespace-nowrap">
                                 ĐTB Môn
                               </th>
-                              <th className="py-3 px-4 font-bold text-center">
+                              <th className="py-3 px-4 font-semibold text-center whitespace-nowrap">
                                 Xếp loại
                               </th>
                             </tr>
@@ -972,10 +960,10 @@ export const ParentDashboard = () => {
                                 data-testid={`parent-grade-row-${
                                   sub.subjectId || sub.subjectName
                                 }`}
-                                className="hover:bg-slate-50/80 transition-colors"
+                                className="hover:bg-slate-50/70 transition-colors"
                               >
-                                <td className="py-3.5 px-4">
-                                  <div className="font-bold text-slate-900">
+                                <td className="py-3 px-4">
+                                  <div className="font-semibold text-slate-900">
                                     {sub.subjectName}
                                   </div>
                                   <div className="text-[11px] text-slate-500">
@@ -990,36 +978,53 @@ export const ParentDashboard = () => {
                                   return (
                                     <td
                                       key={colKey}
-                                      className="py-3 px-3 text-center"
+                                      className="py-3 px-3 text-center whitespace-nowrap"
                                     >
                                       {list.length === 0 ? (
                                         <span className="text-slate-300">
                                           —
                                         </span>
                                       ) : (
-                                        <div className="inline-flex flex-wrap items-center justify-center gap-1">
-                                          {list.map((rec, idx) => (
-                                            <span
-                                              key={rec._id || idx}
-                                              className={`px-2 py-0.5 rounded-md text-xs font-bold border ${getScorePillClass(
-                                                rec.value
-                                              )}`}
-                                            >
-                                              {Number(rec.value).toFixed(1)}
-                                            </span>
-                                          ))}
+                                        <div className="inline-flex items-center justify-center gap-1.5 tabular-nums">
+                                          {list.map((rec, idx) => {
+                                            const isLow = Number(rec.value) < 5.0
+                                            return (
+                                              <span
+                                                key={rec._id || idx}
+                                                title={`Lần ${idx + 1} (${col.shortLabel}): ${Number(rec.value).toFixed(1)} điểm`}
+                                                className="inline-flex items-center gap-1.5"
+                                              >
+                                                {idx > 0 && (
+                                                  <span className="text-slate-300 select-none">·</span>
+                                                )}
+                                                <span
+                                                  className={
+                                                    isLow
+                                                      ? 'px-1.5 py-0.5 rounded bg-red-50 text-red-700 font-semibold border border-red-200'
+                                                      : 'font-semibold text-slate-800'
+                                                  }
+                                                >
+                                                  {Number(rec.value).toFixed(1)}
+                                                </span>
+                                              </span>
+                                            )
+                                          })}
                                         </div>
                                       )}
                                     </td>
                                   )
                                 })}
 
-                                <td className="py-3.5 px-4 text-center bg-blue-50/30">
+                                <td className="py-3 px-4 text-center bg-slate-50/70 border-x border-slate-200">
                                   <strong
                                     data-testid={`parent-subject-avg-${
                                       sub.subjectId || sub.subjectName
                                     }`}
-                                    className="text-sm font-extrabold text-blue-700"
+                                    className={`text-sm font-bold tabular-nums ${
+                                      typeof sub.average === 'number' && sub.average < 5.0
+                                        ? 'text-red-700'
+                                        : 'text-slate-900'
+                                    }`}
                                   >
                                     {typeof sub.average === 'number'
                                       ? sub.average.toFixed(1)
@@ -1027,11 +1032,15 @@ export const ParentDashboard = () => {
                                   </strong>
                                 </td>
 
-                                <td className="py-3.5 px-4 text-center">
+                                <td className="py-3 px-4 text-center whitespace-nowrap">
                                   <span
-                                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getPerformanceBadgeClass(
-                                      sub.academicPerformance
-                                    )}`}
+                                    className={`px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${
+                                      sub.academicPerformance === 'Yếu' || sub.academicPerformance === 'Kém'
+                                        ? 'bg-red-50 text-red-700 border-red-200'
+                                        : sub.academicPerformance === 'Giỏi'
+                                          ? 'bg-emerald-50/70 text-emerald-800 border-emerald-200'
+                                          : 'bg-slate-50 text-slate-700 border-slate-200'
+                                    }`}
                                   >
                                     {sub.academicPerformance}
                                   </span>
@@ -1040,24 +1049,24 @@ export const ParentDashboard = () => {
                             ))}
                           </tbody>
                           <tfoot>
-                            <tr className="bg-blue-50/70 border-t-2 border-blue-200 font-bold text-slate-900">
+                            <tr className="bg-slate-100/90 border-t-2 border-slate-300 font-semibold text-slate-900">
                               <td
                                 colSpan={GRADE_COLUMN_DEFINITIONS.length + 1}
-                                className="py-3.5 px-4 text-right text-xs uppercase tracking-wider text-blue-900"
+                                className="py-3 px-4 text-right text-xs uppercase tracking-wide text-slate-700"
                               >
                                 Điểm trung bình tổng kết hiện tại (GPA):
                               </td>
                               <td
                                 data-testid="parent-table-overall-gpa"
-                                className="py-3.5 px-4 text-center text-base font-extrabold text-blue-800"
+                                className="py-3 px-4 text-center text-base font-bold text-slate-900 border-x border-slate-200 tabular-nums"
                               >
                                 {typeof childGrades.currentGPA === 'number'
                                   ? childGrades.currentGPA.toFixed(1)
                                   : '--'}
                               </td>
-                              <td className="py-3.5 px-4 text-center">
+                              <td className="py-3 px-4 text-center whitespace-nowrap">
                                 <span
-                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getPerformanceBadgeClass(
+                                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${getPerformanceBadgeClass(
                                     childGrades.academicPerformance
                                   )}`}
                                 >

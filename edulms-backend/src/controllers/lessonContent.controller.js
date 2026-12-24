@@ -10,6 +10,26 @@ const {
 const { safeDeleteFromCloudinary } = require("../config/cloudinary");
 
 /**
+ * Chuẩn hóa mảng attachments: loại bỏ `_id`/`id` giả (như "primary") không phải ObjectId hợp lệ
+ * để Mongoose tự sinh ObjectId mới thay vì ném CastError.
+ */
+const sanitizeAttachments = (rawList) => {
+  if (!Array.isArray(rawList)) return [];
+  return rawList
+    .filter((item) => item && typeof item === "object" && item.url)
+    .map((item) => {
+      const cleaned = { ...item };
+      if (cleaned._id && !mongoose.Types.ObjectId.isValid(String(cleaned._id))) {
+        delete cleaned._id;
+      }
+      if (cleaned.id && !mongoose.Types.ObjectId.isValid(String(cleaned.id))) {
+        delete cleaned.id;
+      }
+      return cleaned;
+    });
+};
+
+/**
  * Xóa an toàn toàn bộ file Cloudinary liên quan đến một bài giảng
  * @param {object} lesson
  * @param {string[]} [excludeUrls=[]]
@@ -180,7 +200,7 @@ const createLessonContent = async (req, res, next) => {
     }
 
     // 5. Chuẩn bị danh sách attachments
-    let attachments = Array.isArray(req.body.attachments) ? req.body.attachments : [];
+    let attachments = sanitizeAttachments(req.body.attachments);
     if (attachments.length === 0 && resourceUrl && contentType !== "text" && contentType !== "video") {
       const cleanFileName =
         req.body.fileName ||
@@ -559,7 +579,7 @@ const updateLessonContent = async (req, res, next) => {
 
     // Cập nhật attachments nếu được truyền lên
     if (req.body.attachments !== undefined && Array.isArray(req.body.attachments)) {
-      const newAttachments = req.body.attachments;
+      const newAttachments = sanitizeAttachments(req.body.attachments);
       const newUrls = newAttachments.map((a) => a.url);
 
       // Tìm những file cũ bị loại bỏ để xóa an toàn khỏi Cloudinary

@@ -1,0 +1,36 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "assignment": 1,
+        "student": 1
+      },
+      "name": "assignment_1_student_1",
+      "unique": true,
+      "partialFilterExpression": {
+        "isDeleted": false
+      }
+    },
+    {
+      "v": 2,
+      "key": {
+        "assignment": 1,
+        "isLate": 1,
+        "submittedAt": -1,
+        "isDeleted": 1
+      },
+      "name": "assignment_1_isLate_1_submittedAt_-1_isDeleted_1"
+    }
+  ],
+  "uuid": "caa5b672dc944fe99391d5ac92929e01",
+  "collectionName": "submissions",
+  "type": "collection"
+}

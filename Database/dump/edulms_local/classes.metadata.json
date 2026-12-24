@@ -1,0 +1,40 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "name": 1,
+        "academicYear": 1,
+        "isDeleted": 1
+      },
+      "name": "name_1_academicYear_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "homeroomTeacher": 1,
+        "isDeleted": 1
+      },
+      "name": "homeroomTeacher_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "grade": 1,
+        "academicYear": 1,
+        "isDeleted": 1
+      },
+      "name": "grade_1_academicYear_1_isDeleted_1"
+    }
+  ],
+  "uuid": "c14a2ff59a4d479ab46ad0232f48dc5e",
+  "collectionName": "classes",
+  "type": "collection"
+}

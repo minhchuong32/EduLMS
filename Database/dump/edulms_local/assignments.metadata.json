@@ -1,0 +1,32 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "teachingAssignment": 1,
+        "dueDate": 1,
+        "isDeleted": 1
+      },
+      "name": "teachingAssignment_1_dueDate_1_isDeleted_1"
+    },
+    {
+      "v": 2,
+      "key": {
+        "teachingAssignment": 1,
+        "status": 1,
+        "isDeleted": 1
+      },
+      "name": "teachingAssignment_1_status_1_isDeleted_1"
+    }
+  ],
+  "uuid": "af302d4e4cbc419c907f33b505c0ec4b",
+  "collectionName": "assignments",
+  "type": "collection"
+}

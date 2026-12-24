@@ -1,0 +1,680 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea07"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d3"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.261Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Phân công dạy chính môn Toán 10A1",
+    "periodsPerWeek": 4,
+    "schedules": [
+      {
+        "dayOfWeek": 2,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.101"
+      },
+      {
+        "dayOfWeek": 4,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.101"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.261Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea0c"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d4"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.277Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Phân công dạy chính môn Ngữ văn 10A1",
+    "periodsPerWeek": 4,
+    "schedules": [
+      {
+        "dayOfWeek": 3,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.101"
+      },
+      {
+        "dayOfWeek": 5,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.101"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.277Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea11"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d5"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.285Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Tiếng Anh 10A1",
+    "periodsPerWeek": 3,
+    "schedules": [
+      {
+        "dayOfWeek": 2,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.101"
+      },
+      {
+        "dayOfWeek": 6,
+        "startPeriod": 1,
+        "endPeriod": 1,
+        "room": "P.101"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.285Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea15"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d6"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.293Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Vật lí 10A1",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 3,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.101"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.293Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea18"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d7"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.298Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Hóa học 10A1",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 4,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.101"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e3"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.298Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea1b"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d8"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.303Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Sinh học 10A1",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 5,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.101"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e4"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.303Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea1e"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9db"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.307Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Tin học ứng dụng 10A1",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 6,
+        "startPeriod": 2,
+        "endPeriod": 3,
+        "room": "Lab Tin 1"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.307Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea21"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d3"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.311Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Toán học 10A2",
+    "periodsPerWeek": 4,
+    "schedules": [
+      {
+        "dayOfWeek": 2,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.102"
+      },
+      {
+        "dayOfWeek": 5,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.102"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.311Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea26"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d4"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.318Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Ngữ văn 10A2",
+    "periodsPerWeek": 4,
+    "schedules": [
+      {
+        "dayOfWeek": 4,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.102"
+      },
+      {
+        "dayOfWeek": 6,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.102"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.318Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea2b"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d6"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.328Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Vật lí 10A2",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 6,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.102"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.328Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea2e"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9db"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.333Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Tin học 10A2",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 5,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "Lab Tin 1"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.333Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea31"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d9"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.337Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Lịch sử 10A2",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 3,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.102"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e5"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.337Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea34"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9da"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.341Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Địa lí 10A2",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 3,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.102"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e6"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.341Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea37"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d3"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.345Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Toán học 11A1",
+    "periodsPerWeek": 4,
+    "schedules": [
+      {
+        "dayOfWeek": 3,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.201"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.345Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea3a"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d5"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.349Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Tiếng Anh 11A1",
+    "periodsPerWeek": 3,
+    "schedules": [
+      {
+        "dayOfWeek": 3,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "P.201"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.349Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea3d"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d6"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.353Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Vật lí 11A1",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 5,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.201"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.353Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea40"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9db"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.356Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Tin học 11A1",
+    "periodsPerWeek": 2,
+    "schedules": [
+      {
+        "dayOfWeek": 4,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "room": "Lab Tin 2"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.356Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea43"
+    },
+    "subject": {
+      "$oid": "6b2a7c7d770190ebafa9e9d6"
+    },
+    "class": {
+      "$oid": "6b2a7c7d770190ebafa9e9fb"
+    },
+    "academicYear": "2025-2026",
+    "semester": "CaNam",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.360Z"
+    },
+    "isActive": true,
+    "isDeleted": false,
+    "note": "Vật lí 12A1 ôn thi THPT",
+    "periodsPerWeek": 3,
+    "schedules": [
+      {
+        "dayOfWeek": 4,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "room": "P.301"
+      }
+    ],
+    "status": "active",
+    "teacher": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.360Z"
+    }
+  }
+]

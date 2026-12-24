@@ -1,0 +1,22 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "level": 1
+      },
+      "name": "level_1",
+      "unique": true
+    }
+  ],
+  "uuid": "70a3e28f954548da9e33ec7b4a08a3a3",
+  "collectionName": "grades",
+  "type": "collection"
+}

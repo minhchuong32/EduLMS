@@ -1,0 +1,211 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9d3"
+    },
+    "code": "TOAN",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:52.996Z"
+    },
+    "description": "Môn Toán học THPT",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Toán học",
+    "periodsPerWeek": 4,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:52.996Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9d4"
+    },
+    "code": "VAN",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.001Z"
+    },
+    "description": "Môn Ngữ văn THPT",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Ngữ văn",
+    "periodsPerWeek": 4,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.001Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9d5"
+    },
+    "code": "ANH",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.005Z"
+    },
+    "description": "Môn Tiếng Anh THPT",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Tiếng Anh",
+    "periodsPerWeek": 3,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.005Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9d6"
+    },
+    "code": "LY",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.007Z"
+    },
+    "description": "Môn Vật lí THPT",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Vật lí",
+    "periodsPerWeek": 2,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.007Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9d7"
+    },
+    "code": "HOA",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.009Z"
+    },
+    "description": "Môn Hóa học THPT",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Hóa học",
+    "periodsPerWeek": 2,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.009Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9d8"
+    },
+    "code": "SINH",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.013Z"
+    },
+    "description": "Môn Sinh học THPT",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Sinh học",
+    "periodsPerWeek": 2,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.013Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9d9"
+    },
+    "code": "SU",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.015Z"
+    },
+    "description": "Môn Lịch sử THPT",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Lịch sử",
+    "periodsPerWeek": 2,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.015Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9da"
+    },
+    "code": "DIA",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.018Z"
+    },
+    "description": "Môn Địa lí THPT",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Địa lí",
+    "periodsPerWeek": 2,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.018Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9db"
+    },
+    "code": "TIN",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.019Z"
+    },
+    "description": "Môn Tin học ứng dụng",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Tin học",
+    "periodsPerWeek": 2,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.019Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9dc"
+    },
+    "code": "GDCD",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.022Z"
+    },
+    "description": "Môn GDCD & Pháp luật",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Giáo dục công dân",
+    "periodsPerWeek": 1,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.022Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9dd"
+    },
+    "code": "GDTC",
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.024Z"
+    },
+    "description": "Môn Thể dục thể thao",
+    "gradeLevel": null,
+    "isActive": true,
+    "isDeleted": false,
+    "name": "Giáo dục thể chất",
+    "periodsPerWeek": 2,
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.024Z"
+    }
+  }
+]

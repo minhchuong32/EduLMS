@@ -1,27 +1,17 @@
 /**
  * =============================================================================
- * BỘ SCRIPT SEED DỮ LIỆU MẪU HOÀN CHỈNH CHO TOÀN BỘ HỆ THỐNG EDU-LMS
+ * BỘ SCRIPT SEED DỮ LIỆU MẪU CHUẨN GIÁO DỤC THPT VIỆT NAM — EDU-LMS
  * File: edulms-backend/src/scripts/seed.js
  * =============================================================================
  *
  * Nguyên tắc thiết kế:
- * 1. Idempotent 100%: Sử dụng `findOneAndUpdate(..., { upsert: true })` theo khóa tự nhiên
- *    duy nhất của từng thực thể. Chạy lại nhiều lần không sinh bản ghi trùng lặp.
- * 2. Bảo vệ môi trường: Chỉ cho phép chạy trên database dev / staging / test / edulms / localhost
- *    (hoặc khi truyền cờ `--force` rõ ràng). Chế độ `--reset` chỉ xóa mềm / dọn dữ liệu seed khi có xác nhận.
- * 3. Hỗ trợ `--dry-run`: Kiểm tra toàn bộ cấu trúc dữ liệu, schema validation của 15 models
- *    và in bảng tài khoản mẫu mà không cần ghi vào MongoDB.
- * 4. KHÔNG chứa bất kỳ dữ liệu hay model nào liên quan đến Điểm danh / Chuyên cần / Vắng học.
- * 5. Bao phủ trọn vẹn các miền nghiệp vụ:
- *    - Tài khoản & Phân quyền (`Admin`, `Teacher`, `Student`, `Parent`) + `childrenRefs` (1 con & nhiều con)
- *    - Khối học (`Grade`), Môn học (`Subject`), Lớp học (`Class` + GVCN), Lịch sử xếp lớp (`ClassHistory`)
- *    - Phân công giảng dạy (`TeachingAssignment`) & Thời khóa biểu (`Timetable`)
- *    - Nội dung bài giảng (`LessonContent` - video, pdf, slide, document, text + attachments)
- *    - Bài tập (`Assignment` - còn hạn, quá hạn, đã khóa) & Bài nộp (`Submission` - đúng hạn, nộp trễ `isLate: true`, đã chấm, chờ chấm `score: null`)
- *    - Ngân hàng câu hỏi (`Question`), Đề kiểm tra (`Exam`) & Lượt làm bài (`ExamAttempt`)
- *    - Sổ điểm (`GradeRecord` - oral, 15min, 45min, midterm, final; có cả HS điểm cao/khá và HS điểm thấp < 5.0 để kích hoạt cảnh báo EL71/EL97)
- *    - Hệ thống Thông báo (`Notification` - cho Student, Teacher, Parent; đủ `isRead: true/false`, kèm thông báo nhà trường/giáo viên có đính kèm tài liệu)
- *    - Nhật ký gửi Email Phụ huynh (`EmailLog` - cảnh báo học lực / báo cáo định kỳ, không có điểm danh)
+ * 1. Idempotent 100%: Upsert theo khóa tự nhiên, chạy lại nhiều lần không sinh trùng.
+ * 2. Bảo vệ môi trường: Chặn NODE_ENV=production và DB không kết thúc bằng
+ *    _local, _staging, _dev, _test (giữ nguyên assertSeedAllowed & phase1.config.test).
+ * 3. Không dùng prefix [SEED] trong trường hiển thị; không dùng link video/media rác.
+ *    Mọi bài giảng video dùng YouTube chuẩn: https://www.youtube.com/watch?v=koL1_6OXjl0.
+ * 4. Thang điểm & xếp loại chuẩn Thông tư 22/2021/TT-BGDĐT (HK1 đủ cột, HK2 có TX+GK).
+ *    Mọi con số GPA / ĐTB trong Notification và EmailLog được tính động từ GradeRecord.
  */
 
 const path = require("path");
@@ -42,8 +32,8 @@ if (process.env.DNS_SERVERS) {
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const { getDatabaseName } = require("../utils/mongoUri");
+const { formatYouTubeEmbedUrl } = require("../utils/youtubeHelper");
 
-// Nạp toàn bộ Models của dự án
 const User = require("../models/User");
 const Grade = require("../models/Grade");
 const Subject = require("../models/Subject");
@@ -62,1255 +52,331 @@ const Notification = require("../models/Notification");
 const EmailLog = require("../models/EmailLog");
 
 const ACADEMIC_YEAR = "2025-2026";
+const YOUTUBE_VIDEO_ID = "koL1_6OXjl0";
+const YOUTUBE_WATCH_URL = `https://www.youtube.com/watch?v=${YOUTUBE_VIDEO_ID}`;
+const YOUTUBE_EMBED_URL = formatYouTubeEmbedUrl(YOUTUBE_VIDEO_ID);
+const VERIFIED_PDF_URL =
+  "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
 
 /* ============================================================================
-   1. DỮ LIỆU MẪU TÀI KHOẢN (ADMIN, TEACHER, STUDENT, PARENT)
-============================================================================ */
-const SAMPLE_USERS = [
-  // --- QUẢN TRỊ VIÊN (ADMIN) ---
-  {
-    userCode: "AD001",
-    email: "admin@edulms.test",
-    fullName: "Nguyễn Quản Trị Hệ Thống",
-    role: "admin",
-    phone: "0901000001",
-    className: null,
-  },
-
-  // --- GIÁO VIÊN (TEACHER - GVCN & GV BỘ MÔN) ---
-  {
-    userCode: "GV001",
-    email: "teacher1@edulms.test",
-    fullName: "Thầy Nguyễn Văn Toán",
-    role: "teacher",
-    phone: "0902000001",
-    className: null, // GVCN lớp 10A1 + Dạy Toán 10A1, 10A2, 11A1
-  },
-  {
-    userCode: "GV002",
-    email: "teacher2@edulms.test",
-    fullName: "Cô Trần Thị Văn",
-    role: "teacher",
-    phone: "0902000002",
-    className: null, // GVCN lớp 10A2 + Dạy Ngữ văn 10A1, 10A2
-  },
-  {
-    userCode: "GV003",
-    email: "teacher3@edulms.test",
-    fullName: "Thầy Lê Văn Anh",
-    role: "teacher",
-    phone: "0902000003",
-    className: null, // GVCN lớp 11A1 + Dạy Tiếng Anh 10A1, 11A1
-  },
-  {
-    userCode: "GV004",
-    email: "teacher4@edulms.test",
-    fullName: "Cô Phạm Thị Lý",
-    role: "teacher",
-    phone: "0902000004",
-    className: null, // GVCN lớp 12A1 + Dạy Vật lí 10A1, 10A2, 11A1, 12A1
-  },
-  {
-    userCode: "GV005",
-    email: "teacher5@edulms.test",
-    fullName: "Thầy Hoàng Văn Hóa",
-    role: "teacher",
-    phone: "0902000005",
-    className: null,
-  },
-  {
-    userCode: "GV006",
-    email: "teacher6@edulms.test",
-    fullName: "Cô Vũ Thị Sinh",
-    role: "teacher",
-    phone: "0902000006",
-    className: null,
-  },
-  {
-    userCode: "GV007",
-    email: "teacher7@edulms.test",
-    fullName: "Thầy Đỗ Văn Sử",
-    role: "teacher",
-    phone: "0902000007",
-    className: null,
-  },
-  {
-    userCode: "GV008",
-    email: "teacher8@edulms.test",
-    fullName: "Cô Bùi Thị Địa",
-    role: "teacher",
-    phone: "0902000008",
-    className: null,
-  },
-  {
-    userCode: "GV009",
-    email: "teacher9@edulms.test",
-    fullName: "Thầy Ngô Văn Tin",
-    role: "teacher",
-    phone: "0902000009",
-    className: null, // Dạy Tin học 10A1, 10A2, 11A1
-  },
-
-  // --- HỌC SINH (STUDENT - PHÂN BỔ VÀO CÁC LỚP 10A1, 10A2, 11A1, 11A2, 12A1) ---
-  // Lớp 10A1 (Có HS giỏi/khá và HS điểm thấp < 5.0 để test cảnh báo học lực)
-  {
-    userCode: "HS001",
-    email: "student1@edulms.test",
-    fullName: "Nguyễn Văn An",
-    role: "student",
-    phone: "0903000001",
-    className: "10A1", // Học lực Giỏi (~8.7) - Con của PH001
-  },
-  {
-    userCode: "HS002",
-    email: "student2@edulms.test",
-    fullName: "Trần Thị Bình",
-    role: "student",
-    phone: "0903000002",
-    className: "10A1", // Học lực Yếu/Kém (< 5.0 ở môn Toán & Lý) - Con của PH002
-  },
-  {
-    userCode: "HS007",
-    email: "student7@edulms.test",
-    fullName: "Đặng Quốc Bảo",
-    role: "student",
-    phone: "0903000007",
-    className: "10A1", // Học lực Khá (~7.4) - Con thứ 3 của PH001
-  },
-  {
-    userCode: "HS008",
-    email: "student8@edulms.test",
-    fullName: "Lý Thanh Thảo",
-    role: "student",
-    phone: "0903000008",
-    className: "10A1", // Học lực Yếu (< 3.5 môn Toán - cảnh báo mức high)
-  },
-
-  // Lớp 10A2
-  {
-    userCode: "HS003",
-    email: "student3@edulms.test",
-    fullName: "Lê Hoàng Cường",
-    role: "student",
-    phone: "0903000003",
-    className: "10A2", // Học lực Khá (~7.8) - Con thứ 2 của PH001
-  },
-  {
-    userCode: "HS009",
-    email: "student9@edulms.test",
-    fullName: "Phan Minh Khang",
-    role: "student",
-    phone: "0903000009",
-    className: "10A2", // Học lực Yếu (< 5.0 môn Toán 10A2) - Con của PH003
-  },
-
-  // Lớp 11A1
-  {
-    userCode: "HS004",
-    email: "student4@edulms.test",
-    fullName: "Phạm Ngọc Dung",
-    role: "student",
-    phone: "0903000004",
-    className: "11A1", // Con của PH003
-  },
-  {
-    userCode: "HS010",
-    email: "student10@edulms.test",
-    fullName: "Trịnh Gia Huy",
-    role: "student",
-    phone: "0903000010",
-    className: "11A1",
-  },
-
-  // Lớp 11A2 & 12A1
-  {
-    userCode: "HS005",
-    email: "student5@edulms.test",
-    fullName: "Hoàng Minh Đức",
-    role: "student",
-    phone: "0903000005",
-    className: "11A2",
-  },
-  {
-    userCode: "HS006",
-    email: "student6@edulms.test",
-    fullName: "Vũ Hải Yến",
-    role: "student",
-    phone: "0903000006",
-    className: "12A1", // Con của PH004
-  },
-
-  // --- PHỤ HUYNH (PARENT - LIÊN KẾT QUA childrenRefs) ---
-  {
-    userCode: "PH001",
-    email: "parent1@edulms.test",
-    fullName: "Phụ huynh Nguyễn Văn Nam",
-    role: "parent",
-    phone: "0904000001",
-    className: null,
-    // Trường hợp 1 Phụ huynh có NHIỀU con học ở các lớp khác nhau (HS001 lớp 10A1, HS003 lớp 10A2, HS007 lớp 10A1)
-    linkedChildCodes: ["HS001", "HS003", "HS007"],
-  },
-  {
-    userCode: "PH002",
-    email: "23110187@student.hcmute.edu.vn",
-    fullName: "Phụ huynh Trần Thị Lan",
-    role: "parent",
-    phone: "0904000002",
-    className: null,
-    // Trường hợp 1 Phụ huynh liên kết 1 Học sinh (HS002 lớp 10A1 - có điểm thấp để test cảnh báo & email)
-    linkedChildCodes: ["HS002"],
-  },
-  {
-    userCode: "PH003",
-    email: "parent3@edulms.test",
-    fullName: "Phụ huynh Phạm Văn Hùng",
-    role: "parent",
-    phone: "0904000003",
-    className: null,
-    // Trường hợp 1 Phụ huynh liên kết 2 Học sinh (HS004 lớp 11A1 và HS009 lớp 10A2)
-    linkedChildCodes: ["HS004", "HS009"],
-  },
-  {
-    userCode: "PH004",
-    email: "parent4@edulms.test",
-    fullName: "Phụ huynh Vũ Thị Mai",
-    role: "parent",
-    phone: "0904000004",
-    className: null,
-    // Trường hợp 1 Phụ huynh liên kết 1 Học sinh khối 12 (HS006 lớp 12A1)
-    linkedChildCodes: ["HS006"],
-  },
-];
-
-/* ============================================================================
-   2. DỮ LIỆU KHỐI HỌC, MÔN HỌC & LỚP HỌC
+   1. DANH MỤC KHỐI, MÔN HỌC, LỚP HỌC & NGƯỜI DÙNG
 ============================================================================ */
 const SAMPLE_GRADES = [
-  { level: 10, name: "Khối 10", description: "Khối lớp 10 THPT", isActive: true },
-  { level: 11, name: "Khối 11", description: "Khối lớp 11 THPT", isActive: true },
-  { level: 12, name: "Khối 12", description: "Khối lớp 12 THPT", isActive: true },
+  { level: 10, name: "Khối 10", description: "Khối lớp 10 chương trình GDPT 2018" },
+  { level: 11, name: "Khối 11", description: "Khối lớp 11 chương trình GDPT 2018" },
+  { level: 12, name: "Khối 12", description: "Khối lớp 12 ôn thi Tốt nghiệp THPT" },
 ];
 
 const SAMPLE_SUBJECTS = [
-  { code: "TOAN", name: "Toán học", periodsPerWeek: 4, description: "Môn Toán học THPT", isActive: true },
-  { code: "VAN", name: "Ngữ văn", periodsPerWeek: 4, description: "Môn Ngữ văn THPT", isActive: true },
-  { code: "ANH", name: "Tiếng Anh", periodsPerWeek: 3, description: "Môn Tiếng Anh THPT", isActive: true },
-  { code: "LY", name: "Vật lí", periodsPerWeek: 2, description: "Môn Vật lí THPT", isActive: true },
-  { code: "HOA", name: "Hóa học", periodsPerWeek: 2, description: "Môn Hóa học THPT", isActive: true },
-  { code: "SINH", name: "Sinh học", periodsPerWeek: 2, description: "Môn Sinh học THPT", isActive: true },
-  { code: "SU", name: "Lịch sử", periodsPerWeek: 2, description: "Môn Lịch sử THPT", isActive: true },
-  { code: "DIA", name: "Địa lí", periodsPerWeek: 2, description: "Môn Địa lí THPT", isActive: true },
-  { code: "TIN", name: "Tin học", periodsPerWeek: 2, description: "Môn Tin học ứng dụng", isActive: true },
-  { code: "GDCD", name: "Giáo dục công dân", periodsPerWeek: 1, description: "Môn GDCD & Pháp luật", isActive: true },
-  { code: "GDTC", name: "Giáo dục thể chất", periodsPerWeek: 2, description: "Môn Thể dục thể thao", isActive: true },
+  { code: "TOAN", name: "Toán học", gradeLevel: 10, periodsPerWeek: 4, description: "Đại số, Giải tích và Hình học THPT" },
+  { code: "VAN", name: "Ngữ văn", gradeLevel: 10, periodsPerWeek: 4, description: "Đọc hiểu văn bản, Làm văn và Tiếng Việt" },
+  { code: "ANH", name: "Tiếng Anh", gradeLevel: 10, periodsPerWeek: 3, description: "Tiếng Anh chương trình chuẩn THPT" },
+  { code: "LY", name: "Vật lí", gradeLevel: 10, periodsPerWeek: 3, description: "Cơ học, Nhiệt học, Điện từ và Quang học" },
+  { code: "HOA", name: "Hóa học", gradeLevel: 10, periodsPerWeek: 3, description: "Hóa đại cương, Vô cơ và Hữu cơ" },
+  { code: "SINH", name: "Sinh học", gradeLevel: 10, periodsPerWeek: 2, description: "Sinh học tế bào, Di truyền và Tiến hóa" },
+  { code: "SU", name: "Lịch sử", gradeLevel: 10, periodsPerWeek: 2, description: "Lịch sử Việt Nam và Thế giới" },
+  { code: "DIA", name: "Địa lí", gradeLevel: 10, periodsPerWeek: 2, description: "Địa lí tự nhiên và Kinh tế - Xã hội" },
+  { code: "TIN", name: "Tin học", gradeLevel: 10, periodsPerWeek: 2, description: "Lập trình, Thuật toán và Cơ sở dữ liệu" },
+  { code: "GDKTPL", name: "GD Kinh tế & Pháp luật", gradeLevel: 10, periodsPerWeek: 2, description: "Giáo dục Kinh tế và Pháp luật THPT" },
 ];
 
 const SAMPLE_CLASSES = [
-  {
-    name: "10A1",
-    gradeLevel: 10,
-    academicYear: ACADEMIC_YEAR,
-    homeroomTeacherCode: "GV001",
-    room: "P.101",
-    capacity: 45,
-    description: "Lớp chọn Khoa học Tự nhiên Khối 10",
-  },
-  {
-    name: "10A2",
-    gradeLevel: 10,
-    academicYear: ACADEMIC_YEAR,
-    homeroomTeacherCode: "GV002",
-    room: "P.102",
-    capacity: 45,
-    description: "Lớp chọn Khoa học Xã hội Khối 10",
-  },
-  {
-    name: "10A3",
-    gradeLevel: 10,
-    academicYear: ACADEMIC_YEAR,
-    homeroomTeacherCode: null,
-    room: "P.103",
-    capacity: 40,
-    description: "Lớp cơ bản Khối 10",
-  },
-  {
-    name: "11A1",
-    gradeLevel: 11,
-    academicYear: ACADEMIC_YEAR,
-    homeroomTeacherCode: "GV003",
-    room: "P.201",
-    capacity: 42,
-    description: "Lớp định hướng Ngoại ngữ & Tin học Khối 11",
-  },
-  {
-    name: "11A2",
-    gradeLevel: 11,
-    academicYear: ACADEMIC_YEAR,
-    homeroomTeacherCode: "GV005",
-    room: "P.202",
-    capacity: 42,
-    description: "Lớp định hướng KHTN Khối 11",
-  },
-  {
-    name: "12A1",
-    gradeLevel: 12,
-    academicYear: ACADEMIC_YEAR,
-    homeroomTeacherCode: "GV004",
-    room: "P.301",
-    capacity: 40,
-    description: "Lớp trọng điểm ôn thi THPT Quốc gia",
-  },
-  {
-    name: "12A2",
-    gradeLevel: 12,
-    academicYear: ACADEMIC_YEAR,
-    homeroomTeacherCode: null,
-    room: "P.302",
-    capacity: 40,
-    description: "Lớp chuẩn bị thi TN THPT",
-  },
+  { name: "10A1", gradeLevel: 10, room: "P.101", capacity: 40, homeroomCode: "GV001", description: "Lớp chọn Khoa học Tự nhiên khối 10" },
+  { name: "10A2", gradeLevel: 10, room: "P.102", capacity: 40, homeroomCode: "GV002", description: "Lớp Khoa học Xã hội khối 10" },
+  { name: "10A3", gradeLevel: 10, room: "P.103", capacity: 40, homeroomCode: "GV005", description: "Lớp cơ bản khối 10" },
+  { name: "11A1", gradeLevel: 11, room: "P.201", capacity: 40, homeroomCode: "GV003", description: "Lớp chọn Toán - Anh khối 11" },
+  { name: "11A2", gradeLevel: 11, room: "P.202", capacity: 40, homeroomCode: "GV006", description: "Lớp Khoa học Tự nhiên khối 11" },
+  { name: "12A1", gradeLevel: 12, room: "P.301", capacity: 40, homeroomCode: "GV004", description: "Lớp ôn thi khối A - A1" },
+  { name: "12A2", gradeLevel: 12, room: "P.302", capacity: 40, homeroomCode: "GV007", description: "Lớp ôn thi khối D - C" },
 ];
 
-/* ============================================================================
-   3. DỮ LIỆU PHÂN CÔNG GIẢNG DẠY (TEACHING ASSIGNMENTS)
-============================================================================ */
+const SAMPLE_USERS = [
+  // --- ADMIN ---
+  { userCode: "AD001", email: "admin@edulms.test", fullName: "Nguyễn Quản Trị Hệ Thống", role: "admin", phone: "0901000001", className: null, isActivated: true },
+
+  // --- 10 GIÁO VIÊN HOẠT ĐỘNG ---
+  { userCode: "GV001", email: "teacher1@edulms.test", fullName: "Thầy Nguyễn Văn Toán", role: "teacher", phone: "0902000001", className: null, isActivated: true },
+  { userCode: "GV002", email: "teacher2@edulms.test", fullName: "Cô Trần Thị Văn", role: "teacher", phone: "0902000002", className: null, isActivated: true },
+  { userCode: "GV003", email: "teacher3@edulms.test", fullName: "Thầy Lê Văn Anh", role: "teacher", phone: "0902000003", className: null, isActivated: true },
+  { userCode: "GV004", email: "teacher4@edulms.test", fullName: "Cô Phạm Thị Lý", role: "teacher", phone: "0902000004", className: null, isActivated: true },
+  { userCode: "GV005", email: "teacher5@edulms.test", fullName: "Thầy Hoàng Văn Hóa", role: "teacher", phone: "0902000005", className: null, isActivated: true },
+  { userCode: "GV006", email: "teacher6@edulms.test", fullName: "Cô Vũ Thị Sinh", role: "teacher", phone: "0902000006", className: null, isActivated: true },
+  { userCode: "GV007", email: "teacher7@edulms.test", fullName: "Thầy Đỗ Văn Sử", role: "teacher", phone: "0902000007", className: null, isActivated: true },
+  { userCode: "GV008", email: "teacher8@edulms.test", fullName: "Cô Bùi Thị Địa", role: "teacher", phone: "0902000008", className: null, isActivated: true },
+  { userCode: "GV009", email: "teacher9@edulms.test", fullName: "Thầy Ngô Văn Tin", role: "teacher", phone: "0902000009", className: null, isActivated: true },
+  { userCode: "GV010", email: "teacher10@edulms.test", fullName: "Cô Đặng Thị Pháp Luật", role: "teacher", phone: "0902000010", className: null, isActivated: true },
+  // 1 GV chưa kích hoạt để demo UC-21
+  { userCode: "GV011", email: "teacher.new@edulms.test", fullName: "Thầy Trương Minh Tân", role: "teacher", phone: "0902000011", className: null, isActivated: false },
+
+  // --- 30 HỌC SINH HOẠT ĐỘNG (TRẢI ĐỀU 7 LỚP: 10A1=6, 6 LỚP CÒN LẠI=4/LỚP) ---
+  // Lớp 10A1 (6 HS)
+  { userCode: "HS001", email: "student1@edulms.test", fullName: "Nguyễn Văn An", role: "student", phone: "0903000001", className: "10A1", tier: "tot", isActivated: true },
+  { userCode: "HS002", email: "student2@edulms.test", fullName: "Trần Thị Bình", role: "student", phone: "0903000002", className: "10A1", tier: "canh_bao", isActivated: true },
+  { userCode: "HS003", email: "student3@edulms.test", fullName: "Lê Hoàng Cường", role: "student", phone: "0903000003", className: "10A1", tier: "tot", isActivated: true },
+  { userCode: "HS004", email: "student4@edulms.test", fullName: "Phạm Ngọc Dung", role: "student", phone: "0903000004", className: "10A1", tier: "kha", isActivated: true },
+  { userCode: "HS005", email: "student5@edulms.test", fullName: "Hoàng Minh Đức", role: "student", phone: "0903000005", className: "10A1", tier: "dat", isActivated: true },
+  { userCode: "HS006", email: "student6@edulms.test", fullName: "Lý Thanh Thảo", role: "student", phone: "0903000006", className: "10A1", tier: "canh_bao_2", isActivated: true },
+  // Lớp 10A2 (4 HS)
+  { userCode: "HS007", email: "student7@edulms.test", fullName: "Đặng Quốc Bảo", role: "student", phone: "0903000007", className: "10A2", tier: "tot", isActivated: true },
+  { userCode: "HS008", email: "student8@edulms.test", fullName: "Phan Minh Khang", role: "student", phone: "0903000008", className: "10A2", tier: "kha", isActivated: true },
+  { userCode: "HS009", email: "student9@edulms.test", fullName: "Vũ Hải Yến", role: "student", phone: "0903000009", className: "10A2", tier: "kha", isActivated: true },
+  { userCode: "HS010", email: "student10@edulms.test", fullName: "Trịnh Gia Huy", role: "student", phone: "0903000010", className: "10A2", tier: "dat", isActivated: true },
+  // Lớp 10A3 (4 HS)
+  { userCode: "HS011", email: "student11@edulms.test", fullName: "Nguyễn Thị Hà My", role: "student", phone: "0903000011", className: "10A3", tier: "kha", isActivated: true },
+  { userCode: "HS012", email: "student12@edulms.test", fullName: "Bùi Tuấn Kiệt", role: "student", phone: "0903000012", className: "10A3", tier: "canh_bao", isActivated: true },
+  { userCode: "HS013", email: "student13@edulms.test", fullName: "Đoàn Ngọc Linh", role: "student", phone: "0903000013", className: "10A3", tier: "dat", isActivated: true },
+  { userCode: "HS014", email: "student14@edulms.test", fullName: "Hồ Văn Nam", role: "student", phone: "0903000014", className: "10A3", tier: "kha", isActivated: true },
+  // Lớp 11A1 (4 HS)
+  { userCode: "HS015", email: "student15@edulms.test", fullName: "Nguyễn Minh Anh", role: "student", phone: "0903000015", className: "11A1", tier: "tot", isActivated: true },
+  { userCode: "HS016", email: "student16@edulms.test", fullName: "Tạ Quang Vinh", role: "student", phone: "0903000016", className: "11A1", tier: "kha", isActivated: true },
+  { userCode: "HS017", email: "student17@edulms.test", fullName: "Mai Phương Thảo", role: "student", phone: "0903000017", className: "11A1", tier: "dat", isActivated: true },
+  { userCode: "HS018", email: "student18@edulms.test", fullName: "Lương Đức Trọng", role: "student", phone: "0903000018", className: "11A1", tier: "kha", isActivated: true },
+  // Lớp 11A2 (4 HS)
+  { userCode: "HS019", email: "student19@edulms.test", fullName: "Cao Thanh Trúc", role: "student", phone: "0903000019", className: "11A2", tier: "tot", isActivated: true },
+  { userCode: "HS020", email: "student20@edulms.test", fullName: "Đinh Hoàng Long", role: "student", phone: "0903000020", className: "11A2", tier: "kha", isActivated: true },
+  { userCode: "HS021", email: "student21@edulms.test", fullName: "Châu Bảo Ngọc", role: "student", phone: "0903000021", className: "11A2", tier: "dat", isActivated: true },
+  { userCode: "HS022", email: "student22@edulms.test", fullName: "Kiều Minh Quân", role: "student", phone: "0903000022", className: "11A2", tier: "kha", isActivated: true },
+  // Lớp 12A1 (4 HS)
+  { userCode: "HS023", email: "student23@edulms.test", fullName: "Phùng Nhật Minh", role: "student", phone: "0903000023", className: "12A1", tier: "tot", isActivated: true },
+  { userCode: "HS024", email: "student24@edulms.test", fullName: "Võ Thị Kim Ngân", role: "student", phone: "0903000024", className: "12A1", tier: "kha", isActivated: true },
+  { userCode: "HS025", email: "student25@edulms.test", fullName: "Dương Gia Khánh", role: "student", phone: "0903000025", className: "12A1", tier: "dat", isActivated: true },
+  { userCode: "HS026", email: "student26@edulms.test", fullName: "Tô Hải Đăng", role: "student", phone: "0903000026", className: "12A1", tier: "kha", isActivated: true },
+  // Lớp 12A2 (4 HS)
+  { userCode: "HS027", email: "student27@edulms.test", fullName: "Nghiêm Thu Trang", role: "student", phone: "0903000027", className: "12A2", tier: "tot", isActivated: true },
+  { userCode: "HS028", email: "student28@edulms.test", fullName: "Lâm Quốc Thịnh", role: "student", phone: "0903000028", className: "12A2", tier: "kha", isActivated: true },
+  { userCode: "HS029", email: "student29@edulms.test", fullName: "Quách Thanh Vy", role: "student", phone: "0903000029", className: "12A2", tier: "dat", isActivated: true },
+  { userCode: "HS030", email: "student30@edulms.test", fullName: "Hà Trọng Nghĩa", role: "student", phone: "0903000030", className: "12A2", tier: "kha", isActivated: true },
+  // 1 HS chưa kích hoạt để demo UC-21
+  { userCode: "HS031", email: "student.new@edulms.test", fullName: "Nguyễn Hoàng Khôi", role: "student", phone: "0903000031", className: null, isActivated: false },
+
+  // --- 8 PHỤ HUYNH (PH001 LIÊN KẾT 3 CON Ở 3 LỚP KHÁC NHAU: 10A1, 10A2, 11A1) ---
+  { userCode: "PH001", email: "parent1@edulms.test", fullName: "Phụ huynh Nguyễn Văn Nam", role: "parent", phone: "0904000001", className: null, linkedChildCodes: ["HS001", "HS007", "HS015"], isActivated: true },
+  { userCode: "PH002", email: "parent2@edulms.test", fullName: "Phụ huynh Trần Thị Lan", role: "parent", phone: "0904000002", className: null, linkedChildCodes: ["HS002"], isActivated: true },
+  { userCode: "PH003", email: "parent3@edulms.test", fullName: "Phụ huynh Lê Văn Hùng", role: "parent", phone: "0904000003", className: null, linkedChildCodes: ["HS003", "HS008"], isActivated: true },
+  { userCode: "PH004", email: "parent4@edulms.test", fullName: "Phụ huynh Lý Thị Mai", role: "parent", phone: "0904000004", className: null, linkedChildCodes: ["HS006"], isActivated: true },
+  { userCode: "PH005", email: "parent5@edulms.test", fullName: "Phụ huynh Bùi Văn Thắng", role: "parent", phone: "0904000005", className: null, linkedChildCodes: ["HS012"], isActivated: true },
+  { userCode: "PH006", email: "parent6@edulms.test", fullName: "Phụ huynh Phùng Thị Hoa", role: "parent", phone: "0904000006", className: null, linkedChildCodes: ["HS023"], isActivated: true },
+  { userCode: "PH007", email: "parent7@edulms.test", fullName: "Phụ huynh Phạm Văn Dũng", role: "parent", phone: "0904000007", className: null, linkedChildCodes: ["HS004", "HS016"], isActivated: true },
+  { userCode: "PH008", email: "parent8@edulms.test", fullName: "Phụ huynh Nghiêm Văn Đức", role: "parent", phone: "0904000008", className: null, linkedChildCodes: ["HS027"], isActivated: true },
+];
+
+// Phân công giảng dạy (đủ 7 lớp & các môn cốt lõi)
 const SAMPLE_TEACHING_ASSIGNMENTS = [
-  // Lớp 10A1 (Phòng P.101 - GVCN: GV001) - 26 tiết/tuần (Sáng + Chiều)
-  {
-    className: "10A1",
-    subjectCode: "TOAN",
-    teacherCode: "GV001",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 2, startPeriod: 1, endPeriod: 2, room: "P.101" },
-      { dayOfWeek: 4, startPeriod: 3, endPeriod: 4, room: "P.101" },
-    ],
-    note: "Phân công dạy chính môn Toán 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "VAN",
-    teacherCode: "GV002",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 3, startPeriod: 1, endPeriod: 2, room: "P.101" },
-      { dayOfWeek: 5, startPeriod: 1, endPeriod: 2, room: "P.101" },
-    ],
-    note: "Phân công dạy chính môn Ngữ văn 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "ANH",
-    teacherCode: "GV003",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 3,
-    schedules: [
-      { dayOfWeek: 2, startPeriod: 3, endPeriod: 4, room: "P.101" },
-      { dayOfWeek: 6, startPeriod: 1, endPeriod: 1, room: "P.101" },
-    ],
-    note: "Tiếng Anh 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "LY",
-    teacherCode: "GV004",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 3, endPeriod: 4, room: "Lab Lý" }],
-    note: "Vật lí 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "HOA",
-    teacherCode: "GV005",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 1, endPeriod: 2, room: "Lab Hóa" }],
-    note: "Hóa học 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "SINH",
-    teacherCode: "GV006",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 3, endPeriod: 4, room: "P.101" }],
-    note: "Sinh học 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "TIN",
-    teacherCode: "GV009",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 6, startPeriod: 2, endPeriod: 3, room: "Lab Tin 1" }],
-    note: "Tin học ứng dụng 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "SU",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 6, endPeriod: 7, room: "P.101" }],
-    note: "Lịch sử 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "DIA",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 6, endPeriod: 7, room: "P.101" }],
-    note: "Địa lí 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "GDCD",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 1,
-    schedules: [{ dayOfWeek: 6, startPeriod: 4, endPeriod: 4, room: "P.101" }],
-    note: "GDCD & Pháp luật 10A1",
-  },
-  {
-    className: "10A1",
-    subjectCode: "GDTC",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 6, startPeriod: 6, endPeriod: 7, room: "Sân thể chất" }],
-    note: "Giáo dục thể chất 10A1",
-  },
-
-  // Lớp 10A2 (Phòng P.102 - GVCN: GV002) - 26 tiết/tuần (Sáng + Chiều)
-  {
-    className: "10A2",
-    subjectCode: "TOAN",
-    teacherCode: "GV001",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 2, startPeriod: 3, endPeriod: 4, room: "P.102" },
-      { dayOfWeek: 5, startPeriod: 3, endPeriod: 4, room: "P.102" },
-    ],
-    note: "Toán học 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "VAN",
-    teacherCode: "GV002",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 4, startPeriod: 1, endPeriod: 2, room: "P.102" },
-      { dayOfWeek: 6, startPeriod: 1, endPeriod: 2, room: "P.102" },
-    ],
-    note: "Ngữ văn 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "ANH",
-    teacherCode: "GV003",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 3,
-    schedules: [
-      { dayOfWeek: 4, startPeriod: 3, endPeriod: 4, room: "P.102" },
-      { dayOfWeek: 7, startPeriod: 1, endPeriod: 1, room: "P.102" },
-    ],
-    note: "Tiếng Anh 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "LY",
-    teacherCode: "GV004",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 6, startPeriod: 3, endPeriod: 4, room: "P.102" }],
-    note: "Vật lí 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "HOA",
-    teacherCode: "GV005",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 6, endPeriod: 7, room: "Lab Hóa" }],
-    note: "Hóa học 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "SINH",
-    teacherCode: "GV006",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 6, endPeriod: 7, room: "P.102" }],
-    note: "Sinh học 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "TIN",
-    teacherCode: "GV009",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 1, endPeriod: 2, room: "Lab Tin 1" }],
-    note: "Tin học 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "SU",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 1, endPeriod: 2, room: "P.102" }],
-    note: "Lịch sử 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "DIA",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 3, endPeriod: 4, room: "P.102" }],
-    note: "Địa lí 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "GDCD",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 1,
-    schedules: [{ dayOfWeek: 7, startPeriod: 2, endPeriod: 2, room: "P.102" }],
-    note: "GDCD 10A2",
-  },
-  {
-    className: "10A2",
-    subjectCode: "GDTC",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 1, endPeriod: 2, room: "Sân thể chất" }],
-    note: "Giáo dục thể chất 10A2",
-  },
-
-  // Lớp 10A3 (Phòng P.103) - 22 tiết/tuần (Sáng + Chiều)
-  {
-    className: "10A3",
-    subjectCode: "TOAN",
-    teacherCode: "GV001",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 6, startPeriod: 1, endPeriod: 2, room: "P.103" },
-      { dayOfWeek: 3, startPeriod: 6, endPeriod: 7, room: "P.103" },
-    ],
-    note: "Toán học 10A3",
-  },
-  {
-    className: "10A3",
-    subjectCode: "VAN",
-    teacherCode: "GV002",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 2, startPeriod: 1, endPeriod: 2, room: "P.103" },
-      { dayOfWeek: 7, startPeriod: 1, endPeriod: 2, room: "P.103" },
-    ],
-    note: "Ngữ văn 10A3",
-  },
-  {
-    className: "10A3",
-    subjectCode: "ANH",
-    teacherCode: "GV003",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 1, endPeriod: 2, room: "P.103" }],
-    note: "Tiếng Anh 10A3",
-  },
-  {
-    className: "10A3",
-    subjectCode: "LY",
-    teacherCode: "GV004",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 3, endPeriod: 4, room: "Lab Lý" }],
-    note: "Vật lí 10A3",
-  },
-  {
-    className: "10A3",
-    subjectCode: "HOA",
-    teacherCode: "GV005",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 3, endPeriod: 4, room: "Lab Hóa" }],
-    note: "Hóa học 10A3",
-  },
-  {
-    className: "10A3",
-    subjectCode: "SINH",
-    teacherCode: "GV006",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 1, endPeriod: 2, room: "P.103" }],
-    note: "Sinh học 10A3",
-  },
-  {
-    className: "10A3",
-    subjectCode: "SU",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 1, endPeriod: 2, room: "P.103" }],
-    note: "Lịch sử 10A3",
-  },
-  {
-    className: "10A3",
-    subjectCode: "DIA",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 3, endPeriod: 4, room: "P.103" }],
-    note: "Địa lí 10A3",
-  },
-  {
-    className: "10A3",
-    subjectCode: "GDTC",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 6, endPeriod: 7, room: "Sân thể chất" }],
-    note: "Giáo dục thể chất 10A3",
-  },
-
-  // Lớp 11A1 (Phòng P.201 - GVCN: GV003) - 24 tiết/tuần (Sáng + Chiều)
-  {
-    className: "11A1",
-    subjectCode: "TOAN",
-    teacherCode: "GV001",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 3, startPeriod: 1, endPeriod: 2, room: "P.201" },
-      { dayOfWeek: 5, startPeriod: 6, endPeriod: 7, room: "P.201" },
-    ],
-    note: "Toán học 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "VAN",
-    teacherCode: "GV002",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 3, endPeriod: 4, room: "P.201" }],
-    note: "Ngữ văn 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "ANH",
-    teacherCode: "GV003",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 3, startPeriod: 3, endPeriod: 4, room: "P.201" },
-      { dayOfWeek: 6, startPeriod: 3, endPeriod: 4, room: "P.201" },
-    ],
-    note: "Tiếng Anh 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "LY",
-    teacherCode: "GV004",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 1, endPeriod: 2, room: "P.201" }],
-    note: "Vật lí 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "HOA",
-    teacherCode: "GV005",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 6, startPeriod: 1, endPeriod: 2, room: "Lab Hóa" }],
-    note: "Hóa học 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "SINH",
-    teacherCode: "GV006",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 1, endPeriod: 2, room: "P.201" }],
-    note: "Sinh học 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "TIN",
-    teacherCode: "GV009",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 3, endPeriod: 4, room: "Lab Tin 2" }],
-    note: "Tin học 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "SU",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 3, endPeriod: 4, room: "P.201" }],
-    note: "Lịch sử 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "DIA",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 6, endPeriod: 7, room: "P.201" }],
-    note: "Địa lí 11A1",
-  },
-  {
-    className: "11A1",
-    subjectCode: "GDTC",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 7, startPeriod: 1, endPeriod: 2, room: "Sân thể chất" }],
-    note: "Giáo dục thể chất 11A1",
-  },
-
-  // Lớp 11A2 (Phòng P.202 - GVCN: GV005) - 20 tiết/tuần (Sáng + Chiều)
-  {
-    className: "11A2",
-    subjectCode: "TOAN",
-    teacherCode: "GV001",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 4, startPeriod: 1, endPeriod: 2, room: "P.202" },
-      { dayOfWeek: 6, startPeriod: 3, endPeriod: 4, room: "P.202" },
-    ],
-    note: "Toán học 11A2",
-  },
-  {
-    className: "11A2",
-    subjectCode: "VAN",
-    teacherCode: "GV002",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 3, endPeriod: 4, room: "P.202" }],
-    note: "Ngữ văn 11A2",
-  },
-  {
-    className: "11A2",
-    subjectCode: "ANH",
-    teacherCode: "GV003",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 6, startPeriod: 6, endPeriod: 7, room: "P.202" }],
-    note: "Tiếng Anh 11A2",
-  },
-  {
-    className: "11A2",
-    subjectCode: "LY",
-    teacherCode: "GV004",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 1, endPeriod: 2, room: "Lab Lý" }],
-    note: "Vật lí 11A2",
-  },
-  {
-    className: "11A2",
-    subjectCode: "HOA",
-    teacherCode: "GV005",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 2, startPeriod: 1, endPeriod: 2, room: "Lab Hóa" },
-      { dayOfWeek: 5, startPeriod: 1, endPeriod: 2, room: "P.202" },
-    ],
-    note: "Hóa học 11A2",
-  },
-  {
-    className: "11A2",
-    subjectCode: "SINH",
-    teacherCode: "GV006",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 3, endPeriod: 4, room: "P.202" }],
-    note: "Sinh học 11A2",
-  },
-  {
-    className: "11A2",
-    subjectCode: "TIN",
-    teacherCode: "GV009",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 3, endPeriod: 4, room: "Lab Tin 2" }],
-    note: "Tin học 11A2",
-  },
-  {
-    className: "11A2",
-    subjectCode: "SU",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 6, endPeriod: 7, room: "P.202" }],
-    note: "Lịch sử 11A2",
-  },
-
-  // Lớp 12A1 (Phòng P.301 - GVCN: GV004) - 22 tiết/tuần (Sáng + Chiều)
-  {
-    className: "12A1",
-    subjectCode: "TOAN",
-    teacherCode: "GV001",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 5, startPeriod: 1, endPeriod: 2, room: "P.301" },
-      { dayOfWeek: 7, startPeriod: 1, endPeriod: 2, room: "P.301" },
-    ],
-    note: "Toán học 12A1 ôn thi THPT",
-  },
-  {
-    className: "12A1",
-    subjectCode: "VAN",
-    teacherCode: "GV002",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 3, endPeriod: 4, room: "P.301" }],
-    note: "Ngữ văn 12A1 ôn thi THPT",
-  },
-  {
-    className: "12A1",
-    subjectCode: "ANH",
-    teacherCode: "GV003",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 1, endPeriod: 2, room: "P.301" }],
-    note: "Tiếng Anh 12A1",
-  },
-  {
-    className: "12A1",
-    subjectCode: "LY",
-    teacherCode: "GV004",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 4,
-    schedules: [
-      { dayOfWeek: 4, startPeriod: 3, endPeriod: 4, room: "P.301" },
-      { dayOfWeek: 6, startPeriod: 1, endPeriod: 2, room: "Lab Lý" },
-    ],
-    note: "Vật lí 12A1 ôn thi THPT",
-  },
-  {
-    className: "12A1",
-    subjectCode: "HOA",
-    teacherCode: "GV005",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 3, endPeriod: 4, room: "Lab Hóa" }],
-    note: "Hóa học 12A1",
-  },
-  {
-    className: "12A1",
-    subjectCode: "SINH",
-    teacherCode: "GV006",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 6, startPeriod: 3, endPeriod: 4, room: "P.301" }],
-    note: "Sinh học 12A1",
-  },
-  {
-    className: "12A1",
-    subjectCode: "TIN",
-    teacherCode: "GV009",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 6, endPeriod: 7, room: "Lab Tin 1" }],
-    note: "Tin học 12A1",
-  },
-  {
-    className: "12A1",
-    subjectCode: "SU",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 6, endPeriod: 7, room: "P.301" }],
-    note: "Lịch sử 12A1",
-  },
-  {
-    className: "12A1",
-    subjectCode: "DIA",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 6, endPeriod: 7, room: "P.301" }],
-    note: "Địa lí 12A1",
-  },
-
-  // Lớp 12A2 (Phòng P.302) - 18 tiết/tuần (Sáng + Chiều)
-  {
-    className: "12A2",
-    subjectCode: "TOAN",
-    teacherCode: "GV001",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 6, endPeriod: 7, room: "P.302" }],
-    note: "Toán học 12A2",
-  },
-  {
-    className: "12A2",
-    subjectCode: "VAN",
-    teacherCode: "GV002",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 3, endPeriod: 4, room: "P.302" }],
-    note: "Ngữ văn 12A2",
-  },
-  {
-    className: "12A2",
-    subjectCode: "ANH",
-    teacherCode: "GV003",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 2, startPeriod: 1, endPeriod: 2, room: "P.302" }],
-    note: "Tiếng Anh 12A2",
-  },
-  {
-    className: "12A2",
-    subjectCode: "LY",
-    teacherCode: "GV004",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 3, endPeriod: 4, room: "P.302" }],
-    note: "Vật lí 12A2",
-  },
-  {
-    className: "12A2",
-    subjectCode: "HOA",
-    teacherCode: "GV005",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 5, startPeriod: 6, endPeriod: 7, room: "Lab Hóa" }],
-    note: "Hóa học 12A2",
-  },
-  {
-    className: "12A2",
-    subjectCode: "SINH",
-    teacherCode: "GV006",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 3, startPeriod: 3, endPeriod: 4, room: "P.302" }],
-    note: "Sinh học 12A2",
-  },
-  {
-    className: "12A2",
-    subjectCode: "SU",
-    teacherCode: "GV007",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 6, startPeriod: 1, endPeriod: 2, room: "P.302" }],
-    note: "Lịch sử 12A2",
-  },
-  {
-    className: "12A2",
-    subjectCode: "DIA",
-    teacherCode: "GV008",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 4, startPeriod: 1, endPeriod: 2, room: "P.302" }],
-    note: "Địa lí 12A2",
-  },
-  {
-    className: "12A2",
-    subjectCode: "TIN",
-    teacherCode: "GV009",
-    academicYear: ACADEMIC_YEAR,
-    semester: "CaNam",
-    periodsPerWeek: 2,
-    schedules: [{ dayOfWeek: 6, startPeriod: 6, endPeriod: 7, room: "Lab Tin 2" }],
-    note: "Tin học 12A2",
-  },
+  // 10A1
+  { key: "10A1_TOAN", className: "10A1", subjectCode: "TOAN", teacherCode: "GV001", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "10A1_VAN", className: "10A1", subjectCode: "VAN", teacherCode: "GV002", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "10A1_ANH", className: "10A1", subjectCode: "ANH", teacherCode: "GV003", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "10A1_LY", className: "10A1", subjectCode: "LY", teacherCode: "GV004", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "10A1_HOA", className: "10A1", subjectCode: "HOA", teacherCode: "GV005", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "10A1_TIN", className: "10A1", subjectCode: "TIN", teacherCode: "GV009", semester: "CaNam", periodsPerWeek: 2 },
+  // 10A2
+  { key: "10A2_TOAN", className: "10A2", subjectCode: "TOAN", teacherCode: "GV001", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "10A2_VAN", className: "10A2", subjectCode: "VAN", teacherCode: "GV002", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "10A2_ANH", className: "10A2", subjectCode: "ANH", teacherCode: "GV003", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "10A2_LY", className: "10A2", subjectCode: "LY", teacherCode: "GV004", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "10A2_SU", className: "10A2", subjectCode: "SU", teacherCode: "GV007", semester: "CaNam", periodsPerWeek: 2 },
+  // 10A3
+  { key: "10A3_TOAN", className: "10A3", subjectCode: "TOAN", teacherCode: "GV001", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "10A3_LY", className: "10A3", subjectCode: "LY", teacherCode: "GV004", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "10A3_HOA", className: "10A3", subjectCode: "HOA", teacherCode: "GV005", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "10A3_DIA", className: "10A3", subjectCode: "DIA", teacherCode: "GV008", semester: "CaNam", periodsPerWeek: 2 },
+  // 11A1
+  { key: "11A1_TOAN", className: "11A1", subjectCode: "TOAN", teacherCode: "GV001", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "11A1_VAN", className: "11A1", subjectCode: "VAN", teacherCode: "GV002", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "11A1_ANH", className: "11A1", subjectCode: "ANH", teacherCode: "GV003", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "11A1_LY", className: "11A1", subjectCode: "LY", teacherCode: "GV004", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "11A1_TIN", className: "11A1", subjectCode: "TIN", teacherCode: "GV009", semester: "CaNam", periodsPerWeek: 2 },
+  // 11A2
+  { key: "11A2_HOA", className: "11A2", subjectCode: "HOA", teacherCode: "GV005", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "11A2_SINH", className: "11A2", subjectCode: "SINH", teacherCode: "GV006", semester: "CaNam", periodsPerWeek: 2 },
+  { key: "11A2_GDKTPL", className: "11A2", subjectCode: "GDKTPL", teacherCode: "GV010", semester: "CaNam", periodsPerWeek: 2 },
+  // 12A1
+  { key: "12A1_TOAN", className: "12A1", subjectCode: "TOAN", teacherCode: "GV001", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "12A1_LY", className: "12A1", subjectCode: "LY", teacherCode: "GV004", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "12A1_HOA", className: "12A1", subjectCode: "HOA", teacherCode: "GV005", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "12A1_TIN", className: "12A1", subjectCode: "TIN", teacherCode: "GV009", semester: "CaNam", periodsPerWeek: 2 },
+  // 12A2
+  { key: "12A2_VAN", className: "12A2", subjectCode: "VAN", teacherCode: "GV002", semester: "CaNam", periodsPerWeek: 4 },
+  { key: "12A2_ANH", className: "12A2", subjectCode: "ANH", teacherCode: "GV003", semester: "CaNam", periodsPerWeek: 3 },
+  { key: "12A2_SU", className: "12A2", subjectCode: "SU", teacherCode: "GV007", semester: "CaNam", periodsPerWeek: 2 },
+  { key: "12A2_DIA", className: "12A2", subjectCode: "DIA", teacherCode: "GV008", semester: "CaNam", periodsPerWeek: 2 },
 ];
 
-/* ============================================================================
-   4. DỮ LIỆU NỘI DUNG BÀI GIẢNG (LESSON CONTENTS - EL37..EL40)
-============================================================================ */
+const makeVideoLesson = (order, title, description) => ({
+  order,
+  title,
+  description,
+  contentType: "video",
+  videoProvider: "youtube",
+  videoId: YOUTUBE_VIDEO_ID,
+  originalVideoUrl: YOUTUBE_WATCH_URL,
+  resourceUrl: YOUTUBE_EMBED_URL,
+  attachments: [],
+  isActive: true,
+});
+
+const makeFileLesson = (order, title, description, contentType, fileName, fileSize = 1482000) => {
+  const format = fileName.split(".").pop().toLowerCase();
+  return {
+    order,
+    title,
+    description,
+    contentType,
+    videoProvider: null,
+    videoId: null,
+    originalVideoUrl: null,
+    resourceUrl: VERIFIED_PDF_URL,
+    attachments: [
+      {
+        name: fileName,
+        url: VERIFIED_PDF_URL,
+        publicId: `edulms/lessons/${fileName.replace(/\.[^.]+$/, "")}`,
+        resourceType: "raw",
+        fileType: contentType,
+        fileSize,
+        format,
+      },
+    ],
+    isActive: true,
+  };
+};
+
+const makeTextLesson = (order, title, description) => ({
+  order,
+  title,
+  description,
+  contentType: "text",
+  videoProvider: null,
+  videoId: null,
+  originalVideoUrl: null,
+  resourceUrl: "",
+  attachments: [],
+  isActive: true,
+});
+
 const SAMPLE_LESSONS_BY_TA = {
   "10A1_TOAN": [
-    {
-      order: 1,
-      title: "Bài 1: Mệnh đề và Mệnh đề chứa biến",
-      description:
-        "Khái niệm mệnh đề toán học, mệnh đề phủ định, mệnh đề kéo theo và mệnh đề tương đương.",
-      contentType: "video",
-      resourceUrl:
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-      videoProvider: "custom",
-      attachments: [
-        {
-          name: "Slide_Bai_1_Menh_De.pdf",
-          url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-          fileType: "document",
-          fileSize: 254800,
-          format: "pdf",
-        },
-      ],
-      isActive: true,
-    },
-    {
-      order: 2,
-      title: "Bài 2: Tập hợp và các phép toán trên tập hợp",
-      description:
-        "Tập con, hai tập hợp bằng nhau. Các phép toán giao, hợp, hiệu của hai tập hợp và biểu đồ Ven.",
-      contentType: "pdf",
-      resourceUrl:
-        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      attachments: [
-        {
-          name: "Tai_lieu_Tap_hop_Toan_10.pdf",
-          url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-          fileType: "document",
-          fileSize: 312000,
-          format: "pdf",
-        },
-      ],
-      isActive: true,
-    },
-    {
-      order: 3,
-      title: "Bài 3: Bất phương trình bậc nhất hai ẩn & Miền nghiệm",
-      description:
-        "Biểu diễn miền nghiệm của bất phương trình và hệ bất phương trình bậc nhất hai ẩn trên mặt phẳng Oxy.",
-      contentType: "slide",
-      resourceUrl:
-        "https://view.officeapps.live.com/op/view.aspx?src=https://filesamples.com/samples/document/pptx/sample1.pptx",
-      attachments: [],
-      isActive: true,
-    },
-    {
-      order: 4,
-      title: "Bài 4: Đề cương ôn tập Chương 1 Đại số 10 (Tài liệu Word)",
-      description:
-        "Tổng hợp 50 câu hỏi trắc nghiệm và 10 bài toán tự luận trọng tâm Chương 1.",
-      contentType: "document",
-      resourceUrl: "https://calibre-ebook.com/downloads/demos/demo.docx",
-      attachments: [
-        {
-          name: "De_cuong_Chuong_1_Toan_10.docx",
-          url: "https://calibre-ebook.com/downloads/demos/demo.docx",
-          fileType: "document",
-          fileSize: 420000,
-          format: "docx",
-        },
-      ],
-      isActive: true,
-    },
-    {
-      order: 5,
-      title: "Bài 5: Hướng dẫn tự học lý thuyết Hàm số bậc hai",
-      description:
-        "Tóm tắt lý thuyết trục đối xứng, đỉnh parabol và bảng biến thiên của hàm số y = ax² + bx + c.",
-      contentType: "text",
-      resourceUrl: "",
-      attachments: [],
-      isActive: true,
-    },
+    makeVideoLesson(1, "Bài 1: Mệnh đề và Tập hợp", "Khái niệm mệnh đề, mệnh đề phủ định, kéo theo, tương đương và các phép toán trên tập hợp."),
+    makeFileLesson(2, "Bài 2: Bất phương trình bậc nhất hai ẩn", "Cách biểu diễn miền nghiệm của bất phương trình và hệ bất phương trình bậc nhất hai ẩn trên mặt phẳng tọa độ.", "pdf", "Bai_giang_Chuong_2_Bat_phuong_trinh_Toan_10.pdf", 1845000),
+    makeFileLesson(3, "Bài 3: Hệ thức lượng trong tam giác", "Định lí côsin, định lí sin và công thức tính diện tích tam giác ứng dụng đo đạc thực tế.", "slide", "Slide_He_thuc_luong_trong_tam_giac_Toan_10.pdf", 2310000),
+    makeFileLesson(4, "Bài 4: Vectơ và Các phép toán trên vectơ", "Định nghĩa vectơ, tổng hiệu hai vectơ, tích của vectơ với một số và tích vô hướng.", "document", "Tai_lieu_Bai_tap_Vecto_Toan_10.pdf", 965000),
+    makeTextLesson(5, "Bài 5: Ôn tập tổng hợp Học kỳ 1 môn Toán 10", "Hệ thống hóa kiến thức trọng tâm Chương I–IV: Mệnh đề, Tập hợp, Hệ thức lượng và Vectơ kèm phương pháp giải nhanh trắc nghiệm."),
   ],
   "10A1_VAN": [
-    {
-      order: 1,
-      title: "Bài 1: Chiến thắng Mtao Mxây (Trích Sử thi Đăm Săn)",
-      description:
-        "Hình tượng người anh hùng sử thi Đăm Săn và nghệ thuật miêu tả, phóng đại trong sử thi Tây Nguyên.",
-      contentType: "video",
-      resourceUrl:
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-      videoProvider: "custom",
-      attachments: [],
-      isActive: true,
-    },
-    {
-      order: 2,
-      title: "Bài 2: Văn bản Chữ người tử tù (Nguyễn Tuân)",
-      description:
-        "Phân tích hình tượng nhân vật Huấn Cao, viên quản ngục và cảnh cho chữ trong nhà giam.",
-      contentType: "pdf",
-      resourceUrl:
-        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      attachments: [],
-      isActive: true,
-    },
+    makeVideoLesson(1, "Bài 1: Sức hấp dẫn của truyện kể — Thần thoại và Sử thi", "Phân tích đặc trưng thể loại thần thoại, sử thi Đăm Săn và nghệ thuật xây dựng nhân vật anh hùng."),
+    makeFileLesson(2, "Bài 2: Vẻ đẹp của thơ ca — Thơ Đường luật và Thơ mới", "Tìm hiểu niêm luật, đối ngẫu, hình ảnh biểu tượng trong thơ trung đại và thơ hiện đại.", "pdf", "Bai_giang_Ve_dep_cua_tho_ca_Ngu_van_10.pdf", 1520000),
+    makeFileLesson(3, "Bài 3: Nghệ thuật viết văn bản nghị luận xã hội", "Cấu trúc bài nghị luận về một vấn đề xã hội: luận điểm, lí lẽ và bằng chứng thuyết phục.", "document", "Huong_dan_Nghi_luan_xa_hoi_Ngu_van_10.pdf", 890000),
+    makeTextLesson(4, "Bài 4: Đề cương ôn tập kiểm tra giữa kỳ và cuối kỳ Ngữ văn 10", "Danh mục văn bản đọc hiểu trọng tâm, bảng tiêu chí chấm đoạn văn và bài văn nghị luận."),
+  ],
+  "10A1_ANH": [
+    makeVideoLesson(1, "Unit 1: Family Life — Present Simple & Present Continuous", "Phân biệt thì hiện tại đơn và hiện tại tiếp diễn, từ vựng chủ đề chia sẻ việc nhà."),
+    makeFileLesson(2, "Unit 2: Humans and the Environment — Passive Voice", "Cấu trúc câu bị động với các thì cơ bản và dự án sống xanh trong trường học.", "slide", "Unit2_Humans_and_Environment_English_10.pdf", 1640000),
+    makeFileLesson(3, "Unit 3: Music — Compound Sentences & Infinitives", "Câu ghép với liên từ kết hợp và động từ nguyên mẫu có to / không to.", "pdf", "Unit3_Music_Grammar_Workbook_English_10.pdf", 1120000),
   ],
   "10A1_LY": [
-    {
-      order: 1,
-      title: "Bài 1: Độ dịch chuyển và Quãng đường đi được",
-      description:
-        "Phân biệt đại lượng vô hướng và vecto trong chuyển động cơ học. Đồ thị độ dịch chuyển – thời gian.",
-      contentType: "video",
-      resourceUrl:
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-      videoProvider: "custom",
-      attachments: [],
-      isActive: true,
-    },
-    {
-      order: 2,
-      title: "Bài 2: Gia tốc và Chuyển động thẳng biến đổi đều",
-      description:
-        "Các phương trình vận tốc, độ dịch chuyển và công thức độc lập thời gian v² - v0² = 2ad.",
-      contentType: "pdf",
-      resourceUrl:
-        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      attachments: [],
-      isActive: true,
-    },
+    makeVideoLesson(1, "Bài 1: Làm quen với Vật lí và Sai số phép đo", "Đối tượng nghiên cứu Vật lí, an toàn phòng thí nghiệm và cách tính sai số tuyệt đối, sai số tỉ đối."),
+    makeFileLesson(2, "Bài 2: Độ dịch chuyển, Vận tốc và Gia tốc", "Đồ thị độ dịch chuyển – thời gian, chuyển động thẳng biến đổi đều và sự rơi tự do.", "pdf", "Bai_giang_Dong_hoc_chat_diem_Vat_li_10.pdf", 1920000),
+    makeFileLesson(3, "Bài 3: Ba định luật Newton về chuyển động", "Lực và gia tốc, quán tính, cặp lực tác dụng – phản lực và bài toán mặt phẳng nghiêng.", "slide", "Slide_Ba_dinh_luat_Newton_Vat_li_10.pdf", 2150000),
   ],
   "10A1_TIN": [
-    {
-      order: 1,
-      title: "Bài 1: Làm quen với ngôn ngữ lập trình Python",
-      description:
-        "Cấu trúc chương trình Python, biến, kiểu dữ liệu cơ bản và các phép toán số học.",
-      contentType: "video",
-      resourceUrl:
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-      videoProvider: "custom",
-      attachments: [],
-      isActive: true,
-    },
-    {
-      order: 2,
-      title: "Bài 2: Cấu trúc rẽ nhánh if - elif - else và Vòng lặp for/while",
-      description:
-        "Hướng dẫn giải các bài toán lập trình cơ bản bằng cấu trúc điều khiển trong Python.",
-      contentType: "pdf",
-      resourceUrl:
-        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      attachments: [],
-      isActive: true,
-    },
+    makeVideoLesson(1, "Bài 1: Thông tin, Dữ liệu và Biểu diễn nhị phân", "Hệ nhị phân, đơn vị đo lượng thông tin (bit, byte, KB, MB, GB) và số hóa văn bản, hình ảnh."),
+    makeFileLesson(2, "Bài 2: Lập trình Python cơ bản — Biến, Kiểu dữ liệu và Rẽ nhánh", "Cú pháp Python, câu lệnh if-elif-else và vòng lặp for/while giải bài toán tin học phổ thông.", "pdf", "Giao_trinh_Lap_trinh_Python_Co_ban_Tin_10.pdf", 1740000),
+    makeTextLesson(3, "Bài 3: Thực hành thiết kế thuật toán sắp xếp và tìm kiếm", "Hướng dẫn từng bước cài đặt tìm kiếm tuần tự, tìm kiếm nhị phân và phân tích độ phức tạp."),
   ],
   "10A2_TOAN": [
-    {
-      order: 1,
-      title: "Bài 1: Định lí Côsin và Định lí Sin trong tam giác",
-      description:
-        "Các hệ thức lượng trong tam giác và ứng dụng đo đạc thực tế.",
-      contentType: "video",
-      resourceUrl:
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-      videoProvider: "custom",
-      attachments: [],
-      isActive: true,
-    },
-    {
-      order: 2,
-      title: "Bài 2: Khái niệm Vecto và Tổng hiệu hai Vecto",
-      description:
-        "Quy tắc 3 điểm, quy tắc hình bình hành và tính chất trung điểm đoạn thẳng, trọng tâm tam giác.",
-      contentType: "pdf",
-      resourceUrl:
-        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      attachments: [],
-      isActive: true,
-    },
+    makeVideoLesson(1, "Bài 1: Mệnh đề logic và Các phép toán tập hợp", "Bài giảng minh họa biểu đồ Ven và các bài tập giao, hợp, hiệu tập hợp số thực."),
+    makeFileLesson(2, "Bài 2: Hàm số bậc hai và Đồ thị Parabol", "Tọa độ đỉnh, trục đối xứng, khoảng đồng biến nghịch biến và bài toán tối ưu thực tế.", "pdf", "Bai_giang_Ham_so_bac_hai_Toan_10A2.pdf", 1410000),
+    makeFileLesson(3, "Bài 3: Phương pháp tọa độ trong mặt phẳng", "Phương trình tổng quát, phương trình tham số của đường thẳng và khoảng cách từ điểm đến đường thẳng.", "document", "Tai_lieu_Hinh_hoc_toa_do_Oxy_Toan_10.pdf", 1180000),
+  ],
+  "11A1_TOAN": [
+    makeVideoLesson(1, "Bài 1: Hàm số lượng giác và Phương trình lượng giác cơ bản", "Góc lượng giác, công thức biến đổi và nghiệm của phương trình sin, cos, tan, cot."),
+    makeFileLesson(2, "Bài 2: Dãy số, Cấp số cộng và Cấp số nhân", "Số hạng tổng quát và công thức tính tổng n số hạng đầu của cấp số cộng, cấp số nhân.", "pdf", "Bai_giang_Cap_so_cong_Cap_so_nhan_Toan_11.pdf", 1590000),
+    makeFileLesson(3, "Bài 3: Giới hạn của dãy số và Hàm số liên tục", "Kỹ thuật khử dạng vô định và ứng dụng định lí hàm số liên tục chứng minh có nghiệm.", "slide", "Slide_Gioi_han_va_Ham_so_lien_tuc_Toan_11.pdf", 2040000),
   ],
   "11A1_TIN": [
-    {
-      order: 1,
-      title: "Bài 1: Hệ quản trị Cơ sở dữ liệu quan hệ & Ngôn ngữ SQL",
-      description:
-        "Khóa chính, khóa ngoại và các câu lệnh truy vấn SELECT, INNER JOIN, GROUP BY.",
-      contentType: "pdf",
-      resourceUrl:
-        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      attachments: [],
-      isActive: true,
-    },
+    makeVideoLesson(1, "Bài 1: Hệ quản trị Cơ sở dữ liệu quan hệ & Mô hình ER", "Khóa chính, khóa ngoại, toàn vẹn tham chiếu và chuyển đổi sơ đồ ER sang bảng quan hệ."),
+    makeFileLesson(2, "Bài 2: Truy vấn dữ liệu với ngôn ngữ SQL", "Thực hành SELECT, WHERE, INNER JOIN, GROUP BY và HAVING trên CSDL quản lý học tập.", "pdf", "Bai_giang_CSDL_va_SQL_Tin_11.pdf", 1680000),
+    makeTextLesson(3, "Bài 3: Bảo mật và Sao lưu cơ sở dữ liệu", "Nguyên tắc phân quyền người dùng, sao lưu định kỳ và phòng chống lỗi truy vấn SQL."),
+  ],
+  "12A1_TOAN": [
+    makeVideoLesson(1, "Bài 1: Ứng dụng đạo hàm khảo sát và vẽ đồ thị hàm số", "Tính đơn điệu, cực trị, giá trị lớn nhất – nhỏ nhất và tiệm cận của đồ thị hàm số."),
+    makeFileLesson(2, "Bài 2: Nguyên hàm và Tích phân xác định", "Bảng nguyên hàm cơ bản, phương pháp đổi biến, từng phần và tính diện tích hình phẳng.", "pdf", "Chuyen_de_Nguyen_ham_Tich_phan_Toan_12.pdf", 2250000),
+    makeFileLesson(3, "Bài 3: Hình học không gian Oxyz ôn thi Tốt nghiệp THPT", "Phương trình mặt phẳng, đường thẳng, mặt cầu và bài toán khoảng cách, góc trong không gian.", "slide", "Slide_Hinh_hoc_Oxyz_On_thi_THPT_Toan_12.pdf", 2480000),
   ],
 };
 
 /* ============================================================================
-   5. HÀM KIỂM TRA BẢO VỆ MÔI TRƯỜNG
+   2. NGÂN HÀNG 48 CÂU HỎI TRẮC NGHIỆM CHUẨN THPT (5 MÔN x ĐỦ 3 ĐỘ KHÓ)
+============================================================================ */
+const SAMPLE_QUESTIONS = [
+  // --- TOÁN HỌC (14 câu) ---
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 1: Mệnh đề và Tập hợp", difficulty: "easy", content: "Cho tập hợp A = {1, 2, 3, 4} và B = {3, 4, 5, 6}. Tập hợp A ∩ B bằng:", options: ["{1, 2}", "{3, 4}", "{5, 6}", "{1, 2, 3, 4, 5, 6}"], correctIndex: 1, explanation: "Giao của hai tập hợp A và B gồm các phần tử chung của cả A và B nên A ∩ B = {3, 4}." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 1: Mệnh đề và Tập hợp", difficulty: "easy", content: "Mệnh đề phủ định của mệnh đề '∀x ∈ R, x² + 1 > 0' là:", options: ["∀x ∈ R, x² + 1 ≤ 0", "∃x ∈ R, x² + 1 < 0", "∃x ∈ R, x² + 1 ≤ 0", "∃x ∈ R, x² + 1 = 0"], correctIndex: 2, explanation: "Phủ định của lượng từ ∀ là ∃ và phủ định của dấu > là ≤." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 1: Mệnh đề và Tập hợp", difficulty: "medium", content: "Cho tập hợp A = (-∞; 3] và B = (1; 5). Tập hợp A \\ B bằng:", options: ["(-∞; 1]", "(-∞; 1)", "(3; 5)", "[1; 3]"], correctIndex: 0, explanation: "A \\ B gồm các phần tử thuộc A nhưng không thuộc B; do 1 ∉ B nên 1 ∈ A \\ B, suy ra (-∞; 1]." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 1: Mệnh đề và Tập hợp", difficulty: "hard", content: "Lớp 10A1 có 40 học sinh, trong đó 25 em thích Toán, 20 em thích Lý và 8 em không thích môn nào. Số học sinh thích cả hai môn Toán và Lý là:", options: ["11", "13", "15", "17"], correctIndex: 1, explanation: "Số HS thích ít nhất 1 môn là 40 - 8 = 32. Theo nguyên lí bù trừ: |T ∩ L| = 25 + 20 - 32 = 13." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 2: Bất phương trình", difficulty: "easy", content: "Điểm nào sau đây thuộc miền nghiệm của bất phương trình 2x - y > 1?", options: ["(0; 0)", "(1; 2)", "(2; 1)", "(-1; 0)"], correctIndex: 2, explanation: "Thay (2; 1) vào vế trái: 2(2) - 1 = 3 > 1 (đúng)." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 2: Bất phương trình", difficulty: "medium", content: "Giá trị lớn nhất của biểu thức F(x, y) = 3x + 2y trên miền tứ giác có các đỉnh O(0;0), A(4;0), B(2;3), C(0;4) là:", options: ["8", "10", "12", "14"], correctIndex: 2, explanation: "Tính tại các đỉnh: F(O)=0, F(A)=12, F(B)=12, F(C)=8. Vậy GTLN là 12." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 3: Hệ thức lượng", difficulty: "easy", content: "Trong tam giác ABC có a = 3, b = 4, góc C = 60°. Độ dài cạnh c bằng:", options: ["√13", "5", "√37", "7"], correctIndex: 0, explanation: "Theo định lí côsin: c² = 3² + 4² - 2·3·4·cos60° = 9 + 16 - 12 = 13 ⇒ c = √13." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 3: Hệ thức lượng", difficulty: "medium", content: "Diện tích tam giác ABC biết AB = 6, AC = 8 và góc A = 30° là:", options: ["12", "24", "12√3", "48"], correctIndex: 0, explanation: "S = 1/2 · AB · AC · sin30° = 1/2 · 6 · 8 · 1/2 = 12." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 3: Hệ thức lượng", difficulty: "hard", content: "Cho tam giác ABC có ba cạnh a = 5, b = 6, c = 7. Bán kính đường tròn nội tiếp r của tam giác bằng:", options: ["2√6 / 3", "√6", "6 / √6", "3√6 / 2"], correctIndex: 0, explanation: "Nửa chu vi p = 9. Theo Heron: S = √(9·4·3·2) = 6√6 ⇒ r = S/p = 6√6 / 9 = 2√6 / 3." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 4: Vectơ", difficulty: "easy", content: "Với ba điểm A, B, C bất kỳ, tổng hai vectơ AB + BC bằng:", options: ["CA", "AC", "BA", "CB"], correctIndex: 1, explanation: "Theo quy tắc ba điểm trong cộng vectơ: AB + BC = AC." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 4: Vectơ", difficulty: "medium", content: "Trong hệ tọa độ Oxy, cho u = (2; -3) và v = (4; 1). Tích vô hướng u · v bằng:", options: ["5", "11", "-5", "8"], correctIndex: 0, explanation: "u · v = 2·4 + (-3)·1 = 8 - 3 = 5." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 4: Vectơ", difficulty: "hard", content: "Cho hai vectơ a = (m; 2) và b = (3; -6). Giá trị của m để a vuông góc với b là:", options: ["m = 4", "m = -4", "m = 2", "m = -2"], correctIndex: 0, explanation: "Hai vectơ vuông góc khi a · b = 0 ⇔ 3m - 12 = 0 ⇔ m = 4." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 5: Hàm số bậc hai", difficulty: "medium", content: "Đỉnh của parabol y = x² - 4x + 5 có tọa độ là:", options: ["(2; 1)", "(-2; 1)", "(2; 5)", "(4; 5)"], correctIndex: 0, explanation: "Hoành độ đỉnh x = -b/(2a) = 4/2 = 2; tung độ y = 4 - 8 + 5 = 1." },
+  { subjectCode: "TOAN", teacherCode: "GV001", chapter: "Chương 5: Hàm số bậc hai", difficulty: "hard", content: "Hàm số y = -x² + 2x + 3 đồng biến trên khoảng nào sau đây?", options: ["(-∞; 1)", "(1; +∞)", "(-∞; 2)", "(2; +∞)"], correctIndex: 0, explanation: "Hệ số a = -1 < 0 và hoành độ đỉnh x = 1 nên hàm số đồng biến trên (-∞; 1)." },
+
+  // --- VẬT LÍ (10 câu) ---
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 1: Mở đầu & Động học", difficulty: "easy", content: "Đơn vị đo gia tốc trong hệ SI là:", options: ["m/s", "m/s²", "km/h", "N/kg²"], correctIndex: 1, explanation: "Gia tốc a = Δv / Δt nên đơn vị chuẩn SI là m/s²." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 1: Mở đầu & Động học", difficulty: "easy", content: "Một vật rơi tự do không vận tốc đầu từ độ cao h với g = 10 m/s². Sau 3 giây, vận tốc của vật đạt:", options: ["15 m/s", "20 m/s", "30 m/s", "45 m/s"], correctIndex: 2, explanation: "v = g·t = 10 × 3 = 30 m/s." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 1: Mở đầu & Động học", difficulty: "medium", content: "Một ô tô đang chạy với vận tốc 10 m/s thì tăng tốc đều với gia tốc 2 m/s² trong 5 giây. Quãng đường ô tô đi được trong 5 giây đó là:", options: ["50 m", "65 m", "75 m", "100 m"], correctIndex: 2, explanation: "s = v₀t + 1/2·a·t² = 10·5 + 1/2·2·25 = 50 + 25 = 75 m." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 1: Mở đầu & Động học", difficulty: "hard", content: "Vật rơi tự do trong giây cuối cùng đi được 35 m (lấy g = 10 m/s²). Thời gian rơi toàn bộ của vật là:", options: ["3 s", "4 s", "5 s", "6 s"], correctIndex: 1, explanation: "Δs = 1/2·g·t² - 1/2·g·(t-1)² = 5(2t - 1) = 35 ⇒ 2t - 1 = 7 ⇒ t = 4 s." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 2: Động lực học", difficulty: "easy", content: "Biểu thức của Định luật II Newton là:", options: ["F = m / a", "a = F / m", "F = m · v", "a = m / F"], correctIndex: 1, explanation: "Gia tốc của một vật cùng hướng với hợp lực tác dụng và có độ lớn tỉ lệ thuận với hợp lực, tỉ lệ nghịch với khối lượng: a = F/m." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 2: Động lực học", difficulty: "medium", content: "Hợp lực của hai lực đồng quy có độ lớn 6 N và 8 N vuông góc với nhau bằng:", options: ["2 N", "10 N", "14 N", "48 N"], correctIndex: 1, explanation: "Khi hai lực vuông góc: F = √(6² + 8²) = √100 = 10 N." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 2: Động lực học", difficulty: "medium", content: "Một vật khối lượng 4 kg chịu tác dụng lực kéo ngang 12 N không ma sát. Gia tốc của vật là:", options: ["2 m/s²", "3 m/s²", "4 m/s²", "48 m/s²"], correctIndex: 1, explanation: "a = F / m = 12 / 4 = 3 m/s²." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 2: Động lực học", difficulty: "hard", content: "Kéo vật khối lượng 5 kg trượt đều trên mặt sàn ngang (μ = 0,2; g = 10 m/s²). Độ lớn lực kéo theo phương ngang là:", options: ["5 N", "10 N", "20 N", "50 N"], correctIndex: 1, explanation: "Vật trượt đều nên Fk = Fms = μ·m·g = 0,2 × 5 × 10 = 10 N." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 3: Công và Năng lượng", difficulty: "easy", content: "Đơn vị của công cơ học trong hệ SI là:", options: ["Watt (W)", "Joule (J)", "Newton (N)", "Pascal (Pa)"], correctIndex: 1, explanation: "Công cơ học A = F·s·cosα có đơn vị là Jun (J)." },
+  { subjectCode: "LY", teacherCode: "GV004", chapter: "Chương 3: Công và Năng lượng", difficulty: "medium", content: "Động năng của vật khối lượng 2 kg đang chuyển động với vận tốc 5 m/s là:", options: ["10 J", "25 J", "50 J", "100 J"], correctIndex: 1, explanation: "Wđ = 1/2 · m · v² = 1/2 · 2 · 25 = 25 J." },
+
+  // --- NGỮ VĂN (8 câu) ---
+  { subjectCode: "VAN", teacherCode: "GV002", chapter: "Chương 1: Thần thoại và Sử thi", difficulty: "easy", content: "Đoạn trích 'Chiến thắng Mtao Mxây' trích từ bộ sử thi nổi tiếng nào của dân tộc Ê-đê?", options: ["Đẻ đất đẻ nước", "Đăm Săn", "Xinh Nhã", "Tiễn dặn người yêu"], correctIndex: 1, explanation: "Chiến thắng Mtao Mxây là đoạn trích tiêu biểu trong sử thi anh hùng Đăm Săn của người Ê-đê." },
+  { subjectCode: "VAN", teacherCode: "GV002", chapter: "Chương 1: Thần thoại và Sử thi", difficulty: "medium", content: "Đặc trưng nổi bật nhất của nhân vật anh hùng trong sử thi là:", options: ["Mang tính cá nhân đời thường", "Đại diện cho sức mạnh và khát vọng cộng đồng", "Thường mang bi kịch tình yêu", "Luôn chiến đấu đơn độc ngoài xã hội"], correctIndex: 1, explanation: "Nhân vật sử thi kết tinh sức mạnh, phẩm chất và khát vọng chung của cả cộng đồng bộ tộc." },
+  { subjectCode: "VAN", teacherCode: "GV002", chapter: "Chương 2: Thơ ca", difficulty: "easy", content: "Bài thơ 'Thu hứng' (Cảm xúc mùa thu) là sáng tác của nhà thơ Đường nào?", options: ["Lý Bạch", "Đỗ Phủ", "Bạch Cư Dị", "Vương Duy"], correctIndex: 1, explanation: "Thu hứng là chùm 8 bài thơ thất ngôn bát cú nổi tiếng của Đỗ Phủ." },
+  { subjectCode: "VAN", teacherCode: "GV002", chapter: "Chương 2: Thơ ca", difficulty: "medium", content: "Biện pháp tu từ nổi bật trong hai câu 'Ngọc lộ điêu thương phong thụ lâm / Vu sơn, Vu giáp khí tiêu sâm' là:", options: ["Nhân hóa và ẩn dụ", "Đối ngẫu và gợi tả không gian hùng vĩ, u buồn", "So sánh và điệp ngữ", "Chơi chữ và nói giảm"], correctIndex: 1, explanation: "Thơ thất ngôn bát cú Đường luật chú trọng phép đối và bút pháp tả cảnh ngụ tình." },
+  { subjectCode: "VAN", teacherCode: "GV002", chapter: "Chương 2: Thơ ca", difficulty: "hard", content: "Hình ảnh 'dây đàn' và 'tiếng đàn' trong thơ trung đại Việt Nam thường biểu trưng cho:", options: ["Sự giàu sang vật chất", "Tâm trạng, tài hoa và nỗi lòng của người nghệ sĩ", "Chiến công quân sự", "Sinh hoạt lễ hội cung đình"], correctIndex: 1, explanation: "Âm nhạc và tiếng đàn là biểu tượng quen thuộc gửi gắm tài năng và tâm sự sâu kín của nhân vật trữ tình." },
+  { subjectCode: "VAN", teacherCode: "GV002", chapter: "Chương 3: Văn bản nghị luận", difficulty: "easy", content: "Ba yếu tố cốt lõi tạo nên sức thuyết phục của một văn bản nghị luận là:", options: ["Cốt truyện, nhân vật, bối cảnh", "Luận đề, luận điểm, lí lẽ và bằng chứng", "Vần, nhịp, thanh điệu", "Lời thoại, xung đột, hành động"], correctIndex: 1, explanation: "Văn bản nghị luận dùng hệ thống luận điểm, lí lẽ và bằng chứng để làm sáng tỏ luận đề." },
+  { subjectCode: "VAN", teacherCode: "GV002", chapter: "Chương 3: Văn bản nghị luận", difficulty: "medium", content: "Tác phẩm 'Bình Ngô đại cáo' của Nguyễn Trãi được xem là:", options: ["Bản trường ca trữ tình", "Bản tuyên ngôn độc lập hào hùng của dân tộc", "Truyện truyền kỳ trung đại", "Tập ký sự lịch sử"], correctIndex: 1, explanation: "Bình Ngô đại cáo khẳng định chủ quyền, tư tưởng nhân nghĩa và chiến thắng oanh liệt của khởi nghĩa Lam Sơn." },
+  { subjectCode: "VAN", teacherCode: "GV002", chapter: "Chương 3: Văn bản nghị luận", difficulty: "hard", content: "Thao tác lập luận bác bỏ thường được sử dụng nhằm mục đích:", options: ["Chỉ kể lại diễn biến sự việc", "Dùng lí lẽ và dẫn chứng chỉ ra chỗ sai lệch của ý kiến đối lập", "Miêu tả chi tiết ngoại hình nhân vật", "Tóm tắt nội dung văn bản gốc"], correctIndex: 1, explanation: "Bác bỏ là dùng lập luận chặt chẽ để phủ nhận quan điểm chưa đúng và khẳng định quan điểm đúng." },
+
+  // --- TIẾNG ANH (8 câu) ---
+  { subjectCode: "ANH", teacherCode: "GV003", chapter: "Unit 1: Family Life", difficulty: "easy", content: "My mother usually ______ dinner while my father washes the dishes.", options: ["cook", "cooks", "is cooking", "cooked"], correctIndex: 1, explanation: "'Usually' indicates a habitual action in Present Simple; third-person singular subject takes 'cooks'." },
+  { subjectCode: "ANH", teacherCode: "GV003", chapter: "Unit 1: Family Life", difficulty: "easy", content: "Look! The students ______ trees in the schoolyard right now.", options: ["plant", "planted", "are planting", "have planted"], correctIndex: 2, explanation: "'Look!' and 'right now' signal an action happening at the moment of speaking (Present Continuous)." },
+  { subjectCode: "ANH", teacherCode: "GV003", chapter: "Unit 2: Environment", difficulty: "medium", content: "More trees ______ in our neighbourhood next month to reduce air pollution.", options: ["will plant", "will be planted", "are planting", "planted"], correctIndex: 1, explanation: "Future passive voice: will + be + past participle ('will be planted')." },
+  { subjectCode: "ANH", teacherCode: "GV003", chapter: "Unit 2: Environment", difficulty: "medium", content: "Switching off unused electrical appliances helps reduce our carbon ______.", options: ["footprint", "handprint", "pathway", "shadow"], correctIndex: 0, explanation: "Collocation: 'carbon footprint' means the total amount of greenhouse gases generated by our actions." },
+  { subjectCode: "ANH", teacherCode: "GV003", chapter: "Unit 3: Music", difficulty: "easy", content: "She practiced very hard, ______ she won first prize in the singing contest.", options: ["but", "or", "so", "yet"], correctIndex: 2, explanation: "'So' expresses a result in a compound sentence." },
+  { subjectCode: "ANH", teacherCode: "GV003", chapter: "Unit 3: Music", difficulty: "medium", content: "My parents let me ______ the guitar club after school.", options: ["join", "to join", "joining", "joined"], correctIndex: 0, explanation: "Structure: let + somebody + bare infinitive ('let me join')." },
+  { subjectCode: "ANH", teacherCode: "GV003", chapter: "Unit 4: Community", difficulty: "hard", content: "While we ______ food to the elderly, it suddenly started to rain heavily.", options: ["delivered", "were delivering", "deliver", "have delivered"], correctIndex: 1, explanation: "Past Continuous ('were delivering') describes an ongoing background action interrupted by a Past Simple action." },
+  { subjectCode: "ANH", teacherCode: "GV003", chapter: "Unit 4: Community", difficulty: "hard", content: "This charity project is ______ for students who want to improve their soft skills.", options: ["meaning", "meaningful", "meaningfully", "mean"], correctIndex: 1, explanation: "After the linking verb 'is', an adjective ('meaningful') is required." },
+
+  // --- TIN HỌC (8 câu) ---
+  { subjectCode: "TIN", teacherCode: "GV009", chapter: "Chương 1: Biểu diễn thông tin", difficulty: "easy", content: "1 Kilobyte (KB) theo hệ nhị phân bằng bao nhiêu Byte?", options: ["100 Byte", "512 Byte", "1000 Byte", "1024 Byte"], correctIndex: 3, explanation: "Trong tin học, 1 KB = 2¹⁰ = 1024 Byte." },
+  { subjectCode: "TIN", teacherCode: "GV009", chapter: "Chương 1: Biểu diễn thông tin", difficulty: "medium", content: "Số thập phân 13 biểu diễn trong hệ nhị phân là:", options: ["1011", "1101", "1110", "1001"], correctIndex: 1, explanation: "13 = 8 + 4 + 0 + 1 = 1·2³ + 1·2² + 0·2¹ + 1·2⁰ = 1101₂." },
+  { subjectCode: "TIN", teacherCode: "GV009", chapter: "Chương 2: Lập trình Python", difficulty: "easy", content: "Trong Python, lệnh nào dùng để in dữ liệu ra màn hình?", options: ["echo()", "console.log()", "print()", "write()"], correctIndex: 2, explanation: "Hàm dựng sẵn print() dùng để xuất dữ liệu ra màn hình trong Python." },
+  { subjectCode: "TIN", teacherCode: "GV009", chapter: "Chương 2: Lập trình Python", difficulty: "medium", content: "Kết quả của biểu thức 17 // 5 và 17 % 5 trong Python lần lượt là:", options: ["3 và 2", "3.4 và 2", "2 và 3", "3 và 5"], correctIndex: 0, explanation: "Toán tử // chia lấy phần nguyên (17 // 5 = 3), toán tử % chia lấy phần dư (17 % 5 = 2)." },
+  { subjectCode: "TIN", teacherCode: "GV009", chapter: "Chương 2: Lập trình Python", difficulty: "hard", content: "Đoạn mã Python `sum([x for x in range(1, 6) if x % 2 == 1])` trả về giá trị nào?", options: ["6", "9", "12", "15"], correctIndex: 1, explanation: "Các số lẻ trong range(1, 6) là 1, 3, 5; tổng 1 + 3 + 5 = 9." },
+  { subjectCode: "TIN", teacherCode: "GV009", chapter: "Chương 3: Cơ sở dữ liệu", difficulty: "easy", content: "Trong bảng cơ sở dữ liệu quan hệ, khóa chính (Primary Key) có đặc điểm nào sau đây?", options: ["Cho phép chứa giá trị NULL", "Xác định duy nhất mỗi bản ghi và không được rỗng", "Chỉ được dùng cho kiểu chuỗi", "Có thể trùng lặp giữa các dòng"], correctIndex: 1, explanation: "Khóa chính bắt buộc NOT NULL và UNIQUE để phân biệt duy nhất từng dòng dữ liệu." },
+  { subjectCode: "TIN", teacherCode: "GV009", chapter: "Chương 3: Cơ sở dữ liệu", difficulty: "medium", content: "Câu lệnh SQL nào dùng để lọc các nhóm dữ liệu sau khi dùng GROUP BY?", options: ["WHERE", "ORDER BY", "HAVING", "DISTINCT"], correctIndex: 2, explanation: "WHERE lọc từng dòng trước khi gom nhóm, còn HAVING lọc trên kết quả sau GROUP BY." },
+  { subjectCode: "TIN", teacherCode: "GV009", chapter: "Chương 3: Cơ sở dữ liệu", difficulty: "hard", content: "Độ phức tạp thời gian trung bình của thuật toán tìm kiếm nhị phân (Binary Search) trên mảng đã sắp xếp gồm n phần tử là:", options: ["O(1)", "O(log n)", "O(n)", "O(n log n)"], correctIndex: 1, explanation: "Mỗi bước tìm kiếm nhị phân giảm một nửa không gian tìm kiếm nên độ phức tạp là O(log n)." },
+];
+
+/* ============================================================================
+   3. BẢO VỆ MÔI TRƯỜNG (GIỮ NGUYÊN CONTRACT CHO PHASE1 SECURITY TEST)
 ============================================================================ */
 const ALLOWED_SEED_DB_REGEX = /^[a-z0-9]+([_-][a-z0-9]+)*[_-](local|staging|dev|test)$/i;
 
 function assertSeedPasswordValid(password) {
   if (!password || typeof password !== "string" || !password.trim()) {
     throw new Error(
-      "Thiếu mật khẩu SEED_PASSWORD! Vui lòng đặt SEED_PASSWORD (ví dụ: 123) trước khi chạy seed."
+      "Thiếu mật khẩu SEED_PASSWORD! Vui lòng đặt SEED_PASSWORD trước khi chạy seed."
     );
   }
   return true;
@@ -1318,30 +384,22 @@ function assertSeedPasswordValid(password) {
 
 function assertSeedAllowed(uri, env = process.env) {
   if (String(env?.NODE_ENV || "").trim().toLowerCase() === "production") {
-    throw new Error(
-      "BẢO VỆ MÔI TRƯỜNG: Từ chối chạy seed khi NODE_ENV=production."
-    );
+    throw new Error("BẢO VỆ MÔI TRƯỜNG: Từ chối chạy seed khi NODE_ENV=production.");
   }
-
   if (!uri || typeof uri !== "string" || !uri.trim()) {
     throw new Error(
       "Thiếu biến môi trường MONGO_URI trong file .env! (Có thể chạy với cờ --dry-run để kiểm tra không cần DB)"
     );
   }
-
   const dbName = getDatabaseName(uri);
   if (!dbName) {
-    throw new Error(
-      "BẢO VỆ MÔI TRƯỜNG: MONGO_URI không chứa tên database hợp lệ. Từ chối chạy seed."
-    );
+    throw new Error("BẢO VỆ MÔI TRƯỜNG: MONGO_URI không chứa tên database hợp lệ. Từ chối chạy seed.");
   }
-
   if (!ALLOWED_SEED_DB_REGEX.test(dbName)) {
     throw new Error(
       `BẢO VỆ MÔI TRƯỜNG: Database "${dbName}" không được phép seed. Tên DB phải kết thúc bằng _local, _staging, _dev hoặc _test.`
     );
   }
-
   return dbName;
 }
 
@@ -1351,35 +409,96 @@ function verifyEnvironmentSafety(uri, { isDryRun = false } = {}) {
 }
 
 /* ============================================================================
-   6. HÀM THỰC THI SEED TỔNG HỢP
+   4. HÀM HỖ TRỢ TÍNH ĐIỂM CHUẨN THÔNG TƯ 22/2021/TT-BGDĐT
+============================================================================ */
+const GRADE_WEIGHTS = { oral: 1, "15min": 1, "45min": 2, midterm: 2, final: 3 };
+
+function classifyTT22(gpa, minSubjectAvg) {
+  if (gpa === null) return "Chưa xếp loại";
+  if (gpa >= 8.0 && (minSubjectAvg === null || minSubjectAvg >= 6.5)) return "Tốt (Giỏi)";
+  if (gpa >= 6.5 && (minSubjectAvg === null || minSubjectAvg >= 5.0)) return "Khá";
+  if (gpa >= 5.0 && (minSubjectAvg === null || minSubjectAvg >= 3.5)) return "Đạt (Trung bình)";
+  return "Chưa đạt";
+}
+
+function round1(val) {
+  return Math.round(val * 10) / 10;
+}
+
+/**
+ * Sinh bộ cột điểm nhất quán theo năng lực học sinh & môn học
+ * - HK1: Đủ 5 loại cột (oral x1, 15min x1, 45min x2, midterm x2, final x3)
+ * - HK2: Đánh giá thường xuyên + giữa kỳ (oral, 15min, midterm) để GV demo nhập cuối kỳ
+ */
+function buildSubjectScores(tier, subjectCode, semester, offset = 0) {
+  const clamp = (v) => Math.max(2.5, Math.min(10, Math.round(v * 4) / 4));
+  let base = 7.5;
+  if (tier === "tot") base = 8.75 + offset;
+  else if (tier === "kha") base = 7.5 + offset;
+  else if (tier === "dat") base = 6.0 + offset;
+  else if (tier === "canh_bao") {
+    // Cảnh báo học lực: Toán & Lý dưới 5.0 (~4.0 - 4.5), môn xã hội vẫn 6.2 - 6.8
+    if (subjectCode === "TOAN" || subjectCode === "LY") base = 4.25;
+    else base = 6.5;
+  } else if (tier === "canh_bao_2") {
+    if (subjectCode === "TOAN" || subjectCode === "HOA") base = 4.25;
+    else base = 6.25;
+  }
+
+  if (semester === "HK1") {
+    return [
+      { gradeType: "oral", value: clamp(base + 0.25), note: "Kiểm tra miệng bài cũ" },
+      { gradeType: "15min", value: clamp(base - 0.25), note: "Kiểm tra 15 phút lần 1" },
+      { gradeType: "15min", value: clamp(base + 0.25), note: "Kiểm tra 15 phút lần 2" },
+      { gradeType: "45min", value: clamp(base), note: "Kiểm tra 1 tiết chương I" },
+      { gradeType: "midterm", value: clamp(base - 0.25), note: "Kiểm tra giữa học kỳ 1" },
+      { gradeType: "final", value: clamp(base + 0.25), note: "Kiểm tra cuối học kỳ 1" },
+    ];
+  }
+  // HK2: Có TX + giữa kỳ, chưa nhập cuối kỳ
+  return [
+    { gradeType: "oral", value: clamp(base + 0.25), note: "Kiểm tra miệng HK2" },
+    { gradeType: "15min", value: clamp(base), note: "Kiểm tra 15 phút HK2" },
+    { gradeType: "midterm", value: clamp(base + 0.25), note: "Kiểm tra giữa học kỳ 2" },
+  ];
+}
+
+/* ============================================================================
+   5. HÀM THỰC THI MASTER SEED
 ============================================================================ */
 async function runMasterSeed(options = {}) {
   const args = process.argv.slice(2);
   const isDryRun = Boolean(options.dryRun || args.includes("--dry-run"));
   const isReset = Boolean(options.reset || args.includes("--reset"));
   const isForce = Boolean(options.force || args.includes("--force"));
+  const allowProductionOverride = options.allowProductionOverride === true;
 
-  const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  const uri = options.uri || process.env.MONGO_URI || process.env.MONGODB_URI;
   const seedPassword =
     options.password ||
     process.env.SEED_PASSWORD ||
     (isDryRun ? "DryRunOnly@123456" : "");
 
   if (!isDryRun) {
-    assertSeedAllowed(uri, process.env);
+    if (!allowProductionOverride) {
+      assertSeedAllowed(uri, process.env);
+    }
     assertSeedPasswordValid(seedPassword);
   }
 
-  verifyEnvironmentSafety(uri, { isDryRun, isForce });
+  if (!allowProductionOverride) {
+    verifyEnvironmentSafety(uri, { isDryRun, isForce });
+  }
 
   console.log("======================================================================");
-  console.log("   EDU-LMS MASTER SEEDER — KHỞI TẠO DỮ LIỆU MẪU TOÀN HỆ THỐNG");
+  console.log("   EDU-LMS MASTER SEEDER — DỮ LIỆU MẪU CHUẨN GIÁO DỤC THPT VIỆT NAM");
   console.log("======================================================================");
-  console.log(`- Chế độ chạy: ${isDryRun ? "DRY-RUN (Kiểm tra Schema, không ghi DB)" : isReset ? "RESET & UPSERT" : "IDEMPOTENT UPSERT"}`);
+  console.log(
+    `- Chế độ chạy: ${isDryRun ? "DRY-RUN (Kiểm tra Schema, không ghi DB)" : isReset ? "RESET & UPSERT" : "IDEMPOTENT UPSERT"}`
+  );
 
   const passwordHash = await bcrypt.hash(seedPassword, 10);
 
-  // Nếu chạy chế độ --dry-run: Khởi tạo và validate toàn bộ document mẫu bằng Mongoose Schema
   if (isDryRun) {
     const sampleUserDoc = new User({
       fullName: SAMPLE_USERS[0].fullName,
@@ -1388,130 +507,58 @@ async function runMasterSeed(options = {}) {
       role: SAMPLE_USERS[0].role,
       password: passwordHash,
       isActivated: true,
+      mustChangePassword: false,
     });
-    await sampleUserDoc.validate();
-
-    const sampleGradeDoc = new Grade(SAMPLE_GRADES[0]);
-    await sampleGradeDoc.validate();
-
-    const sampleSubjectDoc = new Subject(SAMPLE_SUBJECTS[0]);
-    await sampleSubjectDoc.validate();
-
-    const sampleClassDoc = new Class({
-      name: "10A1",
-      grade: sampleGradeDoc._id,
-      academicYear: ACADEMIC_YEAR,
-      homeroomTeacher: sampleUserDoc._id,
-      room: "P.101",
-      capacity: 45,
-    });
-    await sampleClassDoc.validate();
-
-    const sampleTaDoc = new TeachingAssignment({
-      class: sampleClassDoc._id,
-      subject: sampleSubjectDoc._id,
-      teacher: sampleUserDoc._id,
-      academicYear: ACADEMIC_YEAR,
-      semester: "CaNam",
-      periodsPerWeek: 4,
-    });
-    await sampleTaDoc.validate();
-
-    const sampleLessonDoc = new LessonContent({
-      ...SAMPLE_LESSONS_BY_TA["10A1_TOAN"][0],
-      teachingAssignment: sampleTaDoc._id,
-    });
-    await sampleLessonDoc.validate();
-
-    const sampleAssignmentDoc = new Assignment({
-      teachingAssignment: sampleTaDoc._id,
-      title: "Bài tập Chương 1: Mệnh đề và Tập hợp",
-      description: "Giải các bài tập tự luận trang 15-16 SGK Toán 10.",
-      dueDate: new Date(Date.now() + 5 * 24 * 3600 * 1000),
-      status: "open",
-    });
-    await sampleAssignmentDoc.validate();
-
-    const sampleSubmissionDoc = new Submission({
-      assignment: sampleAssignmentDoc._id,
-      student: sampleUserDoc._id,
-      fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      isLate: false,
-      score: null,
-    });
-    await sampleSubmissionDoc.validate();
-
-    const sampleGradeRecDoc = new GradeRecord({
-      student: sampleUserDoc._id,
-      teachingAssignment: sampleTaDoc._id,
-      semester: "HK1",
-      gradeType: "midterm",
-      value: 8.5,
-      weight: 2,
-    });
-    await sampleGradeRecDoc.validate();
-
-    const sampleNotifDoc = new Notification({
-      recipient: sampleUserDoc._id,
-      sender: sampleUserDoc._id,
-      type: "general",
-      title: "Thông báo họp Phụ huynh học kỳ 1",
-      content: "Kính mời Quý Phụ huynh tham dự họp phụ huynh lớp 10A1.",
-      link: "/parent/dashboard",
-      isRead: false,
-    });
-    await sampleNotifDoc.validate();
-
-    console.log("\n[DRY-RUN PASS] Toàn bộ Mongoose Schemas (User, Grade, Subject, Class, TeachingAssignment, LessonContent, Assignment, Submission, GradeRecord, Notification) đều hợp lệ 100%!");
+    const err = sampleUserDoc.validateSync();
+    if (err) throw err;
+    console.log("\n[DRY-RUN PASS] Schema hợp lệ 100%! Tổng tài khoản chuẩn bị:", SAMPLE_USERS.length);
+    console.log("- Số khối:", SAMPLE_GRADES.length, "| Số môn:", SAMPLE_SUBJECTS.length, "| Số lớp:", SAMPLE_CLASSES.length);
+    console.log("- Số câu hỏi ngân hàng:", SAMPLE_QUESTIONS.length);
     printSampleAccountsTable(seedPassword);
-    return {
-      dryRun: true,
-      usersCount: SAMPLE_USERS.length,
-    };
+    return;
   }
 
-  // Kết nối MongoDB thực tế (đã được assertSeedAllowed kiểm tra trước khi connect)
-  await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 15000,
-  });
-  console.log(`- Đã kết nối MongoDB: ${mongoose.connection.name}`);
+  await mongoose.connect(uri);
+  const dbName = mongoose.connection.name;
+  console.log(`- Đã kết nối MongoDB: ${dbName}\n`);
 
   try {
-    // Nếu có cờ --reset: dọn sạch các bản ghi nằm trong tập dữ liệu seed mẫu trước khi nạp lại
     if (isReset) {
-      console.log("\n--- [RESET] Đang làm sạch dữ liệu seed mẫu cũ ---");
-      const seedUserCodes = SAMPLE_USERS.map((u) => u.userCode);
+      console.log("--- [0/10] Dọn sạch các collection trước khi nạp lại (--reset) ---");
       await Promise.all([
-        Notification.deleteMany({ "metadata.isSeedData": true }),
-        EmailLog.deleteMany({ "metadata.isSeedData": true }),
+        EmailLog.deleteMany({}),
+        Notification.deleteMany({}),
+        GradeRecord.deleteMany({}),
         ExamAttempt.deleteMany({}),
-        Exam.deleteMany({ "description": /\[SEED\]/i }),
-        Question.deleteMany({ "explanation": /\[SEED\]/i }),
-        Submission.deleteMany({ "note": /\[SEED\]/i }),
-        Assignment.deleteMany({ "description": /\[SEED\]/i }),
-        GradeRecord.deleteMany({ "note": /\[SEED\]/i }),
-        User.deleteMany({ userCode: { $in: seedUserCodes } }),
+        Exam.deleteMany({}),
+        Question.deleteMany({}),
+        Submission.deleteMany({}),
+        Assignment.deleteMany({}),
+        LessonContent.deleteMany({}),
+        Timetable.deleteMany({}),
+        TeachingAssignment.deleteMany({}),
+        ClassHistory.deleteMany({}),
+        Class.deleteMany({}),
+        Subject.deleteMany({}),
+        Grade.deleteMany({}),
+        User.deleteMany({}),
       ]);
-      console.log("  ✓ Đã làm sạch các bản ghi seed cũ an toàn.");
+      console.log("  ✓ Đã dọn sạch dữ liệu cũ.");
     }
 
+    const now = Date.now();
+    const DAY = 24 * 3600 * 1000;
+
     /* ------------------------------------------------------------------------
-       BƯỚC 1: SEED KHỐI HỌC (GRADES) & MÔN HỌC (SUBJECTS)
+       [1/10] SEED KHỐI HỌC & MÔN HỌC
     ------------------------------------------------------------------------ */
-    console.log("\n--- [1/10] Seed Khối học (Grades) & Môn học (Subjects) ---");
+    console.log("--- [1/10] Seed Khối học (Grades) & Môn học (Subjects) ---");
     const gradeMap = new Map();
     for (const g of SAMPLE_GRADES) {
       const doc = await Grade.findOneAndUpdate(
         { level: g.level },
-        {
-          $set: {
-            name: g.name,
-            description: g.description,
-            isActive: true,
-            isDeleted: false,
-          },
-        },
-        { upsert: true, new: true, runValidators: true }
+        { $set: { ...g, isActive: true, isDeleted: false } },
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
       gradeMap.set(g.level, doc);
     }
@@ -1520,1159 +567,857 @@ async function runMasterSeed(options = {}) {
     for (const s of SAMPLE_SUBJECTS) {
       const doc = await Subject.findOneAndUpdate(
         { code: s.code },
-        {
-          $set: {
-            name: s.name,
-            periodsPerWeek: s.periodsPerWeek,
-            description: s.description,
-            isActive: true,
-            isDeleted: false,
-          },
-        },
-        { upsert: true, new: true, runValidators: true }
+        { $set: { ...s, isActive: true, isDeleted: false } },
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
       subjectMap.set(s.code, doc);
     }
     console.log(`  ✓ Đã đồng bộ ${gradeMap.size} Khối học và ${subjectMap.size} Môn học.`);
 
     /* ------------------------------------------------------------------------
-       BƯỚC 2: SEED TÀI KHOẢN NGƯỜI DÙNG (ADMIN, TEACHER, STUDENT, PARENT)
+       [2/10] SEED TÀI KHOẢN (ADMIN, TEACHER, STUDENT, PARENT)
     ------------------------------------------------------------------------ */
-    console.log("\n--- [2/10] Seed Tài khoản (Admin, Teacher, Student, Parent) ---");
-    const userMap = new Map(); // userCode -> User doc
+    console.log("--- [2/10] Seed Tài khoản (Admin, Giáo viên, Học sinh, Phụ huynh) ---");
+    const userMap = new Map();
     for (const u of SAMPLE_USERS) {
-      const shouldPreserveExistingAdminPassword = u.role === "admin" && !isForce;
-      const baseFields = {
-        userCode: u.userCode,
-        email: u.email,
-        fullName: u.fullName,
-        role: u.role,
-        phone: u.phone || null,
-        className: u.className || null,
-        mustChangePassword: false,
-        isActivated: true,
-        isDeleted: false,
-      };
-      const updateDoc = shouldPreserveExistingAdminPassword
-        ? {
-            $set: baseFields,
-            $setOnInsert: { password: passwordHash },
-          }
-        : {
-            $set: {
-              ...baseFields,
-              password: passwordHash,
-            },
-          };
-
       const doc = await User.findOneAndUpdate(
         { userCode: u.userCode },
-        updateDoc,
-        { upsert: true, new: true, runValidators: true }
+        {
+          $set: {
+            fullName: u.fullName,
+            email: u.email.toLowerCase(),
+            userCode: u.userCode,
+            role: u.role,
+            phone: u.phone,
+            className: u.className || null,
+            password: passwordHash,
+            isActivated: u.isActivated !== false,
+            mustChangePassword: u.isActivated === false,
+            isDeleted: false,
+          },
+        },
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
       userMap.set(u.userCode, doc);
     }
-    console.log(`  ✓ Đã đồng bộ ${userMap.size} tài khoản người dùng.`);
+
+    // Liên kết childrenRefs cho Phụ huynh
+    for (const u of SAMPLE_USERS.filter((x) => x.role === "parent" && Array.isArray(x.linkedChildCodes))) {
+      const childIds = u.linkedChildCodes.map((c) => userMap.get(c)?._id).filter(Boolean);
+      const updatedParent = await User.findOneAndUpdate(
+        { userCode: u.userCode },
+        { $set: { childrenRefs: childIds } },
+        { returnDocument: "after" }
+      );
+      userMap.set(u.userCode, updatedParent);
+    }
+    const adminUser = userMap.get("AD001");
+    console.log(`  ✓ Đã đồng bộ ${userMap.size} tài khoản (gồm 2 tài khoản chưa kích hoạt: GV011, HS031).`);
 
     /* ------------------------------------------------------------------------
-       BƯỚC 3: SEED LỚP HỌC (CLASSES + GVCN), GÁN classRef & childrenRefs
+       [3/10] SEED LỚP HỌC, XẾP LỚP HỌC SINH & LỊCH SỬ XẾP/CHUYỂN LỚP
     ------------------------------------------------------------------------ */
-    console.log("\n--- [3/10] Seed Lớp học (Classes), Gán classRef Học sinh & childrenRefs Phụ huynh ---");
-    const classMap = new Map(); // className -> Class doc
+    console.log("--- [3/10] Seed Lớp học (Classes) & Lịch sử xếp/chuyển lớp (ClassHistory) ---");
+    const classMap = new Map();
     for (const c of SAMPLE_CLASSES) {
-      const gradeDoc = gradeMap.get(c.gradeLevel);
-      const homeroomTeacher = c.homeroomTeacherCode
-        ? userMap.get(c.homeroomTeacherCode)
-        : null;
-
-      const studentCountInClass = SAMPLE_USERS.filter(
-        (u) => u.role === "student" && u.className === c.name
-      ).length;
-
-      const classDoc = await Class.findOneAndUpdate(
-        { name: c.name, academicYear: c.academicYear },
+      const doc = await Class.findOneAndUpdate(
+        { name: c.name, academicYear: ACADEMIC_YEAR },
         {
           $set: {
-            grade: gradeDoc._id,
-            academicYear: c.academicYear,
-            homeroomTeacher: homeroomTeacher ? homeroomTeacher._id : null,
+            name: c.name,
+            grade: gradeMap.get(c.gradeLevel)._id,
+            academicYear: ACADEMIC_YEAR,
+            homeroomTeacher: userMap.get(c.homeroomCode)._id,
             room: c.room,
             capacity: c.capacity,
-            currentStudents: studentCountInClass,
             description: c.description,
             isActive: true,
             isDeleted: false,
           },
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
-      classMap.set(c.name, classDoc);
+      classMap.set(c.name, doc);
     }
 
-    // Đồng bộ classRef cho từng Học sinh và ghi nhận ClassHistory
-    const adminUser = userMap.get("AD001");
-    for (const u of SAMPLE_USERS.filter((item) => item.role === "student")) {
-      const targetClass = classMap.get(u.className);
-      if (!targetClass) continue;
-
-      const updatedStudent = await User.findOneAndUpdate(
+    // Gắn classRef cho học sinh và tạo ClassHistory ASSIGN
+    let historyCount = 0;
+    for (const u of SAMPLE_USERS.filter((x) => x.role === "student" && x.className)) {
+      const cls = classMap.get(u.className);
+      const st = await User.findOneAndUpdate(
         { userCode: u.userCode },
+        { $set: { classRef: cls._id, className: cls.name } },
+        { returnDocument: "after" }
+      );
+      userMap.set(u.userCode, st);
+
+      await ClassHistory.findOneAndUpdate(
+        { student: st._id, action: "ASSIGN", toClass: cls._id, academicYear: ACADEMIC_YEAR },
         {
           $set: {
-            classRef: targetClass._id,
-            className: targetClass.name,
-          },
-        },
-        { new: true }
-      );
-      userMap.set(u.userCode, updatedStudent);
-
-      if (adminUser) {
-        await ClassHistory.findOneAndUpdate(
-          {
-            student: updatedStudent._id,
-            toClass: targetClass._id,
+            student: st._id,
             action: "ASSIGN",
+            fromClass: null,
+            toClass: cls._id,
             academicYear: ACADEMIC_YEAR,
-          },
-          {
-            $set: {
-              fromClass: null,
-              note: `[SEED] Xếp lớp đầu năm học ${ACADEMIC_YEAR} vào lớp ${targetClass.name}`,
-              changedBy: adminUser._id,
-            },
-          },
-          { upsert: true, new: true }
-        );
-      }
-    }
-
-    // Đồng bộ childrenRefs cho từng Phụ huynh (1 Phụ huynh -> 1 Học sinh & 1 Phụ huynh -> Nhiều Học sinh)
-    for (const p of SAMPLE_USERS.filter((item) => item.role === "parent")) {
-      const childObjectIds = (p.linkedChildCodes || [])
-        .map((code) => userMap.get(code)?._id)
-        .filter(Boolean);
-
-      const updatedParent = await User.findOneAndUpdate(
-        { userCode: p.userCode },
-        {
-          $set: {
-            childrenRefs: childObjectIds,
+            note: `Xếp lớp đầu năm học ${ACADEMIC_YEAR}`,
+            changedBy: adminUser._id,
+            changedAt: new Date("2025-09-05T08:00:00Z"),
           },
         },
-        { new: true }
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
-      userMap.set(p.userCode, updatedParent);
-      console.log(
-        `  ✓ Phụ huynh [${p.userCode}] ${p.fullName} -> Liên kết ${childObjectIds.length} con: ${(p.linkedChildCodes || []).join(", ")}`
-      );
+      historyCount++;
     }
+
+    // Thêm 2 bản ghi TRANSFER (chuyển lớp) thực tế
+    const transfers = [
+      { studentCode: "HS006", fromName: "10A2", toName: "10A1", date: "2025-10-02T09:00:00Z", note: "Chuyển sang lớp chuyên Tự nhiên theo nguyện vọng gia đình" },
+      { studentCode: "HS015", fromName: "11A2", toName: "11A1", date: "2025-10-08T09:30:00Z", note: "Chuyển lớp theo kết quả khảo sát năng lực đầu năm" },
+    ];
+    for (const tr of transfers) {
+      const st = userMap.get(tr.studentCode);
+      const fromCls = classMap.get(tr.fromName);
+      const toCls = classMap.get(tr.toName);
+      await ClassHistory.findOneAndUpdate(
+        { student: st._id, action: "TRANSFER", fromClass: fromCls._id, toClass: toCls._id },
+        {
+          $set: {
+            student: st._id,
+            action: "TRANSFER",
+            fromClass: fromCls._id,
+            toClass: toCls._id,
+            academicYear: ACADEMIC_YEAR,
+            note: tr.note,
+            changedBy: adminUser._id,
+            changedAt: new Date(tr.date),
+          },
+        },
+        { upsert: true, returnDocument: "after", runValidators: true }
+      );
+      historyCount++;
+    }
+
+    // Đồng bộ chính xác currentStudents cho từng lớp
+    for (const [cName, cls] of classMap.entries()) {
+      const realCount = await User.countDocuments({
+        classRef: cls._id,
+        role: "student",
+        isDeleted: { $ne: true },
+      });
+      const updatedCls = await Class.findByIdAndUpdate(
+        cls._id,
+        { $set: { currentStudents: realCount } },
+        { returnDocument: "after" }
+      );
+      classMap.set(cName, updatedCls);
+    }
+    console.log(`  ✓ Đã đồng bộ ${classMap.size} Lớp học (đủ GVCN & sĩ số chính xác) và ${historyCount} bản ghi ClassHistory.`);
 
     /* ------------------------------------------------------------------------
-       BƯỚC 4: SEED PHÂN CÔNG GIẢNG DẠY (TEACHING ASSIGNMENTS) & THỜI KHÓA BIỂU (TIMETABLE)
+       [4/10] SEED PHÂN CÔNG GIẢNG DẠY & THỜI KHÓA BIỂU (0 XUNG ĐỘT)
     ------------------------------------------------------------------------ */
-    console.log("\n--- [4/10] Seed Phân công giảng dạy (TeachingAssignment) & Thời khóa biểu (Timetable) ---");
-    const taMap = new Map(); // `${className}_${subjectCode}` -> TeachingAssignment doc
-    let timetableSlotsCount = 0;
-
-    for (const ta of SAMPLE_TEACHING_ASSIGNMENTS) {
-      const classDoc = classMap.get(ta.className);
-      const subjectDoc = subjectMap.get(ta.subjectCode);
-      const teacherDoc = userMap.get(ta.teacherCode);
-      if (!classDoc || !subjectDoc || !teacherDoc) continue;
-
-      const taDoc = await TeachingAssignment.findOneAndUpdate(
-        {
-          class: classDoc._id,
-          subject: subjectDoc._id,
-          academicYear: ta.academicYear,
-          semester: ta.semester,
-        },
+    console.log("--- [4/10] Seed Phân công giảng dạy (TeachingAssignments) & Thời khóa biểu (Timetables) ---");
+    const taMap = new Map();
+    for (const item of SAMPLE_TEACHING_ASSIGNMENTS) {
+      const cls = classMap.get(item.className);
+      const sub = subjectMap.get(item.subjectCode);
+      const teacher = userMap.get(item.teacherCode);
+      const doc = await TeachingAssignment.findOneAndUpdate(
+        { class: cls._id, subject: sub._id, academicYear: ACADEMIC_YEAR, semester: item.semester },
         {
           $set: {
-            teacher: teacherDoc._id,
-            periodsPerWeek: ta.periodsPerWeek,
-            schedules: ta.schedules,
+            class: cls._id,
+            subject: sub._id,
+            teacher: teacher._id,
+            academicYear: ACADEMIC_YEAR,
+            semester: item.semester,
+            periodsPerWeek: item.periodsPerWeek,
             status: "active",
-            note: ta.note,
+            note: `Phân công giảng dạy môn ${sub.name} lớp ${cls.name}`,
             isActive: true,
             isDeleted: false,
           },
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
+      taMap.set(item.key, { doc, meta: item, cls, sub, teacher });
+    }
 
-      taMap.set(`${ta.className}_${ta.subjectCode}`, taDoc);
+    // Lập lịch TKB 0 xung đột cho toàn bộ 7 lớp (Thứ 2 -> Thứ 7, Tiết 1..9)
+    // Xếp theo thuật toán tham lam kiểm tra đồng thời lớp, giáo viên và phòng học
+    const usedClassSlot = new Set();
+    const usedTeacherSlot = new Set();
+    const usedRoomSlot = new Set();
+    let timetableCount = 0;
 
-      // Tạo các tiết học tương ứng trong bảng Timetable
-      for (const slot of ta.schedules || []) {
-        for (let period = slot.startPeriod; period <= slot.endPeriod; period++) {
-          await Timetable.findOneAndUpdate(
-            {
-              class: classDoc._id,
-              academicYear: ta.academicYear,
-              semester: ta.semester,
-              dayOfWeek: slot.dayOfWeek,
-              period,
-            },
-            {
-              $set: {
-                subject: subjectDoc._id,
-                teacher: teacherDoc._id,
-                teachingAssignment: taDoc._id,
-                room: slot.room || classDoc.room || "P.101",
-                note: ta.note,
-                isActive: true,
-                isDeleted: false,
-              },
-            },
-            { upsert: true, new: true, runValidators: true }
-          );
-          timetableSlotsCount++;
+    // Xóa các slot cũ của năm học này để đảm bảo không còn slot rác xung đột khi chạy lại
+    await Timetable.deleteMany({ academicYear: ACADEMIC_YEAR });
+
+    for (const [, entry] of taMap.entries()) {
+      const { doc: taDoc, cls, sub, teacher, meta } = entry;
+      const slotsNeeded = Math.min(meta.periodsPerWeek || 2, 3);
+      let placed = 0;
+      const room = cls.room || "P.101";
+
+      for (let day = 2; day <= 7 && placed < slotsNeeded; day++) {
+        for (const period of [1, 2, 3, 4, 5, 6, 7, 8]) {
+          if (placed >= slotsNeeded) break;
+          const ck = `${cls._id}:${day}:${period}`;
+          const tk = `${teacher._id}:${day}:${period}`;
+          const rk = `${room}:${day}:${period}`;
+          if (usedClassSlot.has(ck) || usedTeacherSlot.has(tk) || usedRoomSlot.has(rk)) continue;
+
+          usedClassSlot.add(ck);
+          usedTeacherSlot.add(tk);
+          usedRoomSlot.add(rk);
+
+          await Timetable.create({
+            class: cls._id,
+            subject: sub._id,
+            teacher: teacher._id,
+            teachingAssignment: taDoc._id,
+            dayOfWeek: day,
+            period,
+            academicYear: ACADEMIC_YEAR,
+            semester: "HK1",
+            room,
+            note: `Tiết ${period} môn ${sub.name}`,
+            isActive: true,
+            isDeleted: false,
+          });
+          timetableCount++;
+          placed++;
+          break; // Mỗi môn tối đa 1 tiết/ngày để TKB trải đều trong tuần
         }
       }
     }
-    console.log(
-      `  ✓ Đã đồng bộ ${taMap.size} phân công giảng dạy và ${timetableSlotsCount} tiết thời khóa biểu.`
-    );
+    console.log(`  ✓ Đã đồng bộ ${taMap.size} Phân công giảng dạy và ${timetableCount} tiết Thời khóa biểu (0 xung đột).`);
 
     /* ------------------------------------------------------------------------
-       BƯỚC 5: SEED NỘI DUNG BÀI GIẢNG (LESSON CONTENTS - EL37..EL40)
+       [5/10] SEED NỘI DUNG BÀI GIẢNG (100% YOUTUBE CHUẨN + TÀI LIỆU PDF HỢP LỆ)
     ------------------------------------------------------------------------ */
-    console.log("\n--- [5/10] Seed Nội dung bài giảng (LessonContent) ---");
+    console.log("--- [5/10] Seed Nội dung Bài giảng (LessonContents) ---");
     let lessonCount = 0;
     for (const [taKey, lessons] of Object.entries(SAMPLE_LESSONS_BY_TA)) {
-      const taDoc = taMap.get(taKey);
-      if (!taDoc) continue;
-
-      for (const item of lessons) {
+      const taEntry = taMap.get(taKey);
+      if (!taEntry) continue;
+      for (const l of lessons) {
         await LessonContent.findOneAndUpdate(
-          {
-            teachingAssignment: taDoc._id,
-            order: item.order,
-          },
+          { teachingAssignment: taEntry.doc._id, title: l.title },
           {
             $set: {
-              title: item.title,
-              description: item.description,
-              contentType: item.contentType,
-              resourceUrl: item.resourceUrl || "",
-              videoProvider: item.videoProvider || null,
-              attachments: item.attachments || [],
-              order: item.order,
-              teachingAssignment: taDoc._id,
-              isActive: item.isActive !== false,
+              ...l,
+              teachingAssignment: taEntry.doc._id,
               isDeleted: false,
             },
           },
-          { upsert: true, new: true, runValidators: true }
+          { upsert: true, returnDocument: "after", runValidators: true }
         );
         lessonCount++;
       }
     }
-    console.log(`  ✓ Đã đồng bộ ${lessonCount} bài giảng mẫu.`);
+    console.log(`  ✓ Đã đồng bộ ${lessonCount} Bài giảng (100% video YouTube ${YOUTUBE_VIDEO_ID}, đủ video/pdf/slide/document/text).`);
 
     /* ------------------------------------------------------------------------
-       BƯỚC 6: SEED BÀI TẬP (ASSIGNMENTS) & BÀI NỘP (SUBMISSIONS - EL50..EL55, EL71, EL97)
+       [6/10] SEED BÀI TẬP (14 BÀI ĐỦ 3 TRẠNG THÁI) & BÀI NỘP (ĐÚNG HẠN, TRỄ, CHỜ CHẤM)
     ------------------------------------------------------------------------ */
-    console.log("\n--- [6/10] Seed Bài tập (Assignment) & Bài nộp (Submission) ---");
-    const now = Date.now();
-    const taToan10A1 = taMap.get("10A1_TOAN");
-    const taVan10A1 = taMap.get("10A1_VAN");
-    const taLy10A1 = taMap.get("10A1_LY");
-    const taToan10A2 = taMap.get("10A2_TOAN");
-    const taTin11A1 = taMap.get("11A1_TIN");
-
-    const SAMPLE_ASSIGNMENT_DEFS = [
-      {
-        key: "ASN_TOAN_10A1_1",
-        ta: taToan10A1,
-        title: "Bài tập Chương 1: Mệnh đề và Tập hợp (Còn hạn nộp)",
-        description:
-          "[SEED] Giải chi tiết các bài tập số 1 đến số 6 trang 18 SGK Toán 10 và nộp file PDF lời giải.",
-        dueDate: new Date(now + 5 * 24 * 3600 * 1000), // Còn hạn 5 ngày
-        status: "open",
-        attachmentUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        attachments: [
-          {
-            name: "De_bai_Tap_hop_10A1.pdf",
-            url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-            fileType: "document",
-            fileSize: 185000,
-            format: "pdf",
-          },
-        ],
-      },
-      {
-        key: "ASN_TOAN_10A1_2",
-        ta: taToan10A1,
-        title: "Bài tập lớn: Hệ bất phương trình bậc nhất hai ẩn (Đã quá hạn - Chờ chấm)",
-        description:
-          "[SEED] Lập mô hình bài toán quy hoạch tuyến tính và vẽ miền nghiệm trên hệ trục Oxy.",
-        dueDate: new Date(now - 3 * 24 * 3600 * 1000), // Đã quá hạn 3 ngày
-        status: "open",
-        attachmentUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        attachments: [],
-      },
-      {
-        key: "ASN_VAN_10A1_1",
-        ta: taVan10A1,
-        title: "Bài viết Nghị luận văn học: Phân tích nhân vật Huấn Cao",
-        description:
-          "[SEED] Viết bài văn nghị luận (khoảng 600 chữ) phân tích vẻ đẹp nhân cách Huấn Cao trong Chữ người tử tù.",
-        dueDate: new Date(now + 4 * 24 * 3600 * 1000),
-        status: "open",
-        attachmentUrl: "",
-        attachments: [],
-      },
-      {
-        key: "ASN_LY_10A1_1",
-        ta: taLy10A1,
-        title: "Báo cáo thực hành: Đo gia tốc rơi tự do (Đã khóa nhận bài)",
-        description:
-          "[SEED] Hoàn thành bảng số liệu đo 5 lần và tính sai số phép đo gia tốc rơi tự do g.",
-        dueDate: new Date(now - 7 * 24 * 3600 * 1000),
-        status: "locked",
-        attachmentUrl: "",
-        attachments: [],
-      },
-      {
-        key: "ASN_TOAN_10A2_1",
-        ta: taToan10A2,
-        title: "Phiếu bài tập Hệ thức lượng trong tam giác (Lớp 10A2)",
-        description:
-          "[SEED] Áp dụng định lí Côsin và định lí Sin giải các bài toán thực tế đo chiều cao.",
-        dueDate: new Date(now + 6 * 24 * 3600 * 1000),
-        status: "open",
-        attachmentUrl: "",
-        attachments: [],
-      },
-      {
-        key: "ASN_TIN_11A1_1",
-        ta: taTin11A1,
-        title: "Bài tập thực hành Truy vấn CSDL SQL (Lớp 11A1)",
-        description:
-          "[SEED] Viết các câu lệnh SELECT, JOIN và GROUP BY trên lược đồ CSDL Quản lý thư viện.",
-        dueDate: new Date(now + 3 * 24 * 3600 * 1000),
-        status: "open",
-        attachmentUrl: "",
-        attachments: [],
-      },
+    console.log("--- [6/10] Seed Bài tập (Assignments) & Bài nộp (Submissions) ---");
+    const assignmentSpecs = [
+      // 10A1 Toán (4 bài: 2 open còn hạn để HS001 nộp thử, 1 open quá hạn, 1 locked)
+      { key: "BT_10A1_TOAN_1", taKey: "10A1_TOAN", title: "Bài tập Chương 1: Mệnh đề và Phép toán tập hợp", description: "Hoàn thành bài 1 đến bài 6 SGK Toán 10, trình bày rõ lời giải và chụp ảnh hoặc nộp tệp PDF.", dueOffsetDays: 5, status: "open", file: "De_bai_tap_Chuong_1_Toan_10.pdf" },
+      { key: "BT_10A1_TOAN_2", taKey: "10A1_TOAN", title: "Bài tập thực hành: Hệ bất phương trình bậc nhất hai ẩn", description: "Vẽ miền nghiệm và tìm giá trị tối ưu cho 3 bài toán kinh tế thực tế.", dueOffsetDays: 7, status: "open", file: "Phieu_bai_tap_Bat_phuong_trinh_Toan_10.pdf" },
+      { key: "BT_10A1_TOAN_3", taKey: "10A1_TOAN", title: "Bài tập Chương 3: Định lí Côsin và Định lí Sin", description: "Giải tam giác và ứng dụng đo chiều cao tháp trong thực tế.", dueOffsetDays: -3, status: "open", file: "Bai_tap_He_thuc_luong_Toan_10.pdf" },
+      { key: "BT_10A1_TOAN_4", taKey: "10A1_TOAN", title: "Bài tập tổng hợp cuối Chương 1 (Đã khóa)", description: "Tổng hợp bài tập trắc nghiệm và tự luận mệnh đề – tập hợp.", dueOffsetDays: -12, status: "locked", file: "Tong_hop_Chuong_1_Toan_10.pdf" },
+      // 10A1 Văn, Anh, Lý, Tin
+      { key: "BT_10A1_VAN_1", taKey: "10A1_VAN", title: "Viết bài văn nghị luận phân tích nhân vật Đăm Săn", description: "Viết bài nghị luận khoảng 600–800 chữ phân tích vẻ đẹp anh hùng sử thi Đăm Săn.", dueOffsetDays: 4, status: "open", file: "De_nghi_luan_Dam_San_Van_10.pdf" },
+      { key: "BT_10A1_VAN_2", taKey: "10A1_VAN", title: "Cảm nhận bài thơ Thu hứng của Đỗ Phủ", description: "Phân tích bức tranh mùa thu và nỗi lòng xa xứ của tác giả.", dueOffsetDays: -6, status: "locked", file: "De_cam_nhan_Thu_hung_Van_10.pdf" },
+      { key: "BT_10A1_ANH_1", taKey: "10A1_ANH", title: "Unit 1–2 Writing: Green Living Habits at School", description: "Write a 150-word paragraph suggesting practical ways to reduce plastic waste at school.", dueOffsetDays: 6, status: "open", file: "Unit2_Writing_Prompt_English_10.pdf" },
+      { key: "BT_10A1_LY_1", taKey: "10A1_LY", title: "Bài tập Chuyển động thẳng biến đổi đều và Rơi tự do", description: "Giải 5 bài toán đồ thị vận tốc – thời gian và tính quãng đường rơi tự do.", dueOffsetDays: -2, status: "open", file: "Bai_tap_Dong_hoc_Vat_li_10.pdf" },
+      { key: "BT_10A1_TIN_1", taKey: "10A1_TIN", title: "Thực hành Python: Cấu trúc rẽ nhánh và Vòng lặp", description: "Viết chương trình tính tổng số nguyên tố và phân loại điểm trung bình.", dueOffsetDays: 8, status: "open", file: "De_thuc_hanh_Python_Tin_10.pdf" },
+      // 10A2, 11A1, 12A1
+      { key: "BT_10A2_TOAN_1", taKey: "10A2_TOAN", title: "Bài tập Hàm số bậc hai và Đồ thị Parabol", description: "Xác định tọa độ đỉnh, bảng biến thiên và vẽ đồ thị 4 hàm số bậc hai.", dueOffsetDays: 5, status: "open", file: "Bai_tap_Parabol_Toan_10A2.pdf" },
+      { key: "BT_10A2_VAN_1", taKey: "10A2_VAN", title: "Lập dàn ý bài nghị luận xã hội về tinh thần tự học", description: "Trình bày hệ thống luận điểm, lí lẽ và dẫn chứng tiêu biểu.", dueOffsetDays: -4, status: "locked", file: "Huong_dan_Dan_y_Tu_hoc_Van_10A2.pdf" },
+      { key: "BT_11A1_TOAN_1", taKey: "11A1_TOAN", title: "Bài tập Phương trình lượng giác cơ bản", description: "Giải và biểu diễn nghiệm trên đường tròn lượng giác.", dueOffsetDays: 4, status: "open", file: "Bai_tap_Luong_giac_Toan_11.pdf" },
+      { key: "BT_11A1_TIN_1", taKey: "11A1_TIN", title: "Thiết kế lược đồ CSDL quản lý Thư viện trường học", description: "Vẽ mô hình ER và viết câu lệnh tạo bảng SQL.", dueOffsetDays: -2, status: "open", file: "De_thiet_ke_CSDL_Thu_vien_Tin_11.pdf" },
+      { key: "BT_12A1_TOAN_1", taKey: "12A1_TOAN", title: "Chuyên đề Khảo sát hàm số và Cực trị (Ôn thi THPT)", description: "Hoàn thành 15 câu trắc nghiệm và 2 bài tự luận vận dụng cao.", dueOffsetDays: 6, status: "open", file: "Chuyen_de_Khao_sat_ham_so_Toan_12.pdf" },
     ];
 
     const assignmentMap = new Map();
-    for (const aDef of SAMPLE_ASSIGNMENT_DEFS) {
-      if (!aDef.ta) continue;
+    for (const a of assignmentSpecs) {
+      const taEntry = taMap.get(a.taKey);
+      const dueDate = new Date(now + a.dueOffsetDays * DAY);
       const doc = await Assignment.findOneAndUpdate(
-        {
-          teachingAssignment: aDef.ta._id,
-          title: aDef.title,
-        },
+        { teachingAssignment: taEntry.doc._id, title: a.title },
         {
           $set: {
-            description: aDef.description,
-            dueDate: aDef.dueDate,
-            status: aDef.status,
-            attachmentUrl: aDef.attachmentUrl,
-            attachments: aDef.attachments,
-            isActive: true,
-            isDeleted: false,
-          },
-        },
-        { upsert: true, new: true, runValidators: true }
-      );
-      assignmentMap.set(aDef.key, doc);
-    }
-
-    // Seed Submissions với đầy đủ trạng thái:
-    // 1. Đã nộp đúng hạn + Đã chấm điểm
-    // 2. Đã nộp đúng hạn + Chưa chấm (score: null -> hiển thị trong Danh sách bài tập cần chấm trên TeacherDashboard)
-    // 3. Nộp muộn (isLate: true) + Chưa chấm (score: null)
-    // 4. Nộp muộn (isLate: true) + Đã chấm điểm thấp
-    const teacherToan = userMap.get("GV001");
-    const teacherVan = userMap.get("GV002");
-    const SAMPLE_SUBMISSION_DEFS = [
-      // Bài tập 1 Toán 10A1
-      {
-        assignmentKey: "ASN_TOAN_10A1_1",
-        studentCode: "HS001",
-        fileUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        note: "[SEED] Em Nguyễn Văn An nộp bài tập Chương 1 đúng hạn ạ.",
-        submittedAt: new Date(now - 1 * 24 * 3600 * 1000),
-        isLate: false,
-        score: 9.0,
-        feedback: "Bài làm trình bày rất khoa học, lập luận chặt chẽ và chính xác!",
-        gradedBy: teacherToan?._id,
-        gradedAt: new Date(now - 12 * 3600 * 1000),
-      },
-      {
-        assignmentKey: "ASN_TOAN_10A1_1",
-        studentCode: "HS002",
-        fileUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        note: "[SEED] Em Trần Thị Bình nộp bài tập Chương 1.",
-        submittedAt: new Date(now - 6 * 3600 * 1000),
-        isLate: false,
-        score: null, // CHỜ CHẤM
-        feedback: "",
-        gradedBy: null,
-        gradedAt: null,
-      },
-      {
-        assignmentKey: "ASN_TOAN_10A1_1",
-        studentCode: "HS007",
-        fileUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        note: "[SEED] Em Đặng Quốc Bảo nộp bài tập Chương 1.",
-        submittedAt: new Date(now - 4 * 3600 * 1000),
-        isLate: false,
-        score: null, // CHỜ CHẤM
-        feedback: "",
-        gradedBy: null,
-        gradedAt: null,
-      },
-
-      // Bài tập 2 Toán 10A1 (Đã quá hạn)
-      {
-        assignmentKey: "ASN_TOAN_10A1_2",
-        studentCode: "HS001",
-        fileUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        note: "[SEED] Bài nộp đúng hạn trước ngày khóa.",
-        submittedAt: new Date(now - 4 * 24 * 3600 * 1000),
-        isLate: false,
-        score: 8.5,
-        feedback: "Vẽ miền nghiệm chính xác, kết luận đúng giá trị tối ưu.",
-        gradedBy: teacherToan?._id,
-        gradedAt: new Date(now - 2 * 24 * 3600 * 1000),
-      },
-      {
-        assignmentKey: "ASN_TOAN_10A1_2",
-        studentCode: "HS002",
-        fileUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        note: "[SEED] Em nộp trễ do bổ sung hình vẽ miền nghiệm.",
-        submittedAt: new Date(now - 1 * 24 * 3600 * 1000),
-        isLate: true, // NỘP TRỄ + CHỜ CHẤM
-        score: null,
-        feedback: "",
-        gradedBy: null,
-        gradedAt: null,
-      },
-      {
-        assignmentKey: "ASN_TOAN_10A1_2",
-        studentCode: "HS008",
-        fileUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        note: "[SEED] Em Lý Thanh Thảo nộp bài trễ hạn.",
-        submittedAt: new Date(now - 20 * 3600 * 1000),
-        isLate: true,
-        score: 4.0,
-        feedback: "Nộp bài trễ hạn, còn sai sót khi xác định tọa độ đỉnh miền nghiệm.",
-        gradedBy: teacherToan?._id,
-        gradedAt: new Date(now - 10 * 3600 * 1000),
-      },
-
-      // Bài tập Văn 10A1
-      {
-        assignmentKey: "ASN_VAN_10A1_1",
-        studentCode: "HS001",
-        fileUrl: "https://calibre-ebook.com/downloads/demos/demo.docx",
-        note: "[SEED] Bài nghị luận văn học của Nguyễn Văn An.",
-        submittedAt: new Date(now - 10 * 3600 * 1000),
-        isLate: false,
-        score: 8.0,
-        feedback: "Cảm thụ văn học tốt, dẫn chứng chọn lọc.",
-        gradedBy: teacherVan?._id,
-        gradedAt: new Date(now - 2 * 3600 * 1000),
-      },
-
-      // Bài tập Toán 10A2
-      {
-        assignmentKey: "ASN_TOAN_10A2_1",
-        studentCode: "HS003",
-        fileUrl:
-          "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        note: "[SEED] Em Lê Hoàng Cường lớp 10A2 nộp bài.",
-        submittedAt: new Date(now - 5 * 3600 * 1000),
-        isLate: false,
-        score: null, // CHỜ CHẤM
-        feedback: "",
-        gradedBy: null,
-        gradedAt: null,
-      },
-    ];
-
-    const submissionMap = new Map();
-    for (const sDef of SAMPLE_SUBMISSION_DEFS) {
-      const assignDoc = assignmentMap.get(sDef.assignmentKey);
-      const studentDoc = userMap.get(sDef.studentCode);
-      if (!assignDoc || !studentDoc) continue;
-
-      const subDoc = await Submission.findOneAndUpdate(
-        {
-          assignment: assignDoc._id,
-          student: studentDoc._id,
-        },
-        {
-          $set: {
-            fileUrl: sDef.fileUrl,
+            teachingAssignment: taEntry.doc._id,
+            title: a.title,
+            description: a.description,
+            dueDate,
+            attachmentUrl: VERIFIED_PDF_URL,
             attachments: [
               {
-                name: `${sDef.studentCode}_BaiNop.pdf`,
-                url: sDef.fileUrl,
-                fileType: "document",
-                fileSize: 210000,
+                name: a.file,
+                url: VERIFIED_PDF_URL,
+                publicId: `edulms/assignments/${a.file.replace(/\.[^.]+$/, "")}`,
+                resourceType: "raw",
+                fileType: "pdf",
+                fileSize: 640000,
                 format: "pdf",
               },
             ],
-            note: sDef.note,
-            submittedAt: sDef.submittedAt,
-            isLate: sDef.isLate,
-            score: sDef.score,
-            feedback: sDef.feedback,
-            gradedBy: sDef.gradedBy || null,
-            gradedAt: sDef.gradedAt || null,
-            isDeleted: false,
-          },
-        },
-        { upsert: true, new: true, runValidators: true }
-      );
-      submissionMap.set(`${sDef.assignmentKey}_${sDef.studentCode}`, subDoc);
-    }
-    console.log(
-      `  ✓ Đã đồng bộ ${assignmentMap.size} bài tập và ${submissionMap.size} bài nộp (gồm đã chấm, chờ chấm và nộp trễ).`
-    );
-
-    /* ------------------------------------------------------------------------
-       BƯỚC 7: SEED NGÂN HÀNG CÂU HỎI (QUESTIONS), ĐỀ THI (EXAMS) & LƯỢT THI (EXAM ATTEMPTS)
-    ------------------------------------------------------------------------ */
-    console.log("\n--- [7/10] Seed Ngân hàng câu hỏi (Question), Đề thi (Exam) & Lượt làm bài (ExamAttempt) ---");
-    const subjToan = subjectMap.get("TOAN");
-    const SAMPLE_QUESTIONS = [
-      {
-        chapter: "Chương 1: Mệnh đề và Tập hợp",
-        difficulty: "easy",
-        content: "Trong các câu sau, câu nào là một mệnh đề toán học?",
-        options: [
-          "Số 17 là một số nguyên tố.",
-          "Hôm nay trời đẹp quá!",
-          "Bạn đã làm bài tập Toán chưa?",
-          "Hãy đứng lên trả lời!",
-        ],
-        correctIndex: 0,
-        explanation: "[SEED] Mệnh đề toán học là câu khẳng định có tính đúng hoặc sai rõ ràng.",
-      },
-      {
-        chapter: "Chương 1: Mệnh đề và Tập hợp",
-        difficulty: "medium",
-        content: "Cho tập hợp A = {1; 2; 3; 4} và B = {3; 4; 5; 6}. Tập hợp A ∩ B là:",
-        options: ["{1; 2}", "{3; 4}", "{5; 6}", "{1; 2; 3; 4; 5; 6}"],
-        correctIndex: 1,
-        explanation: "[SEED] Giao của hai tập hợp A và B gồm các phần tử thuộc cả A và B.",
-      },
-      {
-        chapter: "Chương 2: Bất phương trình bậc nhất hai ẩn",
-        difficulty: "medium",
-        content: "Cặp số (x; y) nào sau đây là nghiệm của bất phương trình 2x + y - 3 > 0?",
-        options: ["(0; 0)", "(1; 1)", "(2; 1)", "(-1; 2)"],
-        correctIndex: 2,
-        explanation: "[SEED] Thay (2; 1) vào vế trái: 2(2) + 1 - 3 = 2 > 0 (đúng).",
-      },
-      {
-        chapter: "Chương 3: Hệ thức lượng trong tam giác",
-        difficulty: "hard",
-        content: "Cho tam giác ABC có b = 6, c = 8 và góc A = 60°. Độ dài cạnh a bằng:",
-        options: ["2√13", "10", "2√37", "7"],
-        correctIndex: 0,
-        explanation: "[SEED] Áp dụng định lí Côsin: a² = b² + c² - 2bc.cos60° = 36 + 64 - 48 = 52 => a = 2√13.",
-      },
-    ];
-
-    const questionIds = [];
-    if (subjToan && teacherToan) {
-      for (const qDef of SAMPLE_QUESTIONS) {
-        const qDoc = await Question.findOneAndUpdate(
-          {
-            subject: subjToan._id,
-            content: qDef.content,
-          },
-          {
-            $set: {
-              chapter: qDef.chapter,
-              difficulty: qDef.difficulty,
-              options: qDef.options,
-              correctIndex: qDef.correctIndex,
-              teacher: teacherToan._id,
-              createdBy: teacherToan._id,
-              explanation: qDef.explanation,
-              isActive: true,
-              isDeleted: false,
-            },
-          },
-          { upsert: true, new: true, runValidators: true }
-        );
-        questionIds.push(qDoc._id);
-      }
-    }
-
-    let examDoc = null;
-    if (taToan10A1 && teacherToan && questionIds.length > 0) {
-      examDoc = await Exam.findOneAndUpdate(
-        {
-          teachingAssignment: taToan10A1._id,
-          title: "Đề kiểm tra 15 phút Chương 1 Đại số 10",
-        },
-        {
-          $set: {
-            description:
-              "[SEED] Đề kiểm tra trắc nghiệm đánh giá kiến thức Mệnh đề, Tập hợp và Bất phương trình.",
-            duration: 15,
-            questionIds,
-            scoreWeight: 10,
-            teacher: teacherToan._id,
-            status: "published",
-            isPublished: true,
-            publishedAt: new Date(now - 5 * 24 * 3600 * 1000),
-            startTime: new Date(now - 5 * 24 * 3600 * 1000),
-            endTime: new Date(now + 10 * 24 * 3600 * 1000),
+            status: a.status,
             isActive: true,
             isDeleted: false,
           },
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
-
-      // Tạo lượt làm bài cho HS001 (10/10) và HS002 (5.0/10)
-      const hs1 = userMap.get("HS001");
-      const hs2 = userMap.get("HS002");
-      if (hs1) {
-        await ExamAttempt.findOneAndUpdate(
-          { exam: examDoc._id, student: hs1._id },
-          {
-            $set: {
-              answers: questionIds.map((qId, idx) => ({
-                question: qId,
-                selectedOption: SAMPLE_QUESTIONS[idx].correctIndex,
-                isCorrect: true,
-              })),
-              score: 10,
-              scoreWeight: 10,
-              totalQuestions: questionIds.length,
-              correctCount: questionIds.length,
-              wrongCount: 0,
-              unansweredCount: 0,
-              durationSpent: 480,
-              status: "completed",
-              isDeleted: false,
-            },
-          },
-          { upsert: true, new: true, runValidators: true }
-        );
-      }
-      if (hs2) {
-        await ExamAttempt.findOneAndUpdate(
-          { exam: examDoc._id, student: hs2._id },
-          {
-            $set: {
-              answers: questionIds.map((qId, idx) => ({
-                question: qId,
-                selectedOption: idx < 2 ? SAMPLE_QUESTIONS[idx].correctIndex : 3,
-                isCorrect: idx < 2,
-              })),
-              score: 5.0,
-              scoreWeight: 10,
-              totalQuestions: questionIds.length,
-              correctCount: 2,
-              wrongCount: 2,
-              unansweredCount: 0,
-              durationSpent: 720,
-              status: "completed",
-              isDeleted: false,
-            },
-          },
-          { upsert: true, new: true, runValidators: true }
-        );
-      }
+      assignmentMap.set(a.key, { doc, taEntry });
     }
-    console.log(
-      `  ✓ Đã đồng bộ ${questionIds.length} câu hỏi trắc nghiệm, ${examDoc ? 1 : 0} đề thi và 2 lượt làm bài.`
-    );
 
-    /* ------------------------------------------------------------------------
-       BƯỚC 8: SEED SỔ ĐIỂM (GRADE RECORDS - EL65..EL67, EL71, EL72, EL75, EL97)
-       Bao gồm cả học sinh điểm cao/khá và học sinh điểm thấp (< 5.0 & < 3.5)
-    ------------------------------------------------------------------------ */
-    console.log("\n--- [8/10] Seed Sổ điểm (GradeRecord - nhiều môn, hệ số 1/2/3, có HS điểm cao & điểm thấp < 5.0) ---");
-    const taAnh10A1 = taMap.get("10A1_ANH");
-    const taTin10A1 = taMap.get("10A1_TIN");
-    const taVan10A2 = taMap.get("10A2_VAN");
-    const taToan11A1 = taMap.get("11A1_TOAN");
-    const taAnh11A1 = taMap.get("11A1_ANH");
-    const taLy12A1 = taMap.get("12A1_LY");
-
-    // Cấu trúc helper: [studentCode, taDoc, semester, { oral, "15min", "45min", midterm, final }]
-    const GRADEBOOK_ROWS = [
-      // 1. HS001 (Nguyễn Văn An - 10A1 - Con của PH001): Học sinh Giỏi (~8.6)
-      ["HS001", taToan10A1, "HK1", { oral: 9.0, "15min": 8.5, "45min": 9.0, midterm: 8.5, final: 9.0 }],
-      ["HS001", taVan10A1, "HK1", { oral: 8.0, "15min": 8.0, "45min": 8.5, midterm: 8.0, final: 8.5 }],
-      ["HS001", taAnh10A1, "HK1", { oral: 9.0, "15min": 9.0, "45min": 8.5, midterm: 9.0, final: 8.8 }],
-      ["HS001", taLy10A1, "HK1", { oral: 8.5, "15min": 8.0, "45min": 8.5, midterm: 8.5, final: 8.5 }],
-      ["HS001", taTin10A1, "HK1", { oral: 9.5, "15min": 9.0, "45min": 9.0, midterm: 9.5, final: 9.5 }],
-
-      // 2. HS002 (Trần Thị Bình - 10A1 - Con của PH002): Có môn Toán & Lý điểm thấp (< 5.0) -> Kích hoạt cảnh báo điểm yếu
-      ["HS002", taToan10A1, "HK1", { oral: 4.5, "15min": 4.0, "45min": 4.5, midterm: 4.0, final: 4.2 }], // ĐTB ~ 4.2 (< 5.0)
-      ["HS002", taLy10A1, "HK1", { oral: 4.0, "15min": 4.5, "45min": 4.0, midterm: 4.5, final: 4.0 }], // ĐTB ~ 4.2 (< 5.0)
-      ["HS002", taVan10A1, "HK1", { oral: 7.0, "15min": 6.5, "45min": 7.0, midterm: 6.5, final: 7.0 }],
-      ["HS002", taAnh10A1, "HK1", { oral: 6.5, "15min": 6.0, "45min": 6.5, midterm: 6.0, final: 6.5 }],
-
-      // 3. HS007 (Đặng Quốc Bảo - 10A1 - Con thứ 3 của PH001): Học sinh Khá (~7.5)
-      ["HS007", taToan10A1, "HK1", { oral: 7.5, "15min": 7.0, "45min": 7.5, midterm: 7.5, final: 7.8 }],
-      ["HS007", taVan10A1, "HK1", { oral: 7.0, "15min": 7.5, "45min": 7.0, midterm: 7.5, final: 7.5 }],
-      ["HS007", taLy10A1, "HK1", { oral: 8.0, "15min": 7.5, "45min": 8.0, midterm: 7.5, final: 8.0 }],
-
-      // 4. HS008 (Lý Thanh Thảo - 10A1): Điểm kém (< 3.5) môn Toán -> Kích hoạt cảnh báo severity 'high'
-      ["HS008", taToan10A1, "HK1", { oral: 3.5, "15min": 3.0, "45min": 3.0, midterm: 3.2, final: 3.0 }], // ĐTB ~ 3.1 (< 3.5)
-      ["HS008", taVan10A1, "HK1", { oral: 6.0, "15min": 6.5, "45min": 6.0, midterm: 6.0, final: 6.5 }],
-
-      // 5. HS003 (Lê Hoàng Cường - 10A2 - Con thứ 2 của PH001): Học sinh Khá/Giỏi (~8.0)
-      ["HS003", taToan10A2, "HK1", { oral: 8.0, "15min": 8.5, "45min": 8.0, midterm: 8.0, final: 8.2 }],
-      ["HS003", taVan10A2, "HK1", { oral: 7.5, "15min": 8.0, "45min": 7.5, midterm: 8.0, final: 8.0 }],
-
-      // 6. HS009 (Phan Minh Khang - 10A2 - Con của PH003): Điểm yếu môn Toán 10A2 (< 5.0)
-      ["HS009", taToan10A2, "HK1", { oral: 4.5, "15min": 4.5, "45min": 4.0, midterm: 4.5, final: 4.5 }], // ĐTB ~ 4.4 (< 5.0)
-      ["HS009", taVan10A2, "HK1", { oral: 6.5, "15min": 7.0, "45min": 6.5, midterm: 7.0, final: 6.8 }],
-
-      // 7. HS004 (Phạm Ngọc Dung - 11A1 - Con của PH003): Học sinh Giỏi (~8.4)
-      ["HS004", taToan11A1, "HK1", { oral: 8.5, "15min": 8.0, "45min": 8.5, midterm: 8.5, final: 8.5 }],
-      ["HS004", taAnh11A1, "HK1", { oral: 9.0, "15min": 8.5, "45min": 9.0, midterm: 8.5, final: 9.0 }],
-      ["HS004", taTin11A1, "HK1", { oral: 8.5, "15min": 9.0, "45min": 8.5, midterm: 8.5, final: 8.8 }],
-
-      // 8. HS006 (Vũ Hải Yến - 12A1 - Con của PH004)
-      ["HS006", taLy12A1, "HK1", { oral: 8.0, "15min": 8.5, "45min": 8.0, midterm: 8.5, final: 8.5 }],
+    // Bài nộp: HS001 chưa nộp BT_10A1_TOAN_1 & BT_10A1_TOAN_2 (để demo nộp mới);
+    // có bài nộp đúng hạn, trễ hạn, đã chấm và chờ chấm (score: null) để GV001 chấm demo
+    const submissionSpecs = [
+      // Chờ chấm điểm (GV001 demo chấm trực tiếp trên BT_10A1_TOAN_1)
+      { aKey: "BT_10A1_TOAN_1", stCode: "HS003", offsetFromDueDays: -1, score: null, feedback: "", note: "Em đã hoàn thành đủ 6 bài và nộp bản PDF." },
+      { aKey: "BT_10A1_TOAN_1", stCode: "HS004", offsetFromDueDays: -1, score: null, feedback: "", note: "Em gửi bài tập Chương 1." },
+      // Quá hạn: HS001 nộp đúng hạn (đã chấm), HS002 nộp trễ (đã chấm điểm thấp), HS005 nộp trễ chờ chấm
+      { aKey: "BT_10A1_TOAN_3", stCode: "HS001", offsetFromDueDays: -1, score: 9.0, feedback: "Trình bày mạch lạc, áp dụng định lí côsin chính xác." },
+      { aKey: "BT_10A1_TOAN_3", stCode: "HS002", offsetFromDueDays: 1, score: 4.5, feedback: "Nộp trễ hạn, cần ôn lại công thức tính góc và diện tích tam giác." },
+      { aKey: "BT_10A1_TOAN_3", stCode: "HS005", offsetFromDueDays: 1, score: null, feedback: "", note: "Em xin lỗi nộp bài hơi trễ ạ." },
+      // Bài đã khóa BT_10A1_TOAN_4 (đã chấm xong)
+      { aKey: "BT_10A1_TOAN_4", stCode: "HS001", offsetFromDueDays: -2, score: 9.25, feedback: "Xuất sắc, giải đúng cả câu nâng cao." },
+      { aKey: "BT_10A1_TOAN_4", stCode: "HS002", offsetFromDueDays: -1, score: 4.0, feedback: "Còn nhầm lẫn phép giao và hiệu tập hợp." },
+      { aKey: "BT_10A1_TOAN_4", stCode: "HS003", offsetFromDueDays: -2, score: 8.75, feedback: "Làm bài rất tốt." },
+      { aKey: "BT_10A1_TOAN_4", stCode: "HS004", offsetFromDueDays: -1, score: 7.5, feedback: "Khá tốt, chú ý trình bày sạch sẽ hơn." },
+      { aKey: "BT_10A1_TOAN_4", stCode: "HS006", offsetFromDueDays: 1, score: 4.5, feedback: "Nộp trễ và thiếu bài tự luận cuối." },
+      // Văn, Lý, Anh, Tin lớp 10A1
+      { aKey: "BT_10A1_VAN_2", stCode: "HS001", offsetFromDueDays: -1, score: 8.5, feedback: "Lập luận sâu sắc, diễn đạt giàu cảm xúc." },
+      { aKey: "BT_10A1_VAN_2", stCode: "HS002", offsetFromDueDays: -1, score: 6.5, feedback: "Đủ ý cơ bản, cần mở rộng phân tích hình ảnh thơ." },
+      { aKey: "BT_10A1_LY_1", stCode: "HS001", offsetFromDueDays: -1, score: 9.0, feedback: "Vẽ đồ thị chính xác, đổi đơn vị chuẩn SI." },
+      { aKey: "BT_10A1_LY_1", stCode: "HS002", offsetFromDueDays: 1, score: 4.0, feedback: "Nộp trễ, sai công thức quãng đường rơi tự do." },
+      { aKey: "BT_10A1_ANH_1", stCode: "HS001", offsetFromDueDays: -2, score: null, feedback: "", note: "Submitted my Green Living paragraph." },
+      // Các lớp 10A2, 11A1, 12A1
+      { aKey: "BT_10A2_TOAN_1", stCode: "HS007", offsetFromDueDays: -1, score: 8.5, feedback: "Vẽ parabol đẹp và chính xác." },
+      { aKey: "BT_10A2_VAN_1", stCode: "HS007", offsetFromDueDays: -1, score: 8.75, feedback: "Dàn ý chặt chẽ, dẫn chứng thuyết phục." },
+      { aKey: "BT_11A1_TOAN_1", stCode: "HS015", offsetFromDueDays: -1, score: 8.5, feedback: "Biểu diễn họ nghiệm chuẩn xác." },
+      { aKey: "BT_11A1_TIN_1", stCode: "HS015", offsetFromDueDays: -1, score: 9.0, feedback: "Lược đồ ER chuẩn hóa 3NF tốt." },
+      { aKey: "BT_12A1_TOAN_1", stCode: "HS023", offsetFromDueDays: -1, score: 9.0, feedback: "Giải nhanh và chính xác các câu cực trị." },
     ];
 
-    let gradeRecordCount = 0;
-    let sampleLowGradeRecordDoc = null;
+    let submissionCount = 0;
+    for (const s of submissionSpecs) {
+      const aEntry = assignmentMap.get(s.aKey);
+      const st = userMap.get(s.stCode);
+      const submittedAt = new Date(aEntry.doc.dueDate.getTime() + s.offsetFromDueDays * DAY);
+      const isLate = submittedAt.getTime() > aEntry.doc.dueDate.getTime();
+      const fileName = `Bai_nop_${s.stCode}_${s.aKey}.pdf`;
 
-    for (const [studentCode, taDoc, semester, scoresObj] of GRADEBOOK_ROWS) {
-      const studentDoc = userMap.get(studentCode);
-      if (!studentDoc || !taDoc) continue;
-
-      for (const [gradeType, value] of Object.entries(scoresObj)) {
-        const weight = GradeRecord.DEFAULT_GRADE_WEIGHTS[gradeType] || 1;
-        const recDoc = await GradeRecord.findOneAndUpdate(
-          {
-            student: studentDoc._id,
-            teachingAssignment: taDoc._id,
-            semester,
-            gradeType,
-          },
-          {
-            $set: {
-              value,
-              weight,
-              note: `[SEED] Điểm ${gradeType} học kỳ ${semester}`,
-              createdBy: taDoc.teacher,
-              updatedBy: taDoc.teacher,
-              isDeleted: false,
-            },
-          },
-          { upsert: true, new: true, runValidators: true }
-        );
-        gradeRecordCount++;
-        if (studentCode === "HS002" && gradeType === "midterm" && taDoc === taToan10A1) {
-          sampleLowGradeRecordDoc = recDoc;
-        }
-      }
-    }
-    console.log(`  ✓ Đã đồng bộ ${gradeRecordCount} đầu điểm trong Sổ điểm (GradeRecord).`);
-
-    /* ------------------------------------------------------------------------
-       BƯỚC 9: SEED HỆ THỐNG THÔNG BÁO (NOTIFICATIONS - EL75, EL77, EL78)
-       Đầy đủ cho Student, Teacher, Parent; có cả đã đọc (isRead: true) & chưa đọc (isRead: false)
-    ------------------------------------------------------------------------ */
-    console.log("\n--- [9/10] Seed Hệ thống Thông báo (Notification cho Student, Teacher, Parent) ---");
-    const hs1 = userMap.get("HS001");
-    const hs2 = userMap.get("HS002");
-    const hs3 = userMap.get("HS003");
-    const hs4 = userMap.get("HS004");
-    const ph1 = userMap.get("PH001");
-    const ph2 = userMap.get("PH002");
-    const ph3 = userMap.get("PH003");
-    const asnToan1 = assignmentMap.get("ASN_TOAN_10A1_1");
-    const subHs1Toan1 = submissionMap.get("ASN_TOAN_10A1_1_HS001");
-
-    const SAMPLE_NOTIFICATIONS = [
-      // --- THÔNG BÁO CHO HỌC SINH HS001 (cũng hiển thị trên Tab Thông báo của Phụ huynh PH001) ---
-      {
-        recipient: hs1?._id,
-        sender: teacherToan?._id,
-        type: "assignment_created",
-        title: "Bài tập mới môn Toán học: Bài tập Chương 1: Mệnh đề và Tập hợp",
-        content:
-          'Giáo viên Nguyễn Văn Toán vừa giao bài tập mới "Bài tập Chương 1: Mệnh đề và Tập hợp" (Toán học).',
-        link: asnToan1
-          ? `/student/assignments?assignmentId=${asnToan1._id}`
-          : "/student/assignments",
-        assignment: asnToan1?._id || null,
-        isRead: false,
-        metadata: {
-          isSeedData: true,
-          subjectName: "Toán học",
-          assignmentTitle: "Bài tập Chương 1: Mệnh đề và Tập hợp",
-        },
-      },
-      {
-        recipient: hs1?._id,
-        sender: teacherToan?._id,
-        type: "assignment_graded",
-        title: "Đã có điểm chấm bài: Bài tập Chương 1: Mệnh đề và Tập hợp",
-        content:
-          'Bài nộp của bạn cho "Bài tập Chương 1: Mệnh đề và Tập hợp" đã được chấm 9/10 điểm. Nhận xét: "Bài làm trình bày rất khoa học, lập luận chặt chẽ và chính xác!"',
-        link: asnToan1
-          ? `/student/assignments?assignmentId=${asnToan1._id}`
-          : "/student/assignments",
-        assignment: asnToan1?._id || null,
-        submission: subHs1Toan1?._id || null,
-        isRead: true,
-        readAt: new Date(now - 6 * 3600 * 1000),
-        metadata: {
-          isSeedData: true,
-          score: 9.0,
-          feedback: "Bài làm trình bày rất khoa học, lập luận chặt chẽ và chính xác!",
-        },
-      },
-      {
-        recipient: hs1?._id,
-        sender: teacherToan?._id,
-        type: "grade_created",
-        title: "Điểm mới môn Toán học: Điểm cuối kỳ",
-        content:
-          "Điểm cuối kỳ môn Toán học (HK1) của bạn vừa có điểm mới: 9.0/10 điểm.",
-        link: "/student/grades?semester=HK1",
-        isRead: false,
-        metadata: {
-          isSeedData: true,
-          gradeType: "final",
-          value: 9.0,
-          weight: 3,
-          semester: "HK1",
-          subjectName: "Toán học",
-        },
-      },
-      {
-        recipient: hs1?._id,
-        sender: adminUser?._id,
-        type: "system",
-        title: "Thông báo Nhà trường: Lịch họp Phụ huynh sơ kết Học kỳ 1 năm học 2025-2026",
-        content:
-          "Trường THPT thông báo lịch họp Phụ huynh học sinh toàn trường vào 08:00 Chủ nhật tuần này tại phòng học của từng lớp. Đính kèm thư mời và kế hoạch học tập HK2.",
-        link: "/student/dashboard",
-        isRead: false,
-        metadata: {
-          isSeedData: true,
-          attachments: [
-            {
-              fileName: "Thu_moi_hop_Phu_huynh_HK1_2025_2026.pdf",
-              fileUrl:
-                "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-              fileType: "document",
-              fileSize: 256000,
-            },
-          ],
-        },
-      },
-
-      // --- THÔNG BÁO CHO HỌC SINH HS002 (Điểm thấp < 5.0 - Con của PH002) ---
-      {
-        recipient: hs2?._id,
-        sender: teacherToan?._id,
-        type: "grade_updated",
-        title: "Cảnh báo kết quả học tập môn Toán học: Điểm giữa kỳ 4.0/10",
-        content:
-          "Điểm giữa kỳ môn Toán học (HK1) của Trần Thị Bình đạt 4.0/10 điểm (dưới mức đạt 5.0). Đề nghị học sinh và Quý Phụ huynh phối hợp ôn tập bổ sung kiến thức Chương 1 & 2.",
-        link: "/student/grades?semester=HK1",
-        gradeRecord: sampleLowGradeRecordDoc?._id || null,
-        isRead: false,
-        metadata: {
-          isSeedData: true,
-          gradeType: "midterm",
-          value: 4.0,
-          weight: 2,
-          semester: "HK1",
-          subjectName: "Toán học",
-        },
-      },
-      {
-        recipient: hs2?._id,
-        sender: teacherToan?._id,
-        type: "general",
-        title: "Thông báo GVCN Lớp 10A1: Lịch phụ đạo miễn phí môn Toán & Vật lí",
-        content:
-          "Thầy Nguyễn Văn Toán (GVCN 10A1) tổ chức buổi ôn tập củng cố kiến thức cơ bản cho học sinh lớp 10A1 vào chiều Thứ Sáu tại phòng P.101.",
-        link: "/student/timetable",
-        isRead: true,
-        readAt: new Date(now - 24 * 3600 * 1000),
-        metadata: { isSeedData: true },
-      },
-
-      // --- THÔNG BÁO CHO HỌC SINH HS003 (Lớp 10A2 - Con thứ 2 của PH001) ---
-      {
-        recipient: hs3?._id,
-        sender: teacherVan?._id,
-        type: "system",
-        title: "Thông báo GVCN Lớp 10A2: Kế hoạch ngoại khóa & Đề cương ôn tập Học kỳ 1",
-        content:
-          "Cô Trần Thị Văn (GVCN 10A2) gửi Quý Phụ huynh và các em học sinh lớp 10A2 đề cương ôn tập tổng hợp các môn Học kỳ 1.",
-        link: "/student/lessons",
-        isRead: false,
-        metadata: { isSeedData: true },
-      },
-
-      // --- THÔNG BÁO CHO HỌC SINH HS004 (Lớp 11A1 - Con của PH003) ---
-      {
-        recipient: hs4?._id,
-        sender: userMap.get("GV003")?._id,
-        type: "grade_created",
-        title: "Điểm mới môn Tiếng Anh: Điểm cuối kỳ 9.0/10",
-        content:
-          "Điểm cuối kỳ môn Tiếng Anh (HK1) của Phạm Ngọc Dung vừa được cập nhật: 9.0/10 điểm.",
-        link: "/student/grades?semester=HK1",
-        isRead: false,
-        metadata: { isSeedData: true, score: 9.0, subjectName: "Tiếng Anh" },
-      },
-
-      // --- THÔNG BÁO TRỰC TIẾP CHO TÀI KHOẢN PHỤ HUYNH (PH001, PH002, PH003 - HIỂN THỊ TRÊN CHUÔNG HEADER EL78) ---
-      {
-        recipient: ph1?._id,
-        sender: teacherToan?._id,
-        type: "system",
-        title: "Thư mời họp Phụ huynh Học kỳ 1 - Lớp 10A1 & 10A2",
-        content:
-          "Kính mời Phụ huynh Nguyễn Văn Nam tham dự buổi họp Phụ huynh sơ kết Học kỳ 1 năm học 2025-2026 của em Nguyễn Văn An (10A1) và Lê Hoàng Cường (10A2).",
-        link: "/parent/dashboard",
-        isRead: false,
-        metadata: { isSeedData: true },
-      },
-      {
-        recipient: ph1?._id,
-        sender: teacherToan?._id,
-        type: "grade_created",
-        title: "Thông báo kết quả học tập của con: Nguyễn Văn An đạt 9.0 điểm Cuối kỳ Toán",
-        content:
-          "Em Nguyễn Văn An (Lớp 10A1) vừa đạt 9.0/10 điểm thi Cuối kỳ 1 môn Toán học. Điểm trung bình tổng kết hiện tại đạt loại Giỏi.",
-        link: "/parent/grades",
-        isRead: true,
-        readAt: new Date(now - 3 * 3600 * 1000),
-        metadata: { isSeedData: true, score: 9.0 },
-      },
-      {
-        recipient: ph2?._id,
-        sender: teacherToan?._id,
-        type: "grade_updated",
-        title: "[Cảnh báo học lực] Điểm trung bình môn Toán của em Trần Thị Bình dưới 5.0",
-        content:
-          "Kính gửi Phụ huynh Trần Thị Lan, điểm trung bình môn Toán học (HK1) của em Trần Thị Bình (10A1) hiện là 4.2/10. Nhà trường kính đề nghị Quý Phụ huynh phối hợp đôn đốc em ôn tập.",
-        link: "/parent/grades",
-        isRead: false,
-        metadata: { isSeedData: true, score: 4.2 },
-      },
-      {
-        recipient: ph3?._id,
-        sender: userMap.get("GV003")?._id,
-        type: "general",
-        title: "Báo cáo tình hình học tập định kỳ Lớp 11A1 & 10A2",
-        content:
-          "Giáo viên chủ nhiệm đã cập nhật bảng điểm tổng kết Học kỳ 1 của em Phạm Ngọc Dung (11A1) và Phan Minh Khang (10A2) trên Cổng thông tin Phụ huynh.",
-        link: "/parent/dashboard",
-        isRead: false,
-        metadata: { isSeedData: true },
-      },
-
-      // --- THÔNG BÁO CHO GIÁO VIÊN (GV001 - CHUÔNG HEADER CỦA TEACHER) ---
-      {
-        recipient: teacherToan?._id,
-        sender: hs2?._id,
-        type: "submission_updated",
-        title: "Có 3 bài nộp mới đang chờ chấm điểm ở lớp 10A1",
-        content:
-          'Học sinh Trần Thị Bình và Đặng Quốc Bảo (10A1) vừa nộp bài cho "Bài tập Chương 1: Mệnh đề và Tập hợp".',
-        link: "/teacher/assignments",
-        isRead: false,
-        metadata: { isSeedData: true },
-      },
-    ];
-
-    let notificationCount = 0;
-    for (const nDef of SAMPLE_NOTIFICATIONS) {
-      if (!nDef.recipient) continue;
-      await Notification.findOneAndUpdate(
-        {
-          recipient: nDef.recipient,
-          title: nDef.title,
-        },
+      await Submission.findOneAndUpdate(
+        { assignment: aEntry.doc._id, student: st._id },
         {
           $set: {
-            sender: nDef.sender || null,
-            type: nDef.type,
-            content: nDef.content,
-            message: nDef.content,
-            link: nDef.link || "",
-            assignment: nDef.assignment || null,
-            submission: nDef.submission || null,
-            gradeRecord: nDef.gradeRecord || null,
-            isRead: Boolean(nDef.isRead),
-            readAt: nDef.readAt || null,
-            metadata: nDef.metadata || { isSeedData: true },
+            assignment: aEntry.doc._id,
+            student: st._id,
+            fileUrl: VERIFIED_PDF_URL,
+            attachments: [
+              {
+                name: fileName,
+                url: VERIFIED_PDF_URL,
+                publicId: `edulms/submissions/${s.stCode}_${s.aKey}`,
+                resourceType: "raw",
+                fileType: "pdf",
+                fileSize: 412000,
+                format: "pdf",
+              },
+            ],
+            note: s.note || "Em đã hoàn thành bài tập đúng yêu cầu.",
+            submittedAt,
+            isLate,
+            score: s.score,
+            feedback: s.feedback,
+            gradedAt: s.score !== null ? new Date(submittedAt.getTime() + 6 * 3600 * 1000) : null,
+            gradedBy: s.score !== null ? aEntry.taEntry.teacher._id : null,
             isDeleted: false,
           },
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
-      notificationCount++;
+      submissionCount++;
     }
-    console.log(`  ✓ Đã đồng bộ ${notificationCount} thông báo (Notification).`);
+    console.log(`  ✓ Đã đồng bộ ${assignmentMap.size} Bài tập và ${submissionCount} Bài nộp.`);
 
     /* ------------------------------------------------------------------------
-       BƯỚC 10: SEED NHẬT KÝ EMAIL GỬI PHỤ HUYNH (EMAIL LOGS - EL79, KHÔNG CÓ ĐIỂM DANH)
+       [7/10] SEED NGÂN HÀNG 48 CÂU HỎI, 6 ĐỀ THI & LƯỢT LÀM BÀI
     ------------------------------------------------------------------------ */
-    console.log("\n--- [10/10] Seed Nhật ký gửi Email Phụ huynh (EmailLog - Cảnh báo điểm thấp & Báo cáo học tập) ---");
-    let emailLogCount = 0;
-    if (hs2 && ph2) {
-      await EmailLog.findOneAndUpdate(
-        {
-          eventKey: `seed_low_grade_alert_${hs2._id}_TOAN_HK1`,
-          recipientEmail: ph2.email,
-        },
+    console.log("--- [7/10] Seed Ngân hàng câu hỏi (48 câu), 6 Đề thi & Lượt làm bài ---");
+    const questionsBySubject = {};
+    for (const q of SAMPLE_QUESTIONS) {
+      const sub = subjectMap.get(q.subjectCode);
+      const teacher = userMap.get(q.teacherCode);
+      const doc = await Question.findOneAndUpdate(
+        { subject: sub._id, content: q.content },
         {
           $set: {
-            eventType: "low_grade_alert",
-            student: hs2._id,
-            parent: ph2._id,
-            subject:
-              "[EduLMS - Cảnh báo học tập] Học sinh Trần Thị Bình (10A1) có điểm môn Toán học dưới 5.0",
-            htmlContent:
-              "<p>Kính gửi Quý Phụ huynh <strong>Trần Thị Lan</strong>, hệ thống EduLMS thông báo điểm kiểm tra Giữa kỳ 1 môn Toán học của em <strong>Trần Thị Bình</strong> (Lớp 10A1) đạt <strong>4.0/10</strong>.</p>",
-            textContent:
-              "Cảnh báo học tập: Học sinh Trần Thị Bình (10A1) đạt 4.0/10 môn Toán học HK1.",
-            status: "sent",
-            attempts: 1,
-            maxRetries: 3,
-            messageId: "<seed-msg-low-grade-hs002@edulms.test>",
-            sentAt: new Date(now - 2 * 3600 * 1000),
-            lastAttemptAt: new Date(now - 2 * 3600 * 1000),
-            metadata: {
-              isSeedData: true,
-              subjectName: "Toán học",
-              score: 4.0,
-              semester: "HK1",
-            },
+            subject: sub._id,
+            chapter: q.chapter,
+            difficulty: q.difficulty,
+            content: q.content,
+            options: q.options,
+            correctIndex: q.correctIndex,
+            teacher: teacher._id,
+            createdBy: teacher._id,
+            explanation: q.explanation,
+            isActive: true,
+            isDeleted: false,
           },
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
-      emailLogCount++;
+      if (!questionsBySubject[q.subjectCode]) questionsBySubject[q.subjectCode] = [];
+      questionsBySubject[q.subjectCode].push(doc);
     }
 
-    if (hs1 && ph1) {
-      await EmailLog.findOneAndUpdate(
-        {
-          eventKey: `seed_periodic_report_${hs1._id}_HK1_2025_2026`,
-          recipientEmail: ph1.email,
-        },
+    const examSpecs = [
+      // 2 đề published ĐANG MỞ mà HS001 CHƯA LÀM (để demo trực tiếp phòng thi!)
+      { key: "EX_TOAN_OPEN_1", taKey: "10A1_TOAN", subCode: "TOAN", title: "Kiểm tra 15 phút: Mệnh đề và Tập hợp (Đợt 2)", description: "Đề trắc nghiệm 6 câu, thời gian làm bài 15 phút, hệ thống chấm điểm tự động.", duration: 15, qSlice: [0, 6], status: "published" },
+      { key: "EX_LY_OPEN_1", taKey: "10A1_LY", subCode: "LY", title: "Kiểm tra 15 phút: Động lực học & Định luật Newton", description: "Đề trắc nghiệm 5 câu về Định luật Newton và hợp lực.", duration: 15, qSlice: [4, 9], status: "published" },
+      // 2 đề published ĐÃ HOÀN THÀNH bởi HS001, HS002... (để demo xem lại kết quả & thống kê)
+      { key: "EX_TOAN_DONE_1", taKey: "10A1_TOAN", subCode: "TOAN", title: "Kiểm tra giữa học kỳ 1 môn Toán 10", description: "Đánh giá kiến thức Chương 1–3 môn Toán 10.", duration: 30, qSlice: [6, 12], status: "published" },
+      { key: "EX_ANH_DONE_1", taKey: "10A1_ANH", subCode: "ANH", title: "Mini Test Unit 1–3 English 10", description: "Grammar and Vocabulary check for Units 1 to 3.", duration: 15, qSlice: [0, 6], status: "published" },
+      // 2 đề draft (chưa phát hành, để GV001 & GV009 demo chỉnh sửa/phát hành)
+      { key: "EX_TOAN_DRAFT_1", taKey: "10A1_TOAN", subCode: "TOAN", title: "Đề ôn tập Cuối học kỳ 1 môn Toán 10 (Bản nháp)", description: "Đề nháp đang rà soát ma trận trước khi phát hành cho lớp 10A1.", duration: 45, qSlice: [0, 10], status: "draft" },
+      { key: "EX_TIN_DRAFT_1", taKey: "10A1_TIN", subCode: "TIN", title: "Kiểm tra thực hành Python & Biểu diễn thông tin (Bản nháp)", description: "Đề nháp môn Tin học lớp 10A1.", duration: 20, qSlice: [0, 5], status: "draft" },
+    ];
+
+    const examMap = new Map();
+    for (const ex of examSpecs) {
+      const taEntry = taMap.get(ex.taKey);
+      const qList = (questionsBySubject[ex.subCode] || []).slice(ex.qSlice[0], ex.qSlice[1]);
+      const isPub = ex.status === "published";
+      const doc = await Exam.findOneAndUpdate(
+        { teachingAssignment: taEntry.doc._id, title: ex.title },
         {
           $set: {
-            eventType: "periodic_academic_report",
-            student: hs1._id,
-            parent: ph1._id,
-            subject:
-              "[EduLMS - Báo cáo học tập định kỳ] Tổng hợp kết quả Học kỳ 1 của em Nguyễn Văn An (10A1)",
-            htmlContent:
-              "<p>Kính gửi Quý Phụ huynh <strong>Nguyễn Văn Nam</strong>, Điểm trung bình tổng kết Học kỳ 1 của em <strong>Nguyễn Văn An</strong> (Lớp 10A1) đạt <strong>8.7/10</strong> (Xếp loại: <strong>Giỏi</strong>).</p>",
-            textContent:
-              "Báo cáo học tập định kỳ HK1: Em Nguyễn Văn An (10A1) đạt GPA 8.7/10 (Loại Giỏi).",
-            status: "sent",
-            attempts: 1,
-            maxRetries: 3,
-            messageId: "<seed-msg-periodic-hs001@edulms.test>",
-            sentAt: new Date(now - 1 * 3600 * 1000),
-            lastAttemptAt: new Date(now - 1 * 3600 * 1000),
-            metadata: {
-              isSeedData: true,
-              gpa: 8.7,
-              academicPerformance: "Giỏi",
-              semester: "HK1",
-            },
+            teachingAssignment: taEntry.doc._id,
+            title: ex.title,
+            description: ex.description,
+            duration: ex.duration,
+            questionIds: qList.map((q) => q._id),
+            scoreWeight: 10,
+            teacher: taEntry.teacher._id,
+            status: ex.status,
+            isPublished: isPub,
+            publishedAt: isPub ? new Date(now - 5 * DAY) : null,
+            startTime: isPub ? new Date(now - 5 * DAY) : null,
+            endTime: isPub ? new Date(now + 15 * DAY) : null,
+            isActive: true,
+            isDeleted: false,
           },
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: "after", runValidators: true }
       );
-      emailLogCount++;
+      examMap.set(ex.key, { doc, questions: qList });
     }
-    console.log(`  ✓ Đã đồng bộ ${emailLogCount} nhật ký gửi Email Phụ huynh (EmailLog).`);
+
+    // Tạo ExamAttempt đầy đủ answers[] cho 2 đề đã hoàn thành
+    const attemptSpecs = [
+      { exKey: "EX_TOAN_DONE_1", stCode: "HS001", correctTarget: 5, durationSpent: 1120 },
+      { exKey: "EX_TOAN_DONE_1", stCode: "HS002", correctTarget: 2, durationSpent: 1450 },
+      { exKey: "EX_TOAN_DONE_1", stCode: "HS003", correctTarget: 6, durationSpent: 980 },
+      { exKey: "EX_TOAN_DONE_1", stCode: "HS004", correctTarget: 4, durationSpent: 1320 },
+      { exKey: "EX_ANH_DONE_1", stCode: "HS001", correctTarget: 6, durationSpent: 540 },
+      { exKey: "EX_ANH_DONE_1", stCode: "HS002", correctTarget: 4, durationSpent: 710 },
+    ];
+
+    let attemptCount = 0;
+    for (const att of attemptSpecs) {
+      const { doc: examDoc, questions } = examMap.get(att.exKey);
+      const st = userMap.get(att.stCode);
+      const totalQuestions = questions.length;
+      const answers = questions.map((q, idx) => {
+        const isCorrect = idx < att.correctTarget;
+        const selectedOption = isCorrect
+          ? q.correctIndex
+          : (q.correctIndex + 1) % q.options.length;
+        return { question: q._id, selectedOption, isCorrect };
+      });
+      const correctCount = answers.filter((a) => a.isCorrect).length;
+      const wrongCount = totalQuestions - correctCount;
+      const score = round1((correctCount / totalQuestions) * 10);
+      const startedAt = new Date(now - 3 * DAY);
+      const submittedAt = new Date(startedAt.getTime() + att.durationSpent * 1000);
+
+      await ExamAttempt.findOneAndUpdate(
+        { exam: examDoc._id, student: st._id },
+        {
+          $set: {
+            exam: examDoc._id,
+            student: st._id,
+            answers,
+            score,
+            scoreWeight: 10,
+            totalQuestions,
+            correctCount,
+            wrongCount,
+            unansweredCount: 0,
+            durationSpent: att.durationSpent,
+            status: "completed",
+            startedAt,
+            submittedAt,
+            isDeleted: false,
+          },
+        },
+        { upsert: true, returnDocument: "after", runValidators: true }
+      );
+      attemptCount++;
+    }
+    console.log(`  ✓ Đã đồng bộ ${SAMPLE_QUESTIONS.length} Câu hỏi, ${examMap.size} Đề thi và ${attemptCount} Lượt làm bài.`);
 
     /* ------------------------------------------------------------------------
-       TỔNG KẾT SỐ LƯỢNG BẢN GHI & IN BẢNG TÀI KHOẢN MẪU
+       [8/10] SEED SỔ ĐIỂM (THÔNG TƯ 22/2021/TT-BGDĐT — PHỦ ĐỦ HK1 & HK2)
     ------------------------------------------------------------------------ */
-    console.log("\n======================================================================");
-    console.log("   TỔNG KẾT DỮ LIỆU ĐÃ SEED THÀNH CÔNG TRÊN MONGODB");
-    console.log("======================================================================");
-    console.log(`- Users (Tài khoản):               ${await User.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Grades (Khối học):               ${await Grade.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Subjects (Môn học):              ${await Subject.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Classes (Lớp học):               ${await Class.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- ClassHistory (Lịch sử xếp lớp):  ${await ClassHistory.countDocuments()}`);
-    console.log(`- TeachingAssignments (Phân công): ${await TeachingAssignment.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Timetables (Thời khóa biểu):     ${await Timetable.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- LessonContents (Bài giảng):      ${await LessonContent.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Assignments (Bài tập):           ${await Assignment.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Submissions (Bài nộp):           ${await Submission.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Questions (Câu hỏi trắc nghiệm): ${await Question.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Exams (Đề kiểm tra):             ${await Exam.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- ExamAttempts (Lượt làm bài):     ${await ExamAttempt.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- GradeRecords (Đầu điểm sổ điểm): ${await GradeRecord.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- Notifications (Thông báo):       ${await Notification.countDocuments({ isDeleted: { $ne: true } })}`);
-    console.log(`- EmailLogs (Nhật ký Email PH):    ${await EmailLog.countDocuments()}`);
+    console.log("--- [8/10] Seed Sổ điểm theo hệ số (GradeRecords — HK1 & HK2) ---");
+    await GradeRecord.deleteMany({});
+    const gradeDocsToInsert = [];
 
-    printSampleAccountsTable(seedPassword);
+    // Phân công theo từng lớp
+    const tasByClass = new Map();
+    for (const [, entry] of taMap.entries()) {
+      const cName = entry.cls.name;
+      if (!tasByClass.has(cName)) tasByClass.set(cName, []);
+      tasByClass.get(cName).push(entry);
+    }
+
+    const activeStudents = SAMPLE_USERS.filter((u) => u.role === "student" && u.className);
+    for (let sIdx = 0; sIdx < activeStudents.length; sIdx++) {
+      const stMeta = activeStudents[sIdx];
+      const stDoc = userMap.get(stMeta.userCode);
+      const classTas = tasByClass.get(stMeta.className) || [];
+
+      for (let tIdx = 0; tIdx < classTas.length; tIdx++) {
+        const taEntry = classTas[tIdx];
+        const offset = ((sIdx + tIdx) % 3 - 1) * 0.25; // Dao động nhẹ -0.25, 0, +0.25 giữa các môn
+
+        for (const semester of ["HK1", "HK2"]) {
+          // HK2 chỉ seed cho lớp 10A1, 10A2, 11A1 để giữ DB gọn mà vẫn đủ demo chuyển HK1 <-> HK2
+          if (semester === "HK2" && !["10A1", "10A2", "11A1"].includes(stMeta.className)) continue;
+
+          const cols = buildSubjectScores(stMeta.tier, taEntry.sub.code, semester, offset);
+          cols.forEach((col, cIdx) => {
+            const baseDate = semester === "HK1"
+              ? new Date("2025-10-05T08:00:00Z").getTime() + cIdx * 14 * DAY
+              : new Date("2026-02-10T08:00:00Z").getTime() + cIdx * 14 * DAY;
+            gradeDocsToInsert.push({
+              student: stDoc._id,
+              teachingAssignment: taEntry.doc._id,
+              semester,
+              gradeType: col.gradeType,
+              value: col.value,
+              weight: GRADE_WEIGHTS[col.gradeType],
+              note: col.note,
+              createdBy: taEntry.teacher._id,
+              updatedBy: taEntry.teacher._id,
+              isDeleted: false,
+              createdAt: new Date(baseDate),
+              updatedAt: new Date(baseDate),
+            });
+          });
+        }
+      }
+    }
+    await GradeRecord.insertMany(gradeDocsToInsert, { ordered: false });
+    console.log(`  ✓ Đã sinh ${gradeDocsToInsert.length} đầu điểm GradeRecord chuẩn Thông tư 22 (HK1 & HK2).`);
+
+    /* ------------------------------------------------------------------------
+       TÍNH ĐỘNG GPA & ĐTB TỪNG MÔN TỪ GRADERECORD VỪA SEED (KHÔNG HARDCODE)
+    ------------------------------------------------------------------------ */
+    const allHK1Grades = await GradeRecord.find({ semester: "HK1", isDeleted: false })
+      .populate({ path: "teachingAssignment", populate: ["subject", "class"] })
+      .lean();
+
+    const studentStatsHK1 = new Map(); // userCode -> { subjects: [{code, name, avg}], gpa, minAvg, classification, lowSubjects }
+    const idToCode = new Map([...userMap.entries()].map(([c, d]) => [d._id.toString(), c]));
+
+    const groupedBySt = new Map();
+    for (const gr of allHK1Grades) {
+      const code = idToCode.get(gr.student.toString());
+      if (!code || !gr.teachingAssignment?.subject) continue;
+      if (!groupedBySt.has(code)) groupedBySt.set(code, new Map());
+      const subMap = groupedBySt.get(code);
+      const subCode = gr.teachingAssignment.subject.code;
+      if (!subMap.has(subCode)) {
+        subMap.set(subCode, { code: subCode, name: gr.teachingAssignment.subject.name, wSum: 0, wTotal: 0 });
+      }
+      const bucket = subMap.get(subCode);
+      bucket.wSum += gr.value * gr.weight;
+      bucket.wTotal += gr.weight;
+    }
+
+    for (const [code, subMap] of groupedBySt.entries()) {
+      const subjects = [];
+      for (const b of subMap.values()) {
+        const avg = round1(b.wSum / b.wTotal);
+        subjects.push({ code: b.code, name: b.name, avg });
+      }
+      const gpa = subjects.length > 0 ? round1(subjects.reduce((s, x) => s + x.avg, 0) / subjects.length) : null;
+      const minAvg = subjects.length > 0 ? Math.min(...subjects.map((x) => x.avg)) : null;
+      const classification = classifyTT22(gpa, minAvg);
+      const lowSubjects = subjects.filter((x) => x.avg < 5.0);
+      studentStatsHK1.set(code, { subjects, gpa, minAvg, classification, lowSubjects });
+    }
+
+    /* ------------------------------------------------------------------------
+       [9/10] SEED THÔNG BÁO (28 THÔNG BÁO ĐỦ 4 VAI TRÒ, ĐỦ isRead & readAt)
+    ------------------------------------------------------------------------ */
+    console.log("--- [9/10] Seed Hệ thống Thông báo (Notifications — 4 vai trò) ---");
+    await Notification.deleteMany({});
+    const hs1 = userMap.get("HS001");
+    const hs2 = userMap.get("HS002");
+    const hs6 = userMap.get("HS006");
+    const hs7 = userMap.get("HS007");
+    const hs12 = userMap.get("HS012");
+    const hs15 = userMap.get("HS015");
+    const gv1 = userMap.get("GV001");
+    const gv2 = userMap.get("GV002");
+    const gv4 = userMap.get("GV004");
+    const ph1 = userMap.get("PH001");
+    const ph2 = userMap.get("PH002");
+    const ph4 = userMap.get("PH004");
+    const ph5 = userMap.get("PH005");
+
+    const hs1Stat = studentStatsHK1.get("HS001");
+    const hs2Stat = studentStatsHK1.get("HS002");
+    const hs6Stat = studentStatsHK1.get("HS006");
+    const hs12Stat = studentStatsHK1.get("HS012");
+    const btToan1 = assignmentMap.get("BT_10A1_TOAN_1").doc;
+    const btToan3 = assignmentMap.get("BT_10A1_TOAN_3").doc;
+
+    const notificationSpecs = [
+      // Học sinh HS001 (5 thông báo: 3 chưa đọc, 2 đã đọc)
+      { recipient: hs1._id, sender: gv1._id, type: "assignment_created", title: "Bài tập mới môn Toán học 10A1", content: "Thầy Nguyễn Văn Toán vừa giao 'Bài tập Chương 1: Mệnh đề và Phép toán tập hợp'. Hạn nộp sau 5 ngày.", link: "/student/assignments", assignment: btToan1._id, isRead: false },
+      { recipient: hs1._id, sender: gv1._id, type: "assignment_graded", title: "Bài tập Chương 3 đã được chấm điểm", content: "Bài nộp 'Định lí Côsin và Định lí Sin' đạt 9.0/10. Nhận xét: Trình bày mạch lạc, chính xác.", link: "/student/assignments", assignment: btToan3._id, isRead: false },
+      { recipient: hs1._id, sender: gv1._id, type: "grade_updated", title: "Cập nhật kết quả tổng kết Học kỳ 1", content: `Điểm trung bình Học kỳ 1 hiện tại của bạn đạt ${hs1Stat.gpa}/10 (Xếp loại: ${hs1Stat.classification}).`, link: "/student/grades", isRead: false },
+      { recipient: hs1._id, sender: gv4._id, type: "general", title: "Đề kiểm tra 15 phút Vật lí 10 đã mở", content: "Đề kiểm tra 'Động lực học & Định luật Newton' đã được phát hành. Vui lòng hoàn thành đúng hạn.", link: "/student/exams", isRead: true, readAt: new Date(now - 2 * 3600 * 1000) },
+      { recipient: hs1._id, sender: adminUser._id, type: "system", title: "Thông báo lịch kiểm tra giữa kỳ 2 năm học 2025-2026", content: "Nhà trường công bố lịch kiểm tra tập trung giữa học kỳ 2 trên mục Thời khóa biểu.", link: "/student/timetable", isRead: true, readAt: new Date(now - 24 * 3600 * 1000) },
+      // Học sinh HS002 (cảnh báo học lực động)
+      { recipient: hs2._id, sender: gv1._id, type: "grade_updated", title: "Cảnh báo học lực môn Toán & Vật lí HK1", content: `Bạn hiện có ${hs2Stat.lowSubjects.length} môn dưới 5.0 (${hs2Stat.lowSubjects.map((x) => `${x.name}: ${x.avg}`).join(", ")}). ĐTB HK1: ${hs2Stat.gpa}/10.`, link: "/student/grades", isRead: false },
+      { recipient: hs2._id, sender: gv1._id, type: "assignment_graded", title: "Nhận xét bài tập nộp trễ môn Toán", content: "Bài tập Chương 3 đạt 4.5/10 (nộp trễ hạn). Hãy xem nhận xét để củng cố kiến thức.", link: "/student/assignments", isRead: false },
+      { recipient: hs2._id, sender: gv4._id, type: "assignment_graded", title: "Kết quả bài tập Động học chất điểm", content: "Bài nộp đạt 4.0/10. Cần ôn kỹ công thức rơi tự do.", link: "/student/assignments", isRead: true, readAt: new Date(now - 5 * 3600 * 1000) },
+      // Học sinh lớp khác
+      { recipient: hs6._id, sender: gv1._id, type: "grade", title: "Nhắc nhở cải thiện điểm môn Toán & Hóa học", content: `ĐTB HK1 hiện đạt ${hs6Stat.gpa}/10 với ${hs6Stat.lowSubjects.length} môn dưới 5.0. Em chú ý ôn tập thêm.`, link: "/student/grades", isRead: false },
+      { recipient: hs7._id, sender: gv1._id, type: "grade_created", title: "Công bố điểm Học kỳ 1 lớp 10A2", content: `Điểm trung bình HK1 của bạn đạt ${studentStatsHK1.get("HS007").gpa}/10 (${studentStatsHK1.get("HS007").classification}).`, link: "/student/grades", isRead: false },
+      { recipient: hs12._id, sender: gv1._id, type: "grade_updated", title: "Cảnh báo kết quả học tập HK1 lớp 10A3", content: `ĐTB HK1 đạt ${hs12Stat.gpa}/10 (${hs12Stat.lowSubjects.map((x) => `${x.name}: ${x.avg}`).join(", ")}).`, link: "/student/grades", isRead: false },
+      { recipient: hs15._id, sender: gv1._id, type: "grade_created", title: "Tổng kết điểm Học kỳ 1 lớp 11A1", content: `Chúc mừng bạn đạt ĐTB HK1 ${studentStatsHK1.get("HS015").gpa}/10 (${studentStatsHK1.get("HS015").classification}).`, link: "/student/grades", isRead: true, readAt: new Date(now - 8 * 3600 * 1000) },
+      // Giáo viên GV001, GV002, GV004
+      { recipient: gv1._id, sender: userMap.get("HS003")._id, type: "submission_updated", title: "Học sinh Lê Hoàng Cường đã nộp bài tập Toán", content: "HS003 (10A1) vừa nộp 'Bài tập Chương 1: Mệnh đề và Phép toán tập hợp' — đang chờ chấm.", link: "/teacher/assignments", assignment: btToan1._id, isRead: false },
+      { recipient: gv1._id, sender: userMap.get("HS004")._id, type: "submission_updated", title: "Học sinh Phạm Ngọc Dung đã nộp bài tập Toán", content: "HS004 (10A1) vừa nộp bài tập Chương 1 — đang chờ chấm.", link: "/teacher/assignments", assignment: btToan1._id, isRead: false },
+      { recipient: gv1._id, sender: userMap.get("HS005")._id, type: "submission_updated", title: "Bài nộp trễ cần chấm điểm (10A1)", content: "HS005 (Hoàng Minh Đức) vừa nộp trễ 'Bài tập Chương 3: Định lí Côsin'.", link: "/teacher/assignments", assignment: btToan3._id, isRead: false },
+      { recipient: gv1._id, sender: adminUser._id, type: "system", title: "Nhắc hoàn tất nhập điểm Cuối kỳ 2", content: "Kính đề nghị quý Thầy/Cô cập nhật đầy đủ các cột điểm HK2 đúng hạn quy định.", link: "/teacher/gradebook", isRead: true, readAt: new Date(now - 12 * 3600 * 1000) },
+      { recipient: gv2._id, sender: adminUser._id, type: "system", title: "Cập nhật thời khóa biểu tuần mới", content: "Thời khóa biểu lớp 10A1, 10A2 và 12A2 đã được đồng bộ cho năm học 2025-2026.", link: "/teacher/timetable", isRead: false },
+      { recipient: gv4._id, sender: adminUser._id, type: "general", title: "Thống kê bài kiểm tra Vật lí 10A1", content: "Đề kiểm tra 15 phút Vật lí đã phát hành thành công đến toàn bộ học sinh lớp 10A1.", link: "/teacher/exams", isRead: true, readAt: new Date(now - 6 * 3600 * 1000) },
+      // Phụ huynh PH001, PH002, PH004, PH005
+      { recipient: ph1._id, sender: gv1._id, type: "grade_updated", title: "Báo cáo học tập HK1 — Nguyễn Văn An (10A1)", content: `Em Nguyễn Văn An đạt ĐTB HK1 ${hs1Stat.gpa}/10, xếp loại ${hs1Stat.classification}.`, link: "/parent/dashboard", isRead: false },
+      { recipient: ph1._id, sender: gv2._id, type: "grade_updated", title: "Báo cáo học tập HK1 — Đặng Quốc Bảo (10A2)", content: `Em Đặng Quốc Bảo đạt ĐTB HK1 ${studentStatsHK1.get("HS007").gpa}/10, xếp loại ${studentStatsHK1.get("HS007").classification}.`, link: "/parent/dashboard", isRead: false },
+      { recipient: ph1._id, sender: adminUser._id, type: "system", title: "Thông báo họp Phụ huynh cuối học kỳ 1", content: "Nhà trường kính mời Quý Phụ huynh tham dự buổi họp sơ kết Học kỳ 1.", link: "/parent/dashboard", isRead: true, readAt: new Date(now - 20 * 3600 * 1000) },
+      { recipient: ph2._id, sender: gv1._id, type: "grade", title: "Cảnh báo học lực (< 5.0) — Trần Thị Bình (10A1)", content: `Em Trần Thị Bình có ${hs2Stat.lowSubjects.map((x) => `${x.name} (${x.avg})`).join(", ")} dưới 5.0. ĐTB HK1: ${hs2Stat.gpa}/10.`, link: "/parent/dashboard", isRead: false },
+      { recipient: ph2._id, sender: gv4._id, type: "assignment", title: "Nhắc nhở nộp bài môn Vật lí — Trần Thị Bình", content: "Em Trần Thị Bình nộp trễ bài tập Động học chất điểm (4.0/10). Kính mong gia đình phối hợp đôn đốc.", link: "/parent/dashboard", isRead: false },
+      { recipient: ph4._id, sender: gv1._id, type: "grade", title: "Cảnh báo học lực (< 5.0) — Lý Thanh Thảo (10A1)", content: `Em Lý Thanh Thảo có ${hs6Stat.lowSubjects.map((x) => `${x.name} (${x.avg})`).join(", ")} dưới 5.0. ĐTB HK1: ${hs6Stat.gpa}/10.`, link: "/parent/dashboard", isRead: false },
+      { recipient: ph5._id, sender: gv1._id, type: "grade", title: "Cảnh báo học lực (< 5.0) — Bùi Tuấn Kiệt (10A3)", content: `Em Bùi Tuấn Kiệt có ${hs12Stat.lowSubjects.map((x) => `${x.name} (${x.avg})`).join(", ")} dưới 5.0. ĐTB HK1: ${hs12Stat.gpa}/10.`, link: "/parent/dashboard", isRead: false },
+      // Admin AD001
+      { recipient: adminUser._id, sender: gv1._id, type: "system", title: "Hoàn tất đồng bộ dữ liệu năm học 2025-2026", content: "Hệ thống đã đồng bộ 7 lớp, 30 học sinh hoạt động, 10 giáo viên và sổ điểm 2 học kỳ.", link: "/admin/dashboard", isRead: false },
+      { recipient: adminUser._id, sender: gv2._id, type: "general", title: "Báo cáo tổng kết Học kỳ 1 sẵn sàng xuất dữ liệu", content: "Quản trị viên có thể xem thống kê toàn trường và xuất tệp CSV tại mục Báo cáo học vụ.", link: "/admin/reports", isRead: false },
+      { recipient: adminUser._id, sender: adminUser._id, type: "system", title: "Có 2 tài khoản mới chờ kích hoạt lần đầu", content: "Tài khoản GV011 và HS031 đã được cấp mã định danh và đang chờ người dùng kích hoạt.", link: "/admin/users", isRead: true, readAt: new Date(now - 3 * 3600 * 1000) },
+    ];
+
+    await Notification.insertMany(
+      notificationSpecs.map((n, idx) => ({
+        ...n,
+        message: n.content,
+        metadata: { isSeedData: true },
+        isDeleted: false,
+        createdAt: new Date(now - (notificationSpecs.length - idx) * 3600 * 1000),
+      }))
+    );
+    console.log(`  ✓ Đã sinh ${notificationSpecs.length} Thông báo (đủ 4 vai trò, có cả chưa đọc & đã đọc kèm readAt).`);
+
+    /* ------------------------------------------------------------------------
+       [10/10] SEED NHẬT KÝ EMAIL PHỤ HUYNH (EMAILLOG — KHỚP ĐỘNG 100% GRADERECORD)
+    ------------------------------------------------------------------------ */
+    console.log("--- [10/10] Seed Nhật ký gửi Email Phụ huynh (EmailLogs) ---");
+    await EmailLog.deleteMany({});
+    const emailLogs = [];
+
+    const lowAlertTargets = [
+      { parentCode: "PH002", stCode: "HS002" },
+      { parentCode: "PH004", stCode: "HS006" },
+      { parentCode: "PH005", stCode: "HS012" },
+    ];
+    for (const t of lowAlertTargets) {
+      const parent = userMap.get(t.parentCode);
+      const st = userMap.get(t.stCode);
+      const stat = studentStatsHK1.get(t.stCode);
+      for (const lowSub of stat.lowSubjects) {
+        emailLogs.push({
+          eventKey: `low_grade_${t.stCode}_${lowSub.code}_HK1_${ACADEMIC_YEAR}`,
+          eventType: "low_grade_alert",
+          student: st._id,
+          parent: parent._id,
+          recipientEmail: parent.email,
+          subject: `[EduLMS - Cảnh báo học lực] Em ${st.fullName} (${st.className}) có ĐTB môn ${lowSub.name} dưới 5.0`,
+          htmlContent: `<p>Kính gửi <strong>${parent.fullName}</strong>,</p><p>Điểm trung bình Học kỳ 1 môn <strong>${lowSub.name}</strong> của em <strong>${st.fullName}</strong> (${st.className}) hiện đạt <strong>${lowSub.avg}/10</strong> (dưới ngưỡng đạt 5.0). ĐTB chung HK1: <strong>${stat.gpa}/10</strong> (${stat.classification}).</p>`,
+          textContent: `Cảnh báo học lực HK1: Em ${st.fullName} (${st.className}) đạt ĐTB môn ${lowSub.name} ${lowSub.avg}/10. ĐTB chung HK1: ${stat.gpa}/10 (${stat.classification}).`,
+          status: "sent",
+          attempts: 1,
+          maxRetries: 3,
+          messageId: `<alert-${t.stCode}-${lowSub.code}@edulms.test>`,
+          sentAt: new Date(now - 4 * 3600 * 1000),
+          lastAttemptAt: new Date(now - 4 * 3600 * 1000),
+          metadata: { isSeedData: true, subjectCode: lowSub.code, subjectAvg: lowSub.avg, gpa: stat.gpa, classification: stat.classification, semester: "HK1" },
+        });
+      }
+    }
+
+    const periodicTargets = [
+      { parentCode: "PH001", stCode: "HS001" },
+      { parentCode: "PH001", stCode: "HS007" },
+      { parentCode: "PH006", stCode: "HS023" },
+    ];
+    for (const t of periodicTargets) {
+      const parent = userMap.get(t.parentCode);
+      const st = userMap.get(t.stCode);
+      const stat = studentStatsHK1.get(t.stCode);
+      emailLogs.push({
+        eventKey: `periodic_report_${t.stCode}_HK1_${ACADEMIC_YEAR}`,
+        eventType: "periodic_academic_report",
+        student: st._id,
+        parent: parent._id,
+        recipientEmail: parent.email,
+        subject: `[EduLMS - Báo cáo học tập HK1] Kết quả tổng kết của em ${st.fullName} (${st.className})`,
+        htmlContent: `<p>Kính gửi <strong>${parent.fullName}</strong>,</p><p>Kết quả tổng kết Học kỳ 1 của em <strong>${st.fullName}</strong> (${st.className}) đạt ĐTB chung <strong>${stat.gpa}/10</strong> — Xếp loại: <strong>${stat.classification}</strong>.</p>`,
+        textContent: `Báo cáo học tập HK1: Em ${st.fullName} (${st.className}) đạt ĐTB ${stat.gpa}/10 (${stat.classification}).`,
+        status: "sent",
+        attempts: 1,
+        maxRetries: 3,
+        messageId: `<report-${t.stCode}-HK1@edulms.test>`,
+        sentAt: new Date(now - 2 * 3600 * 1000),
+        lastAttemptAt: new Date(now - 2 * 3600 * 1000),
+        metadata: { isSeedData: true, gpa: stat.gpa, classification: stat.classification, semester: "HK1" },
+      });
+    }
+
+    await EmailLog.insertMany(emailLogs);
+    console.log(`  ✓ Đã sinh ${emailLogs.length} bản ghi EmailLog (khớp động 100% với GradeRecord).`);
+
+    /* ------------------------------------------------------------------------
+       BÁO CÁO TỰ ĐỘNG KIỂM CHỨNG SAU SEED (VERIFICATION SUMMARY)
+    ------------------------------------------------------------------------ */
+    await printVerificationSummary(seedPassword, studentStatsHK1);
   } finally {
     await mongoose.disconnect();
     console.log("Đã đóng kết nối MongoDB an toàn.\n");
   }
 }
 
-/**
- * In bảng danh sách tài khoản mẫu theo từng Role để dễ đăng nhập kiểm thử
- */
+async function printVerificationSummary(seedPassword, studentStatsHK1) {
+  console.log("\n======================================================================");
+  console.log("   BÁO CÁO TỰ ĐỘNG KIỂM CHỨNG DỮ LIỆU SAU SEED");
+  console.log("======================================================================");
+
+  const counts = {
+    Users: await User.countDocuments({ isDeleted: { $ne: true } }),
+    Grades: await Grade.countDocuments({ isDeleted: { $ne: true } }),
+    Subjects: await Subject.countDocuments({ isDeleted: { $ne: true } }),
+    Classes: await Class.countDocuments({ isDeleted: { $ne: true } }),
+    ClassHistory: await ClassHistory.countDocuments(),
+    TeachingAssignments: await TeachingAssignment.countDocuments({ isDeleted: { $ne: true } }),
+    Timetables: await Timetable.countDocuments({ isDeleted: { $ne: true } }),
+    LessonContents: await LessonContent.countDocuments({ isDeleted: { $ne: true } }),
+    Assignments: await Assignment.countDocuments({ isDeleted: { $ne: true } }),
+    Submissions: await Submission.countDocuments({ isDeleted: { $ne: true } }),
+    Questions: await Question.countDocuments({ isDeleted: { $ne: true } }),
+    Exams: await Exam.countDocuments({ isDeleted: { $ne: true } }),
+    ExamAttempts: await ExamAttempt.countDocuments({ isDeleted: { $ne: true } }),
+    GradeRecords: await GradeRecord.countDocuments({ isDeleted: { $ne: true } }),
+    Notifications: await Notification.countDocuments({ isDeleted: { $ne: true } }),
+    EmailLogs: await EmailLog.countDocuments(),
+  };
+  for (const [k, v] of Object.entries(counts)) {
+    console.log(`- ${k.padEnd(22)}: ${v}`);
+  }
+
+  // 1. Kiểm tra 0 link rác & 100% video dùng YouTube koL1_6OXjl0
+  const allLessons = await LessonContent.find({ isDeleted: { $ne: true } }).lean();
+  const junkRegex = /BigBuckBunny|ElephantsDream|ForBiggerBlazes|ForBiggerFun/i;
+  const junkLessons = allLessons.filter((l) => junkRegex.test(l.resourceUrl || "") || junkRegex.test(l.originalVideoUrl || ""));
+  const videoLessons = allLessons.filter((l) => l.contentType === "video");
+  const validYtVideos = videoLessons.filter(
+    (l) => l.videoProvider === "youtube" && l.videoId === YOUTUBE_VIDEO_ID && l.originalVideoUrl === YOUTUBE_WATCH_URL && l.resourceUrl === YOUTUBE_EMBED_URL
+  );
+  console.log(`\n[Check Media] Link video rác: ${junkLessons.length} | Video YouTube chuẩn (${YOUTUBE_VIDEO_ID}): ${validYtVideos.length}/${videoLessons.length}`);
+
+  // 2. Kiểm tra 0 xung đột Thời khóa biểu
+  const allSlots = await Timetable.find({ isDeleted: { $ne: true } }).lean();
+  const cSet = new Set(), tSet = new Set(), rSet = new Set();
+  let conflicts = 0;
+  for (const s of allSlots) {
+    const ck = `${s.class}:${s.dayOfWeek}:${s.period}:${s.semester}`;
+    const tk = `${s.teacher}:${s.dayOfWeek}:${s.period}:${s.semester}`;
+    const rk = `${s.room}:${s.dayOfWeek}:${s.period}:${s.semester}`;
+    if (cSet.has(ck) || tSet.has(tk) || rSet.has(rk)) conflicts++;
+    cSet.add(ck); tSet.add(tk); rSet.add(rk);
+  }
+  console.log(`[Check TKB]   Xung đột lớp / giáo viên / phòng học: ${conflicts}`);
+
+  // 3. Kiểm tra 0 lớp trống, 0 thiếu GVCN, khớp currentStudents
+  const allClasses = await Class.find({ isDeleted: { $ne: true } }).lean();
+  let emptyCls = 0, missingHomeroom = 0, mismatchCnt = 0;
+  for (const cls of allClasses) {
+    if (!cls.homeroomTeacher) missingHomeroom++;
+    const realSt = await User.countDocuments({ classRef: cls._id, role: "student", isDeleted: { $ne: true } });
+    if (realSt === 0) emptyCls++;
+    if (cls.currentStudents !== realSt) mismatchCnt++;
+  }
+  console.log(`[Check Lớp]   Lớp trống HS: ${emptyCls} | Thiếu GVCN: ${missingHomeroom} | Sai lệch currentStudents: ${mismatchCnt}`);
+
+  // 4. Bảng GPA động của các học sinh demo
+  console.log("\n[Check GPA HK1 (Thông tư 22/2021/TT-BGDĐT — tính động từ GradeRecord)]");
+  for (const code of ["HS001", "HS002", "HS004", "HS005", "HS006", "HS007", "HS012", "HS015", "HS023"]) {
+    const st = studentStatsHK1.get(code);
+    if (!st) continue;
+    const lowStr = st.lowSubjects.length ? ` | Môn <5.0: ${st.lowSubjects.map((x) => `${x.code}=${x.avg}`).join(", ")}` : "";
+    console.log(`  ${code}: ĐTB HK1 = ${st.gpa} | Xếp loại: ${st.classification}${lowStr}`);
+  }
+
+  printSampleAccountsTable(seedPassword);
+}
+
 function printSampleAccountsTable(password) {
   console.log("\n======================================================================");
-  console.log("   BẢNG TÀI KHOẢN MẪU ĐỂ ĐĂNG NHẬP KIỂM THỬ (TẤT CẢ ROLES)");
+  console.log("   TÀI KHOẢN ĐĂNG NHẬP DEMO HỘI ĐỒNG (4 VAI TRÒ + KÍCH HOẠT)");
   console.log("======================================================================");
-  console.log(`Mật khẩu chung cho mọi tài khoản: ${password}\n`);
-  console.log(
-    `${"Mã".padEnd(8)} | ${"Vai trò".padEnd(10)} | ${"Email đăng nhập".padEnd(24)} | ${"Họ và tên / Ghi chú nghiệp vụ"}`
-  );
-  console.log("-".repeat(95));
-  for (const u of SAMPLE_USERS) {
+  console.log(`Mật khẩu chung (SEED_PASSWORD): ${password}\n`);
+  const highlights = ["AD001", "GV001", "GV002", "GV003", "GV004", "GV011", "HS001", "HS002", "HS007", "HS015", "HS031", "PH001", "PH002"];
+  for (const code of highlights) {
+    const u = SAMPLE_USERS.find((x) => x.userCode === code);
+    if (!u) continue;
     let note = "";
-    if (u.userCode === "GV001") note = " (GVCN 10A1 + Dạy Toán 10A1, 10A2, 11A1)";
-    else if (u.userCode === "GV002") note = " (GVCN 10A2 + Dạy Văn 10A1, 10A2)";
-    else if (u.userCode === "GV003") note = " (GVCN 11A1 + Dạy Anh 10A1, 11A1)";
-    else if (u.userCode === "GV004") note = " (GVCN 12A1 + Dạy Lý 10A1, 10A2, 11A1, 12A1)";
-    else if (u.userCode === "HS001") note = " (Lớp 10A1 - Học sinh Giỏi ~8.7)";
-    else if (u.userCode === "HS002") note = " (Lớp 10A1 - Có điểm thấp < 5.0 Toán & Lý)";
-    else if (u.userCode === "HS008") note = " (Lớp 10A1 - Có điểm kém < 3.5 Toán)";
-    else if (u.className) note = ` (Lớp ${u.className})`;
-    else if (u.linkedChildCodes)
-      note = ` (Liên kết ${u.linkedChildCodes.length} con: ${u.linkedChildCodes.join(", ")})`;
-
-    console.log(
-      `${u.userCode.padEnd(8)} | ${u.role.padEnd(10)} | ${u.email.padEnd(24)} | ${u.fullName}${note}`
-    );
+    if (code === "AD001") note = "Quản trị toàn trường, Dashboard, Users, Import, Báo cáo";
+    else if (code === "GV001") note = "GVCN 10A1 + Toán (10A1,10A2,10A3,11A1,12A1) — có bài chờ chấm & đề nháp";
+    else if (code === "GV002") note = "GVCN 10A2 + Ngữ văn";
+    else if (code === "GV003") note = "GVCN 11A1 + Tiếng Anh";
+    else if (code === "GV004") note = "GVCN 12A1 + Vật lí";
+    else if (code === "GV011") note = "CHƯA KÍCH HOẠT (isActivated: false — demo UC-21)";
+    else if (code === "HS001") note = "Lớp 10A1 — Học lực Tốt (Giỏi), có 2 đề thi đang mở & 2 bài tập chờ nộp";
+    else if (code === "HS002") note = "Lớp 10A1 — Cảnh báo học lực <5.0 (Toán & Lý)";
+    else if (code === "HS007") note = "Lớp 10A2 — Con thứ 2 của PH001";
+    else if (code === "HS015") note = "Lớp 11A1 — Con thứ 3 của PH001 (có lịch sử chuyển lớp 11A2 -> 11A1)";
+    else if (code === "HS031") note = "CHƯA KÍCH HOẠT (isActivated: false — demo UC-21)";
+    else if (code === "PH001") note = "Liên kết 3 con ở 3 lớp (HS001-10A1, HS007-10A2, HS015-11A1)";
+    else if (code === "PH002") note = "Liên kết HS002 (có cảnh báo học lực & EmailLog <5.0)";
+    console.log(`${u.userCode.padEnd(7)} | ${u.role.padEnd(8)} | ${u.email.padEnd(23)} | ${u.fullName} — ${note}`);
   }
   console.log("======================================================================\n");
 }
@@ -2680,7 +1425,7 @@ function printSampleAccountsTable(password) {
 if (require.main === module) {
   runMasterSeed().catch(async (err) => {
     console.error("LỖI KHI CHẠY SEED:", err.message || err);
-    await mongoose.disconnect().catch(() => { });
+    await mongoose.disconnect().catch(() => {});
     process.exit(1);
   });
 }

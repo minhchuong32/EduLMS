@@ -1,0 +1,623 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "userCode": "AD001",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.051Z"
+    },
+    "email": "admin@edulms.test",
+    "fullName": "Nguyễn Quản Trị Hệ Thống",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0901000001",
+    "role": "admin",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.051Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "userCode": "GV001",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.055Z"
+    },
+    "email": "teacher1@edulms.test",
+    "fullName": "Thầy Nguyễn Văn Toán",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000001",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.055Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "userCode": "GV002",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.057Z"
+    },
+    "email": "teacher2@edulms.test",
+    "fullName": "Cô Trần Thị Văn",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000002",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.057Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e1"
+    },
+    "userCode": "GV003",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.059Z"
+    },
+    "email": "teacher3@edulms.test",
+    "fullName": "Thầy Lê Văn Anh",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000003",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.059Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e2"
+    },
+    "userCode": "GV004",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.060Z"
+    },
+    "email": "teacher4@edulms.test",
+    "fullName": "Cô Phạm Thị Lý",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000004",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.060Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e3"
+    },
+    "userCode": "GV005",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.063Z"
+    },
+    "email": "teacher5@edulms.test",
+    "fullName": "Thầy Hoàng Văn Hóa",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000005",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.063Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e4"
+    },
+    "userCode": "GV006",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.065Z"
+    },
+    "email": "teacher6@edulms.test",
+    "fullName": "Cô Vũ Thị Sinh",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000006",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.065Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e5"
+    },
+    "userCode": "GV007",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.067Z"
+    },
+    "email": "teacher7@edulms.test",
+    "fullName": "Thầy Đỗ Văn Sử",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000007",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.067Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e6"
+    },
+    "userCode": "GV008",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.069Z"
+    },
+    "email": "teacher8@edulms.test",
+    "fullName": "Cô Bùi Thị Địa",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000008",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.069Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e7"
+    },
+    "userCode": "GV009",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.070Z"
+    },
+    "email": "teacher9@edulms.test",
+    "fullName": "Thầy Ngô Văn Tin",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0902000009",
+    "role": "teacher",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.070Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "userCode": "HS001",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "10A1",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.074Z"
+    },
+    "email": "student1@edulms.test",
+    "fullName": "Nguyễn Văn An",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000001",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.176Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "userCode": "HS002",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "10A1",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.077Z"
+    },
+    "email": "student2@edulms.test",
+    "fullName": "Trần Thị Bình",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000002",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.185Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "userCode": "HS007",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "10A1",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.080Z"
+    },
+    "email": "student7@edulms.test",
+    "fullName": "Đặng Quốc Bảo",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000007",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.204Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "userCode": "HS008",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "10A1",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.084Z"
+    },
+    "email": "student8@edulms.test",
+    "fullName": "Lý Thanh Thảo",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000008",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.210Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "userCode": "HS003",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "10A2",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.087Z"
+    },
+    "email": "student3@edulms.test",
+    "fullName": "Lê Hoàng Cường",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000003",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.213Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "userCode": "HS009",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "10A2",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.091Z"
+    },
+    "email": "student9@edulms.test",
+    "fullName": "Phan Minh Khang",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000009",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.218Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "userCode": "HS004",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "11A1",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.093Z"
+    },
+    "email": "student4@edulms.test",
+    "fullName": "Phạm Ngọc Dung",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000004",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.240Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9ef"
+    },
+    "userCode": "HS010",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "11A1",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.096Z"
+    },
+    "email": "student10@edulms.test",
+    "fullName": "Trịnh Gia Huy",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000010",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.244Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f0"
+    },
+    "userCode": "HS005",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "11A2",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9fa"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.099Z"
+    },
+    "email": "student5@edulms.test",
+    "fullName": "Hoàng Minh Đức",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000005",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.247Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f1"
+    },
+    "userCode": "HS006",
+    "__v": 0,
+    "childrenRefs": [],
+    "className": "12A1",
+    "classRef": {
+      "$oid": "6b2a7c7d770190ebafa9e9fb"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.102Z"
+    },
+    "email": "student6@edulms.test",
+    "fullName": "Vũ Hải Yến",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0903000006",
+    "role": "student",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.250Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f2"
+    },
+    "userCode": "PH001",
+    "__v": 0,
+    "childrenRefs": [
+      {
+        "$oid": "6b2a7c7d770190ebafa9e9e8"
+      },
+      {
+        "$oid": "6b2a7c7d770190ebafa9e9ec"
+      },
+      {
+        "$oid": "6b2a7c7d770190ebafa9e9ea"
+      }
+    ],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.105Z"
+    },
+    "email": "parent1@edulms.test",
+    "fullName": "Phụ huynh Nguyễn Văn Nam",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0904000001",
+    "role": "parent",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.254Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f3"
+    },
+    "userCode": "PH002",
+    "__v": 0,
+    "childrenRefs": [
+      {
+        "$oid": "6b2a7c7d770190ebafa9e9e9"
+      }
+    ],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.108Z"
+    },
+    "email": "parent2@edulms.test",
+    "fullName": "Phụ huynh Trần Thị Lan",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0904000002",
+    "role": "parent",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.258Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f4"
+    },
+    "userCode": "PH003",
+    "__v": 0,
+    "childrenRefs": [
+      {
+        "$oid": "6b2a7c7d770190ebafa9e9ee"
+      },
+      {
+        "$oid": "6b2a7c7d770190ebafa9e9ed"
+      }
+    ],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.111Z"
+    },
+    "email": "parent3@edulms.test",
+    "fullName": "Phụ huynh Phạm Văn Hùng",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0904000003",
+    "role": "parent",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.259Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9f5"
+    },
+    "userCode": "PH004",
+    "__v": 0,
+    "childrenRefs": [
+      {
+        "$oid": "6b2a7c7d770190ebafa9e9f1"
+      }
+    ],
+    "className": null,
+    "classRef": null,
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.144Z"
+    },
+    "email": "parent4@edulms.test",
+    "fullName": "Phụ huynh Vũ Thị Mai",
+    "isActivated": true,
+    "isDeleted": false,
+    "mustChangePassword": false,
+    "password": "$2b$10$psejfmwwmH2QQJHpuHCyVu4Xd6/gdofOwRZK6R9RaAnrTK9cDjQyy",
+    "phone": "0904000004",
+    "role": "parent",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.260Z"
+    }
+  }
+]

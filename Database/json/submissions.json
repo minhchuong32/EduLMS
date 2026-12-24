@@ -1,0 +1,410 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea5a"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea54"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "HS001_BaiNop.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 210000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c09"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.396Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.396Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.396Z"
+    },
+    "feedback": "Bài làm trình bày rất khoa học, lập luận chặt chẽ và chính xác!",
+    "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "gradedAt": {
+      "$date": "2026-12-22T01:34:53.388Z"
+    },
+    "gradedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "isLate": false,
+    "note": "[SEED] Em Nguyễn Văn An nộp bài tập Chương 1 đúng hạn ạ.",
+    "score": 9,
+    "submittedAt": {
+      "$date": "2026-12-21T13:34:53.388Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.396Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea5b"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea54"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "HS002_BaiNop.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 210000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c0b"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.400Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.400Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.400Z"
+    },
+    "feedback": "",
+    "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "gradedAt": null,
+    "gradedBy": null,
+    "isDeleted": false,
+    "isLate": false,
+    "note": "[SEED] Em Trần Thị Bình nộp bài tập Chương 1.",
+    "score": null,
+    "submittedAt": {
+      "$date": "2026-12-22T07:34:53.388Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.400Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea5c"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea54"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "HS007_BaiNop.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 210000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c0d"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.403Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.403Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.403Z"
+    },
+    "feedback": "",
+    "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "gradedAt": null,
+    "gradedBy": null,
+    "isDeleted": false,
+    "isLate": false,
+    "note": "[SEED] Em Đặng Quốc Bảo nộp bài tập Chương 1.",
+    "score": null,
+    "submittedAt": {
+      "$date": "2026-12-22T09:34:53.388Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.403Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea5d"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea55"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "HS001_BaiNop.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 210000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c0f"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.407Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.407Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.407Z"
+    },
+    "feedback": "Vẽ miền nghiệm chính xác, kết luận đúng giá trị tối ưu.",
+    "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "gradedAt": {
+      "$date": "2026-12-20T13:34:53.388Z"
+    },
+    "gradedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "isLate": false,
+    "note": "[SEED] Bài nộp đúng hạn trước ngày khóa.",
+    "score": 8.5,
+    "submittedAt": {
+      "$date": "2026-12-18T13:34:53.388Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.407Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea5e"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea55"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "HS002_BaiNop.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 210000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c11"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.410Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.410Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.410Z"
+    },
+    "feedback": "",
+    "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "gradedAt": null,
+    "gradedBy": null,
+    "isDeleted": false,
+    "isLate": true,
+    "note": "[SEED] Em nộp trễ do bổ sung hình vẽ miền nghiệm.",
+    "score": null,
+    "submittedAt": {
+      "$date": "2026-12-21T13:34:53.388Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.410Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea5f"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea55"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "HS008_BaiNop.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 210000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c13"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.412Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.412Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.412Z"
+    },
+    "feedback": "Nộp bài trễ hạn, còn sai sót khi xác định tọa độ đỉnh miền nghiệm.",
+    "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "gradedAt": {
+      "$date": "2026-12-22T03:34:53.388Z"
+    },
+    "gradedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9df"
+    },
+    "isDeleted": false,
+    "isLate": true,
+    "note": "[SEED] Em Lý Thanh Thảo nộp bài trễ hạn.",
+    "score": 4,
+    "submittedAt": {
+      "$date": "2026-12-21T17:34:53.388Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.412Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea60"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea56"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "HS001_BaiNop.pdf",
+        "url": "https://calibre-ebook.com/downloads/demos/demo.docx",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 210000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c15"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.414Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.414Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.414Z"
+    },
+    "feedback": "Cảm thụ văn học tốt, dẫn chứng chọn lọc.",
+    "fileUrl": "https://calibre-ebook.com/downloads/demos/demo.docx",
+    "gradedAt": {
+      "$date": "2026-12-22T11:34:53.388Z"
+    },
+    "gradedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9e0"
+    },
+    "isDeleted": false,
+    "isLate": false,
+    "note": "[SEED] Bài nghị luận văn học của Nguyễn Văn An.",
+    "score": 8,
+    "submittedAt": {
+      "$date": "2026-12-22T03:34:53.388Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.414Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea61"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "assignment": {
+      "$oid": "6b2a7c7d770190ebafa9ea58"
+    },
+    "__v": 0,
+    "attachments": [
+      {
+        "name": "HS003_BaiNop.pdf",
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "publicId": "",
+        "resourceType": "raw",
+        "fileType": "document",
+        "fileSize": 210000,
+        "format": "pdf",
+        "_id": {
+          "$oid": "6b2a7c7dbe58eca4f4537c17"
+        },
+        "createdAt": {
+          "$date": "2026-12-22T13:34:53.416Z"
+        },
+        "updatedAt": {
+          "$date": "2026-12-22T13:34:53.416Z"
+        }
+      }
+    ],
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.416Z"
+    },
+    "feedback": "",
+    "fileUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "gradedAt": null,
+    "gradedBy": null,
+    "isDeleted": false,
+    "isLate": false,
+    "note": "[SEED] Em Lê Hoàng Cường lớp 10A2 nộp bài.",
+    "score": null,
+    "submittedAt": {
+      "$date": "2026-12-22T08:34:53.388Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.416Z"
+    }
+  }
+]

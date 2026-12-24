@@ -293,7 +293,7 @@ Các URL staging hiện tại:
 | ---------------- | ------------------------------------------------- |
 | **Frontend**     | `https://edu-lms-n34z.vercel.app/`                |
 | **Backend API**  | `https://edulms-backend-709y.onrender.com/api/v1` |
-| **Health check** | `https://edulms-backend-709y.onrender.com/health` |
+| **Health check** | `https://edulms-backend-709y.onrender.com/api/v1/health` |
 
 
 ## Quy trình deploy
@@ -302,7 +302,79 @@ Các URL staging hiện tại:
 3. Render và Vercel tự deploy lên staging sau vài phút.
 4. Không push trực tiếp vào `dev` hoặc `main`.
 
-## Seed dữ liệu staging (env example)
+## 🌱 Hướng dẫn chạy Seed dữ liệu mẫu
+
+Script seed (`edulms-backend/src/scripts/seed.js`) hỗ trợ **idempotent upsert** (chạy lặp lại không trùng dữ liệu) và tự động in báo cáo kiểm chứng sau khi nạp (51 tài khoản, 3 khối, 10 môn, 7 lớp, 84 tiết TKB 0 xung đột, 30 bài giảng, 14 bài tập, 20 bài nộp, 48 câu hỏi, 6 đề thi, 1044 đầu điểm chuẩn Thông tư 22, 28 thông báo, 9 email log).
+
+### 1. Chạy Seed ở môi trường Local / Dev / Staging
+*(Bắt buộc `NODE_ENV !== production`, tên database trong `MONGO_URI` kết thúc bằng `_local`, `_staging`, `_dev` hoặc `_test`, và có biến `SEED_PASSWORD`.)*
+
+```bash
+cd edulms-backend
+
+# Kiểm tra schema (không ghi DB)
+npm run seed:dry-run
+
+# Nạp dữ liệu mẫu (idempotent — giữ dữ liệu cũ, chỉ cập nhật/thêm mới)
+npm run seed
+
+# Xóa sạch dữ liệu cũ và nạp lại toàn bộ từ đầu
+node src/scripts/seed.js --reset
+```
+
+### 2. Chạy Seed trong Docker
+```bash
+# Nạp mới / cập nhật dữ liệu mẫu
+docker compose exec -e SEED_PASSWORD="<mat_khau_tai_khoan_mau>" backend node src/scripts/seed.js
+
+# Xóa sạch dữ liệu cũ và nạp lại từ đầu
+docker compose exec -e SEED_PASSWORD="<mat_khau_tai_khoan_mau>" backend node src/scripts/seed.js --reset
+```
+
+### 3. Nạp / Cập nhật dữ liệu mẫu lên MongoDB Atlas (Staging / Production Demo)
+Sử dụng script riêng `seed-prod-demo.js` với cơ chế bảo vệ **2 lớp xác nhận** (`ALLOW_PROD_DEMO_SEED=YES` và `--confirm-prod-demo`), yêu cầu `SEED_PASSWORD` tối thiểu 8 ký tự và IP máy chạy đã được whitelist trên MongoDB Atlas:
+
+**Windows (PowerShell):**
+```powershell
+cd edulms-backend
+$env:MONGO_URI = "mongodb+srv://<db_user>:<db_password>@<cluster_host>/<db_name>?retryWrites=true&w=majority"
+$env:SEED_PASSWORD = "<MatKhauDemoItNhat8KyTu>"
+$env:ALLOW_PROD_DEMO_SEED = "YES"
+
+# Nạp/cập nhật không xóa dữ liệu hiện có:
+node src/scripts/seed-prod-demo.js --confirm-prod-demo
+
+# Hoặc xóa sạch dữ liệu cũ và nạp lại toàn bộ bộ dữ liệu mới:
+node src/scripts/seed-prod-demo.js --confirm-prod-demo --reset --confirm-reset
+
+# Xóa biến môi trường chứa thông tin nhạy cảm sau khi chạy xong
+Remove-Item Env:MONGO_URI, Env:SEED_PASSWORD, Env:ALLOW_PROD_DEMO_SEED
+```
+
+**Linux / macOS (Bash):**
+```bash
+cd edulms-backend
+export MONGO_URI="mongodb+srv://<db_user>:<db_password>@<cluster_host>/<db_name>?retryWrites=true&w=majority"
+export SEED_PASSWORD="<MatKhauDemoItNhat8KyTu>"
+export ALLOW_PROD_DEMO_SEED="YES"
+
+node src/scripts/seed-prod-demo.js --confirm-prod-demo --reset --confirm-reset
+
+unset MONGO_URI SEED_PASSWORD ALLOW_PROD_DEMO_SEED
+```
+
+### 4. Danh sách tài khoản mẫu nổi bật sau khi Seed
+*(Mật khẩu chung lấy theo `SEED_PASSWORD` bạn truyền khi chạy seed)*
+
+| Mã | Vai trò | Email | Mô tả / Kịch bản kiểm thử |
+| --- | --- | --- | --- |
+| `AD001` | Admin | `admin@edulms.test` | Quản trị toàn trường, Dashboard, Users, Import Excel, Báo cáo |
+| `GV001` | Giáo viên | `teacher1@edulms.test` | GVCN 10A1 + dạy Toán 5 lớp, có bài chờ chấm & đề nháp |
+| `HS001` | Học sinh | `student1@edulms.test` | Lớp 10A1, học lực Tốt, có 2 đề thi đang mở & 2 bài tập chờ nộp |
+| `HS002` | Học sinh | `student2@edulms.test` | Lớp 10A1, có cảnh báo môn `< 5.0` (Toán & Vật lí) |
+| `PH001` | Phụ huynh | `parent1@edulms.test` | Liên kết 3 con ở 3 lớp (`HS001`, `HS007`, `HS015`) |
+| `PH002` | Phụ huynh | `parent2@edulms.test` | Liên kết `HS002` (có thông báo & EmailLog cảnh báo học lực) |
+| `GV011` / `HS031` | GV / HS | `teacher.new@edulms.test` / `student.new@edulms.test` | Tài khoản **chưa kích hoạt** (`isActivated: false`) để demo `/activate` |
 
 ---
 
@@ -385,12 +457,12 @@ docker compose up --build -d
 # Đợi backend kết nối MongoDB xong (thấy log "connected" thì Ctrl+C để thoát)
 docker compose logs -f backend
 
-# Nạp dữ liệu mẫu
-docker compose exec -e SEED_PASSWORD="<mat_khau_tai_khoan_mau>" backend npm run seed -- --force
+# Nạp dữ liệu mẫu (dùng --reset để xóa sạch dữ liệu cũ và nạp lại từ đầu)
+docker compose exec -e SEED_PASSWORD="<mat_khau_tai_khoan_mau>" backend node src/scripts/seed.js --reset
 ```
 
 - `SEED_PASSWORD`: mật khẩu dùng cho các tài khoản mẫu, bạn tự chọn.
-- `--force`: xóa dữ liệu cũ rồi tạo lại, **chỉ dùng ở môi trường dev**.
+- `--reset`: xóa dữ liệu cũ rồi tạo lại, **chỉ dùng ở môi trường dev**.
 
 Sau đó truy cập:
 
@@ -418,7 +490,7 @@ Mã nguồn được ánh xạ vào container nên sửa code là tự cập nh�
 | Thêm/sửa package trong `package.json` | `docker compose up --build -d` |
 | Sửa `Dockerfile` hoặc `docker-compose.yml` | `docker compose up --build -d` |
 | Sửa `.env` | `docker compose up -d --force-recreate` |
-| Chỉ cần nạp lại dữ liệu mẫu | `docker compose exec -e SEED_PASSWORD="..." backend npm run seed -- --force` |
+| Chỉ cần nạp lại dữ liệu mẫu | `docker compose exec -e SEED_PASSWORD="..." backend node src/scripts/seed.js --reset` |
 
 Cài package mới nên chạy trong container:
 ```bash
@@ -435,7 +507,7 @@ docker compose down -v              # xóa container, network và volume (MẤT 
 docker compose build --no-cache     # build lại image không dùng cache
 docker compose up -d
 docker compose logs -f backend      # đợi backend kết nối DB
-docker compose exec -e SEED_PASSWORD="<mat_khau_tai_khoan_mau>" backend npm run seed -- --force
+docker compose exec -e SEED_PASSWORD="<mat_khau_tai_khoan_mau>" backend node src/scripts/seed.js --reset
 ```
 
 ### 6. Xử lý sự cố thường gặp

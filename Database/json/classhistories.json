@@ -1,0 +1,282 @@
+[
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9fd"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e8"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.180Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.180Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 10A1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.180Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9fe"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9e9"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.187Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.187Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 10A1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.187Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9e9ff"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ea"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.208Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.208Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 10A1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.208Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea00"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9f6"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9eb"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.211Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.211Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 10A1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.211Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea01"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ec"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.216Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.216Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 10A2",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.216Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea02"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9f7"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ed"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.238Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.238Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 10A2",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.238Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea03"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ee"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.242Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.242Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 11A1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.242Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea04"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9f9"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9ef"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.245Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.245Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 11A1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.245Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea05"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9fa"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9f0"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.248Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.248Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 11A2",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.248Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b2a7c7d770190ebafa9ea06"
+    },
+    "toClass": {
+      "$oid": "6b2a7c7d770190ebafa9e9fb"
+    },
+    "student": {
+      "$oid": "6b2a7c7d770190ebafa9e9f1"
+    },
+    "academicYear": "2025-2026",
+    "action": "ASSIGN",
+    "__v": 0,
+    "changedAt": {
+      "$date": "2026-12-22T13:34:53.252Z"
+    },
+    "changedBy": {
+      "$oid": "6b2a7c7d770190ebafa9e9de"
+    },
+    "createdAt": {
+      "$date": "2026-12-22T13:34:53.252Z"
+    },
+    "fromClass": null,
+    "note": "[SEED] Xếp lớp đầu năm học 2025-2026 vào lớp 12A1",
+    "updatedAt": {
+      "$date": "2026-12-22T13:34:53.252Z"
+    }
+  }
+]
