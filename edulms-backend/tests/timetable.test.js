@@ -658,4 +658,304 @@ describe("Timetable Schema & API Unit & Integration Tests", () => {
       expect(Timetable.insertMany).toHaveBeenCalled();
     });
   });
+
+  /* ===================================================
+     7. HOÁN ĐỔI 2 TIẾT THỜI KHÓA BIỂU (DRAG & DROP SWAP)
+  =================================================== */
+  describe("Hoán đổi 2 tiết thời khóa biểu (Drag & Drop Swap)", () => {
+    it("từ chối khi thiếu ID hoặc truyền 2 ID trùng nhau", async () => {
+      const resSame = await request(app)
+        .post("/api/v1/academic/timetables/swap")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ sourceId: "tt_1", targetId: "tt_1" });
+
+      expect(resSame.status).toBe(400);
+      expect(resSame.body.success).toBe(false);
+    });
+
+    it("từ chối giáo viên và học sinh hoán đổi lịch (403)", async () => {
+      const resTeacher = await request(app)
+        .post("/api/v1/academic/timetables/swap")
+        .set("Authorization", `Bearer ${teacherToken}`)
+        .send({ sourceId: "tt_1", targetId: "tt_2" });
+      expect(resTeacher.status).toBe(403);
+
+      const resStudent = await request(app)
+        .post("/api/v1/academic/timetables/swap")
+        .set("Authorization", `Bearer ${studentToken}`)
+        .send({ sourceId: "tt_1", targetId: "tt_2" });
+      expect(resStudent.status).toBe(403);
+    });
+
+    it("từ chối hoán đổi 2 tiết khác năm học hoặc khác học kỳ (HK1 vs HK2)", async () => {
+      Timetable.findOne
+        .mockResolvedValueOnce({
+          _id: "tt_1",
+          class: "cls_10a1",
+          teacher: "t_1",
+          dayOfWeek: 2,
+          period: 1,
+          academicYear: "2025-2026",
+          semester: "HK1",
+        })
+        .mockResolvedValueOnce({
+          _id: "tt_2",
+          class: "cls_10a1",
+          teacher: "t_2",
+          dayOfWeek: 3,
+          period: 2,
+          academicYear: "2024-2025",
+          semester: "HK1",
+        });
+
+      const resDiffYear = await request(app)
+        .post("/api/v1/academic/timetables/swap")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ sourceId: "tt_1", targetId: "tt_2" });
+      expect(resDiffYear.status).toBe(400);
+      expect(resDiffYear.body.message).toMatch(/khác năm học/);
+
+      Timetable.findOne
+        .mockResolvedValueOnce({
+          _id: "tt_1",
+          class: "cls_10a1",
+          teacher: "t_1",
+          dayOfWeek: 2,
+          period: 1,
+          academicYear: "2025-2026",
+          semester: "HK1",
+        })
+        .mockResolvedValueOnce({
+          _id: "tt_2",
+          class: "cls_10a1",
+          teacher: "t_2",
+          dayOfWeek: 3,
+          period: 2,
+          academicYear: "2025-2026",
+          semester: "HK2",
+        });
+
+      const resDiffSem = await request(app)
+        .post("/api/v1/academic/timetables/swap")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ sourceId: "tt_1", targetId: "tt_2" });
+      expect(resDiffSem.status).toBe(400);
+      expect(resDiffSem.body.message).toMatch(/khác học kỳ/);
+    });
+
+    it("chặn hoán đổi khi giáo viên bị trùng lịch ở tiết đích", async () => {
+      Timetable.findOne
+        .mockResolvedValueOnce({
+          _id: "tt_1",
+          class: "cls_10a1",
+          teacher: "t_1",
+          dayOfWeek: 2,
+          period: 1,
+          academicYear: "2025-2026",
+          semester: "CaNam",
+          save: jest.fn(),
+        })
+        .mockResolvedValueOnce({
+          _id: "tt_2",
+          class: "cls_10a1",
+          teacher: "t_2",
+          dayOfWeek: 3,
+          period: 2,
+          academicYear: "2025-2026",
+          semester: "CaNam",
+          save: jest.fn(),
+        })
+        .mockReturnValueOnce(
+          createQueryMock({
+            _id: "tt_conflict",
+            teacher: { fullName: "Thầy Toán" },
+            class: { name: "10A2" },
+            subject: { name: "Toán học" },
+          })
+        )
+        .mockReturnValueOnce(createQueryMock(null))
+        .mockReturnValueOnce(createQueryMock(null));
+
+      const res = await request(app)
+        .post("/api/v1/academic/timetables/swap")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ sourceId: "tt_1", targetId: "tt_2" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toMatch(/Thầy Toán đã có lịch dạy lớp 10A2/);
+    });
+
+    it("cho phép Admin hoán đổi 2 tiết hợp lệ khi không có xung đột", async () => {
+      const source = {
+        _id: "tt_1",
+        class: "cls_10a1",
+        teacher: "t_1",
+        dayOfWeek: 2,
+        period: 1,
+        academicYear: "2025-2026",
+        semester: "CaNam",
+        save: jest.fn().mockResolvedValue(true),
+      };
+      const target = {
+        _id: "tt_2",
+        class: "cls_10a1",
+        teacher: "t_2",
+        dayOfWeek: 4,
+        period: 3,
+        academicYear: "2025-2026",
+        semester: "CaNam",
+        save: jest.fn().mockResolvedValue(true),
+      };
+
+      Timetable.findOne
+        .mockResolvedValueOnce(source)
+        .mockResolvedValueOnce(target)
+        .mockReturnValueOnce(createQueryMock(null))
+        .mockReturnValueOnce(createQueryMock(null))
+        .mockReturnValueOnce(createQueryMock(null))
+        .mockReturnValueOnce(createQueryMock(null))
+        .mockReturnValueOnce(createQueryMock({ _id: "tt_1", dayOfWeek: 4, period: 3 }))
+        .mockReturnValueOnce(createQueryMock({ _id: "tt_2", dayOfWeek: 2, period: 1 }));
+
+      const res = await request(app)
+        .post("/api/v1/academic/timetables/swap")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ sourceId: "tt_1", targetId: "tt_2" });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(source.dayOfWeek).toBe(4);
+      expect(source.period).toBe(3);
+      expect(target.dayOfWeek).toBe(2);
+      expect(target.period).toBe(1);
+      expect(source.save).toHaveBeenCalled();
+      expect(target.save).toHaveBeenCalled();
+    });
+  });
+
+  /* ===================================================
+     8. TỰ ĐỘNG TẠO THỜI KHÓA BIỂU (AUTO-GENERATE)
+  =================================================== */
+  describe("Tự động tạo thời khóa biểu từ phân công giảng dạy (Auto-Generate)", () => {
+    it("từ chối giáo viên và học sinh gọi API tạo TKB tự động (403)", async () => {
+      const resTeacher = await request(app)
+        .post("/api/v1/academic/timetables/auto-generate")
+        .set("Authorization", `Bearer ${teacherToken}`)
+        .send({ academicYear: "2025-2026", semester: "CaNam" });
+      expect(resTeacher.status).toBe(403);
+
+      const resStudent = await request(app)
+        .post("/api/v1/academic/timetables/auto-generate")
+        .set("Authorization", `Bearer ${studentToken}`)
+        .send({ academicYear: "2025-2026", semester: "CaNam" });
+      expect(resStudent.status).toBe(403);
+    });
+
+    it("từ chối khi không có phân công giảng dạy nào phù hợp", async () => {
+      TeachingAssignment.find.mockReturnValue(createQueryMock([]));
+
+      const res = await request(app)
+        .post("/api/v1/academic/timetables/auto-generate")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ academicYear: "2025-2026", semester: "CaNam" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toMatch(/Không tìm thấy phân công giảng dạy/);
+    });
+
+    it("tạo thời khóa biểu tự động ưu tiên tiết đôi, không trùng giáo viên/lớp", async () => {
+      TeachingAssignment.find.mockReturnValue(
+        createQueryMock([
+          {
+            _id: "ta_toan_10a1",
+            class: { _id: "cls_10a1", name: "10A1", room: "P.101" },
+            subject: { _id: "sub_toan", name: "Toán học", code: "TOAN", periodsPerWeek: 4 },
+            teacher: { _id: "t_1", fullName: "Thầy Toán" },
+            periodsPerWeek: 4,
+          },
+          {
+            _id: "ta_toan_10a2",
+            class: { _id: "cls_10a2", name: "10A2", room: "P.102" },
+            subject: { _id: "sub_toan", name: "Toán học", code: "TOAN", periodsPerWeek: 4 },
+            teacher: { _id: "t_1", fullName: "Thầy Toán" },
+            periodsPerWeek: 4,
+          },
+        ])
+      );
+
+      Timetable.find
+        .mockReturnValueOnce(createQueryMock([{ _id: "old_1" }]))
+        .mockReturnValueOnce(createQueryMock([]));
+      Timetable.updateMany.mockResolvedValue({ modifiedCount: 1 });
+      Timetable.insertMany.mockResolvedValue([]);
+
+      const res = await request(app)
+        .post("/api/v1/academic/timetables/auto-generate")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          academicYear: "2025-2026",
+          semester: "CaNam",
+          replaceExisting: true,
+          includeAfternoon: true,
+          includeSaturday: true,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.totalAssignments).toBe(2);
+      expect(res.body.data.totalScheduled).toBe(8);
+      expect(res.body.data.replacedCount).toBe(1);
+      expect(res.body.data.unscheduled).toHaveLength(0);
+
+      const insertedDocs = Timetable.insertMany.mock.calls[0][0];
+      expect(insertedDocs).toHaveLength(8);
+      const teacherKeys = new Set();
+      const classKeys = new Set();
+      for (const doc of insertedDocs) {
+        const tk = `${doc.teacher}-${doc.dayOfWeek}-${doc.period}`;
+        const ck = `${doc.class}-${doc.dayOfWeek}-${doc.period}`;
+        expect(teacherKeys.has(tk)).toBe(false);
+        expect(classKeys.has(ck)).toBe(false);
+        teacherKeys.add(tk);
+        classKeys.add(ck);
+      }
+      expect(Timetable.updateMany).toHaveBeenCalled();
+    });
+
+    it("báo cáo đúng các tiết chưa xếp được khi vượt sức chứa buổi học", async () => {
+      TeachingAssignment.find.mockReturnValue(
+        createQueryMock([
+          {
+            _id: "ta_over",
+            class: { _id: "cls_10a1", name: "10A1", room: "P.101" },
+            subject: { _id: "sub_toan", name: "Toán học", code: "TOAN", periodsPerWeek: 30 },
+            teacher: { _id: "t_1", fullName: "Thầy Toán" },
+            periodsPerWeek: 30,
+          },
+        ])
+      );
+
+      Timetable.find.mockReturnValueOnce(createQueryMock([]));
+      Timetable.insertMany.mockResolvedValue([]);
+
+      const res = await request(app)
+        .post("/api/v1/academic/timetables/auto-generate")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          academicYear: "2025-2026",
+          semester: "CaNam",
+          replaceExisting: false,
+          includeAfternoon: false,
+          includeSaturday: false,
+          maxPeriodsPerSession: 2,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.totalScheduled).toBe(10);
+      expect(res.body.data.unscheduled).toHaveLength(1);
+      expect(res.body.data.unscheduled[0].missingPeriods).toBe(20);
+    });
+  });
 });
