@@ -4,6 +4,42 @@ const Class = require("../models/Class");
 const Subject = require("../models/Subject");
 const User = require("../models/User");
 
+/* ============================================================================
+   HẰNG SỐ CẤU HÌNH THỜI KHÓA BIỂU & TẠO LỊCH TỰ ĐỘNG (Dễ dàng tùy chỉnh)
+============================================================================ */
+// Phạm vi thứ trong tuần (2 = Thứ Hai, ..., 7 = Thứ Bảy, 8 = Chủ Nhật)
+const TIMETABLE_MIN_DAY = 2;
+const TIMETABLE_MAX_DAY = 8;
+const AUTO_GEN_MAX_DAY_WITH_SATURDAY = 7; // Thứ Hai -> Thứ Bảy
+const AUTO_GEN_MAX_DAY_WITHOUT_SATURDAY = 6; // Thứ Hai -> Thứ Sáu
+
+// Phạm vi tiết học: Buổi sáng đủ 5 tiết (1-5), Buổi chiều đủ 5 tiết (6-10)
+const MORNING_START_PERIOD = 1;
+const MORNING_END_PERIOD = 5;
+const AFTERNOON_START_PERIOD = 6;
+const AFTERNOON_END_PERIOD = 10;
+
+// Cặp tiết đôi liên tiếp ưu tiên (sáng: 1-2, 3-4, 4-5; chiều: 6-7, 8-9, 9-10)
+const MORNING_DOUBLE_PERIOD_PAIRS = [
+  [1, 2],
+  [3, 4],
+  [4, 5],
+];
+const AFTERNOON_DOUBLE_PERIOD_PAIRS = [
+  [6, 7],
+  [8, 9],
+  [9, 10],
+];
+
+// Cấu hình mặc định cho thuật toán tạo thời khóa biểu tự động
+const DEFAULT_ACADEMIC_YEAR = "2025-2026";
+const DEFAULT_SEMESTER = "CaNam";
+const DEFAULT_MAX_PERIODS_PER_SESSION = 2; // Tối đa số tiết/buổi cho 1 môn của 1 lớp
+const DEFAULT_PRIORITY_SUBJECT_CODES = ["TIN", "QP", "TOAN", "VAN", "ANH", "AV"];
+const DEFAULT_INCLUDE_AFTERNOON = true;
+const DEFAULT_INCLUDE_SATURDAY = true;
+const DEFAULT_REPLACE_EXISTING = true;
+
 /**
  * Lấy danh sách các học kỳ có khả năng xung đột thời gian
  */
@@ -25,7 +61,7 @@ const getDayLabel = (dayOfWeek) => {
  * Định dạng lưới thời khóa biểu tuần (2D Grid: Thứ 2-8 x Tiết 1-10)
  */
 const formatWeeklyGrid = (slots = []) => {
-  const days = [2, 3, 4, 5, 6, 7];
+  const days = [2, 3, 4, 5, 6, 7, 8];
   const grid = {};
 
   days.forEach((day) => {
@@ -60,10 +96,17 @@ const checkTimetableConflict = async ({
   academicYear,
   semester = "CaNam",
   excludeId = null,
+  excludeIds = null,
 }) => {
   const conflictingSemesters = getConflictingSemesters(semester);
   const numDay = Number(dayOfWeek);
   const numPeriod = Number(period);
+
+  const normalizedExcludeIds = Array.isArray(excludeIds)
+    ? excludeIds.filter(Boolean)
+    : excludeId
+      ? [excludeId]
+      : [];
 
   const baseFilter = {
     academicYear: academicYear?.trim(),
@@ -71,7 +114,11 @@ const checkTimetableConflict = async ({
     dayOfWeek: numDay,
     period: numPeriod,
     isDeleted: false,
-    ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+    ...(normalizedExcludeIds.length === 1
+      ? { _id: { $ne: normalizedExcludeIds[0] } }
+      : normalizedExcludeIds.length > 1
+        ? { _id: { $nin: normalizedExcludeIds } }
+        : {}),
   };
 
   // 1. Kiểm tra trùng tiết của Giáo viên
@@ -820,6 +867,449 @@ const batchCreateOrUpdateTimetable = async ({
   return await getClassTimetable(classId, { academicYear, semester });
 };
 
+/**
+ * Hoán đổi vị trí (thứ & tiết) giữa hai ô thời khóa biểu, kiểm tra xung đột cho cả hai
+ */
+const swapTimetableEntries = async ({ sourceId, targetId }) => {
+  if (!sourceId || !targetId || String(sourceId) === String(targetId)) {
+    const error = new Error("Cần chọn hai tiết thời khóa biểu khác nhau để hoán đổi!");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const [source, target] = await Promise.all([
+    Timetable.findOne({ _id: sourceId, isDeleted: false }),
+    Timetable.findOne({ _id: targetId, isDeleted: false }),
+  ]);
+
+  if (!source || !target) {
+    const error = new Error("Không tìm thấy tiết thời khóa biểu cần hoán đổi!");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (source.academicYear !== target.academicYear) {
+    const error = new Error("Không thể hoán đổi hai tiết khác năm học!");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (
+    source.semester !== target.semester &&
+    source.semester !== "CaNam" &&
+    target.semester !== "CaNam"
+  ) {
+    const error = new Error("Không thể hoán đổi hai tiết khác học kỳ!");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (
+    Number(source.dayOfWeek) === Number(target.dayOfWeek) &&
+    Number(source.period) === Number(target.period)
+  ) {
+    const [sameSource, sameTarget] = await Promise.all([
+      getTimetableById(source._id),
+      getTimetableById(target._id),
+    ]);
+    return {
+      source: sameSource,
+      target: sameTarget,
+    };
+  }
+
+  const excludeIds = [source._id, target._id];
+
+  const [sourceAtTargetConflict, targetAtSourceConflict] = await Promise.all([
+    checkTimetableConflict({
+      class: source.class,
+      teacher: source.teacher,
+      dayOfWeek: target.dayOfWeek,
+      period: target.period,
+      academicYear: source.academicYear,
+      semester: source.semester,
+      excludeIds,
+    }),
+    checkTimetableConflict({
+      class: target.class,
+      teacher: target.teacher,
+      dayOfWeek: source.dayOfWeek,
+      period: source.period,
+      academicYear: target.academicYear,
+      semester: target.semester,
+      excludeIds,
+    }),
+  ]);
+
+  if (sourceAtTargetConflict.hasConflict) {
+    const error = new Error(sourceAtTargetConflict.message);
+    error.statusCode = 400;
+    error.conflictType = sourceAtTargetConflict.type;
+    throw error;
+  }
+
+  if (targetAtSourceConflict.hasConflict) {
+    const error = new Error(targetAtSourceConflict.message);
+    error.statusCode = 400;
+    error.conflictType = targetAtSourceConflict.type;
+    throw error;
+  }
+
+  const origSourceDay = source.dayOfWeek;
+  const origSourcePeriod = source.period;
+  source.dayOfWeek = target.dayOfWeek;
+  source.period = target.period;
+  target.dayOfWeek = origSourceDay;
+  target.period = origSourcePeriod;
+
+  await Promise.all([source.save(), target.save()]);
+
+  const [updatedSource, updatedTarget] = await Promise.all([
+    getTimetableById(source._id),
+    getTimetableById(target._id),
+  ]);
+
+  return {
+    source: updatedSource,
+    target: updatedTarget,
+  };
+};
+
+/**
+ * Xáo trộn ngẫu nhiên mảng theo thuật toán Fisher-Yates
+ */
+const shuffleArray = (arr) => {
+  const result = [...arr];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+
+/**
+ * Tạo danh sách các cặp tiết đôi hợp lệ trong tuần
+ * Dùng hằng số MORNING_DOUBLE_PERIOD_PAIRS (1-5) và AFTERNOON_DOUBLE_PERIOD_PAIRS (6-10)
+ */
+const buildDoublePeriodSlots = ({
+  includeAfternoon = DEFAULT_INCLUDE_AFTERNOON,
+  includeSaturday = DEFAULT_INCLUDE_SATURDAY,
+} = {}) => {
+  const maxDay = includeSaturday
+    ? AUTO_GEN_MAX_DAY_WITH_SATURDAY
+    : AUTO_GEN_MAX_DAY_WITHOUT_SATURDAY;
+  const pairs = includeAfternoon
+    ? [...MORNING_DOUBLE_PERIOD_PAIRS, ...AFTERNOON_DOUBLE_PERIOD_PAIRS]
+    : [...MORNING_DOUBLE_PERIOD_PAIRS];
+
+  const slots = [];
+  for (let dayOfWeek = TIMETABLE_MIN_DAY; dayOfWeek <= maxDay; dayOfWeek++) {
+    for (const [period1, period2] of pairs) {
+      slots.push({ dayOfWeek, period1, period2 });
+    }
+  }
+  return slots;
+};
+
+/**
+ * Tạo danh sách các tiết lẻ hợp lệ trong tuần
+ * Sáng: đủ 5 tiết (1-5) — Chiều: đủ 5 tiết (6-10)
+ */
+const buildSinglePeriodSlots = ({
+  includeAfternoon = DEFAULT_INCLUDE_AFTERNOON,
+  includeSaturday = DEFAULT_INCLUDE_SATURDAY,
+  maxAfternoonPeriod = AFTERNOON_END_PERIOD,
+} = {}) => {
+  const maxDay = includeSaturday
+    ? AUTO_GEN_MAX_DAY_WITH_SATURDAY
+    : AUTO_GEN_MAX_DAY_WITHOUT_SATURDAY;
+  const maxPeriod = includeAfternoon ? maxAfternoonPeriod : MORNING_END_PERIOD;
+
+  const slots = [];
+  for (let dayOfWeek = TIMETABLE_MIN_DAY; dayOfWeek <= maxDay; dayOfWeek++) {
+    for (let period = MORNING_START_PERIOD; period <= maxPeriod; period++) {
+      slots.push({ dayOfWeek, period });
+    }
+  }
+  return slots;
+};
+
+/**
+ * Xác định buổi học: 0 = Sáng (tiết 1-5), 1 = Chiều (tiết 6-10)
+ */
+const getSessionIndex = (period) => (Number(period) <= MORNING_END_PERIOD ? 0 : 1);
+
+/**
+ * Tự động tạo thời khóa biểu từ danh sách TeachingAssignment (thuật toán cải tiến từ TaoThoiKhoaBieu)
+ * - Hỗ trợ đủ 5 tiết sáng (1-5) và đủ 5 tiết chiều (6-10)
+ * - Ưu tiên xếp tiết đôi cho các môn ưu tiên (DEFAULT_PRIORITY_SUBJECT_CODES)
+ * - Giới hạn tối đa maxPeriodsPerSession (mặc định 2) tiết/buổi cho từng (lớp, môn)
+ * - Kiểm tra trùng lịch lớp và trùng lịch giáo viên trong bộ nhớ (O(1))
+ * - Hỗ trợ tạo cho 1 lớp cụ thể hoặc toàn bộ các lớp
+ */
+const autoGenerateTimetable = async ({
+  academicYear = DEFAULT_ACADEMIC_YEAR,
+  semester = DEFAULT_SEMESTER,
+  class: classId = null,
+  replaceExisting = DEFAULT_REPLACE_EXISTING,
+  includeAfternoon = DEFAULT_INCLUDE_AFTERNOON,
+  includeSaturday = DEFAULT_INCLUDE_SATURDAY,
+  maxPeriodsPerSession = DEFAULT_MAX_PERIODS_PER_SESSION,
+  prioritySubjectCodes = DEFAULT_PRIORITY_SUBJECT_CODES,
+} = {}) => {
+  const trimmedYear = String(academicYear || "").trim();
+  if (!trimmedYear) {
+    const error = new Error("Năm học là bắt buộc!");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const normalizedPriority = new Set(
+    (Array.isArray(prioritySubjectCodes) ? prioritySubjectCodes : [])
+      .map((c) => String(c || "").trim().toUpperCase())
+      .filter(Boolean)
+  );
+  const conflictingSemesters = getConflictingSemesters(semester);
+
+  const assignmentFilter = {
+    academicYear: trimmedYear,
+    semester: { $in: conflictingSemesters },
+    isDeleted: false,
+    isActive: { $ne: false },
+    status: { $ne: "cancelled" },
+  };
+
+  if (classId) {
+    const classDoc = await Class.findOne({ _id: classId, isDeleted: false }).lean();
+    if (!classDoc) {
+      const error = new Error("Lớp học không tồn tại hoặc đã bị xóa!");
+      error.statusCode = 404;
+      throw error;
+    }
+    assignmentFilter.class = classId;
+  }
+
+  const assignments = await TeachingAssignment.find(assignmentFilter)
+    .populate("class", "name room")
+    .populate("subject", "name code periodsPerWeek")
+    .populate("teacher", "fullName userCode")
+    .lean();
+
+  if (!assignments || assignments.length === 0) {
+    const error = new Error(
+      classId
+        ? "Không tìm thấy phân công giảng dạy nào cho lớp học này trong năm học/học kỳ đã chọn!"
+        : "Không tìm thấy phân công giảng dạy nào trong năm học/học kỳ đã chọn!"
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Sắp xếp ưu tiên: môn ưu tiên tiết đôi trước, sau đó theo tên lớp & mã môn
+  const sortedAssignments = [...assignments].sort((a, b) => {
+    const codeA = String(a.subject?.code || "").toUpperCase();
+    const codeB = String(b.subject?.code || "").toUpperCase();
+    const prioA = normalizedPriority.has(codeA) ? 0 : 1;
+    const prioB = normalizedPriority.has(codeB) ? 0 : 1;
+    if (prioA !== prioB) return prioA - prioB;
+
+    const classA = String(a.class?.name || "");
+    const classB = String(b.class?.name || "");
+    if (classA !== classB) return classA.localeCompare(classB);
+
+    return codeA.localeCompare(codeB);
+  });
+
+  // Tìm các slot cũ cần thay thế (soft delete)
+  const replaceFilter = {
+    academicYear: trimmedYear,
+    semester,
+    isDeleted: false,
+    ...(classId ? { class: classId } : {}),
+  };
+
+  let existingToReplaceIds = [];
+  if (replaceExisting) {
+    const existingToReplace = await Timetable.find(replaceFilter).select("_id").lean();
+    existingToReplaceIds = existingToReplace.map((item) => item._id);
+  }
+
+  // Nạp tất cả slot hiện hữu (không bị thay thế) để tránh trùng lịch giáo viên/lớp
+  const existingFilter = {
+    academicYear: trimmedYear,
+    semester: { $in: conflictingSemesters },
+    isDeleted: false,
+    ...(existingToReplaceIds.length > 0 ? { _id: { $nin: existingToReplaceIds } } : {}),
+  };
+  const existingSlots = await Timetable.find(existingFilter)
+    .select("class subject teacher dayOfWeek period")
+    .lean();
+
+  const occupiedClass = new Set();
+  const occupiedTeacher = new Set();
+  const sessionCount = new Map(); // `${classId}-${subjectId}-${day}-${session}` -> count
+
+  const markOccupied = (cId, sId, tId, dayOfWeek, period) => {
+    const session = getSessionIndex(period);
+    occupiedClass.add(`${cId}-${dayOfWeek}-${period}`);
+    occupiedTeacher.add(`${tId}-${dayOfWeek}-${period}`);
+    const sKey = `${cId}-${sId}-${dayOfWeek}-${session}`;
+    sessionCount.set(sKey, (sessionCount.get(sKey) || 0) + 1);
+  };
+
+  for (const slot of existingSlots) {
+    markOccupied(slot.class, slot.subject, slot.teacher, slot.dayOfWeek, slot.period);
+  }
+
+  const isSlotFree = (cId, tId, dayOfWeek, period) =>
+    !occupiedClass.has(`${cId}-${dayOfWeek}-${period}`) &&
+    !occupiedTeacher.has(`${tId}-${dayOfWeek}-${period}`);
+
+  const canAddToSession = (cId, sId, dayOfWeek, period, countToAdd = 1) => {
+    const session = getSessionIndex(period);
+    const sKey = `${cId}-${sId}-${dayOfWeek}-${session}`;
+    const current = sessionCount.get(sKey) || 0;
+    return current + countToAdd <= maxPeriodsPerSession;
+  };
+
+  const doubleSlots = shuffleArray(buildDoublePeriodSlots({ includeAfternoon, includeSaturday }));
+  const singleSlots = shuffleArray(buildSinglePeriodSlots({ includeAfternoon, includeSaturday }));
+
+  const docsToInsert = [];
+  const unscheduled = [];
+
+  for (const ta of sortedAssignments) {
+    const cId = ta.class?._id || ta.class;
+    const sId = ta.subject?._id || ta.subject;
+    const tId = ta.teacher?._id || ta.teacher;
+    if (!cId || !sId || !tId) continue;
+
+    const subjectCode = String(ta.subject?.code || "").toUpperCase();
+    const requestedPeriods = Number(ta.periodsPerWeek || ta.subject?.periodsPerWeek || 0);
+    if (requestedPeriods <= 0) continue;
+
+    let remaining = requestedPeriods;
+    const defaultRoom = ta.class?.room || "";
+
+    // Bước 1: Ưu tiên xếp các cặp tiết đôi liên tiếp cho môn thuộc danh sách ưu tiên
+    if (normalizedPriority.has(subjectCode) && remaining >= 2) {
+      for (const slot of doubleSlots) {
+        if (remaining < 2) break;
+        const { dayOfWeek, period1, period2 } = slot;
+        if (
+          isSlotFree(cId, tId, dayOfWeek, period1) &&
+          isSlotFree(cId, tId, dayOfWeek, period2) &&
+          canAddToSession(cId, sId, dayOfWeek, period1, 2)
+        ) {
+          markOccupied(cId, sId, tId, dayOfWeek, period1);
+          markOccupied(cId, sId, tId, dayOfWeek, period2);
+          docsToInsert.push(
+            {
+              class: cId,
+              subject: sId,
+              teacher: tId,
+              teachingAssignment: ta._id,
+              dayOfWeek,
+              period: period1,
+              academicYear: trimmedYear,
+              semester,
+              room: defaultRoom,
+              note: "Tạo tự động (tiết đôi)",
+              isActive: true,
+              isDeleted: false,
+            },
+            {
+              class: cId,
+              subject: sId,
+              teacher: tId,
+              teachingAssignment: ta._id,
+              dayOfWeek,
+              period: period2,
+              academicYear: trimmedYear,
+              semester,
+              room: defaultRoom,
+              note: "Tạo tự động (tiết đôi)",
+              isActive: true,
+              isDeleted: false,
+            }
+          );
+          remaining -= 2;
+        }
+      }
+    }
+
+    // Bước 2: Phân bổ các tiết lẻ còn lại
+    for (const slot of singleSlots) {
+      if (remaining <= 0) break;
+      const { dayOfWeek, period } = slot;
+      if (
+        isSlotFree(cId, tId, dayOfWeek, period) &&
+        canAddToSession(cId, sId, dayOfWeek, period, 1)
+      ) {
+        markOccupied(cId, sId, tId, dayOfWeek, period);
+        docsToInsert.push({
+          class: cId,
+          subject: sId,
+          teacher: tId,
+          teachingAssignment: ta._id,
+          dayOfWeek,
+          period,
+          academicYear: trimmedYear,
+          semester,
+          room: defaultRoom,
+          note: "Tạo tự động",
+          isActive: true,
+          isDeleted: false,
+        });
+        remaining -= 1;
+      }
+    }
+
+    if (remaining > 0) {
+      unscheduled.push({
+        assignmentId: ta._id,
+        className: ta.class?.name || "",
+        subjectName: ta.subject?.name || "",
+        subjectCode,
+        teacherName: ta.teacher?.fullName || "",
+        requestedPeriods,
+        scheduledPeriods: requestedPeriods - remaining,
+        missingPeriods: remaining,
+        reason: "Không đủ tiết trống hợp lệ (tránh trùng giáo viên/lớp hoặc vượt giới hạn tiết/buổi).",
+      });
+    }
+  }
+
+  // Soft delete slot cũ nếu replaceExisting = true
+  if (replaceExisting && existingToReplaceIds.length > 0) {
+    await Timetable.updateMany(
+      { _id: { $in: existingToReplaceIds } },
+      { $set: { isDeleted: true, isActive: false } }
+    );
+  }
+
+  if (docsToInsert.length > 0) {
+    await Timetable.insertMany(docsToInsert);
+  }
+
+  return {
+    totalAssignments: sortedAssignments.length,
+    totalScheduled: docsToInsert.length,
+    replacedCount: existingToReplaceIds.length,
+    unscheduled,
+    config: {
+      academicYear: trimmedYear,
+      semester,
+      class: classId || null,
+      replaceExisting,
+      includeAfternoon,
+      includeSaturday,
+      maxPeriodsPerSession,
+      prioritySubjectCodes: Array.from(normalizedPriority),
+    },
+  };
+};
+
 module.exports = {
   checkTimetableConflict,
   createTimetableEntry,
@@ -831,6 +1321,20 @@ module.exports = {
   getTeacherTimetable,
   getMyTimetable,
   batchCreateOrUpdateTimetable,
+  swapTimetableEntries,
+  autoGenerateTimetable,
   formatWeeklyGrid,
   getConflictingSemesters,
+  TIMETABLE_CONSTANTS: {
+    TIMETABLE_MIN_DAY,
+    TIMETABLE_MAX_DAY,
+    MORNING_START_PERIOD,
+    MORNING_END_PERIOD,
+    AFTERNOON_START_PERIOD,
+    AFTERNOON_END_PERIOD,
+    MORNING_DOUBLE_PERIOD_PAIRS,
+    AFTERNOON_DOUBLE_PERIOD_PAIRS,
+    DEFAULT_MAX_PERIODS_PER_SESSION,
+    DEFAULT_PRIORITY_SUBJECT_CODES,
+  },
 };
