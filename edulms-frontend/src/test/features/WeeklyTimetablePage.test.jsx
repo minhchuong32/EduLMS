@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { WeeklyTimetablePage } from '@/features/timetable/WeeklyTimetablePage'
 import timetableApi from '@/api/timetableApi'
 
+import academicApi from '@/api/academicApi'
+
 // Mock useAuth với biến động để test cả Student và Teacher
 let currentMockUser = {
   _id: 'student_1',
@@ -26,6 +28,12 @@ vi.mock('@/api/timetableApi', () => ({
     getClassTimetable: vi.fn(),
     getTeacherTimetable: vi.fn(),
     getTimetables: vi.fn(),
+    checkConflict: vi.fn(),
+    createTimetable: vi.fn(),
+    updateTimetable: vi.fn(),
+    deleteTimetable: vi.fn(),
+    swapTimetables: vi.fn(),
+    autoGenerateTimetable: vi.fn(),
   },
 }))
 
@@ -33,6 +41,7 @@ vi.mock('@/api/academicApi', () => ({
   default: {
     getClasses: vi.fn(),
     getTeachers: vi.fn(),
+    getAssignments: vi.fn(),
   },
 }))
 
@@ -113,12 +122,12 @@ describe('WeeklyTimetablePage Component Tests', () => {
     render(<WeeklyTimetablePage />)
 
     await waitFor(() => {
-      expect(screen.getByText('Toán học')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Toán học' })).toBeInTheDocument()
     })
 
     // Môn học
-    expect(screen.getByText('Toán học')).toBeInTheDocument()
-    expect(screen.getByText('Ngữ văn')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Toán học' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ngữ văn' })).toBeInTheDocument()
 
     // Giáo viên
     expect(screen.getByText('Thầy Nguyễn Văn Toán')).toBeInTheDocument()
@@ -156,7 +165,7 @@ describe('WeeklyTimetablePage Component Tests', () => {
       expect(screen.getByText(/Lịch giảng dạy - Cô Trần Thị Văn/i)).toBeInTheDocument()
     })
 
-    expect(screen.getByText('Ngữ văn')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ngữ văn' })).toBeInTheDocument()
     expect(timetableApi.getMySchedule).toHaveBeenCalled()
   })
 
@@ -209,11 +218,11 @@ describe('WeeklyTimetablePage Component Tests', () => {
     render(<WeeklyTimetablePage />)
 
     await waitFor(() => {
-      expect(screen.getByText('Toán học')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Toán học' })).toBeInTheDocument()
     })
 
     // Nhấp vào tiết Toán học
-    fireEvent.click(screen.getByText('Toán học'))
+    fireEvent.click(screen.getByRole('heading', { name: 'Toán học' }))
 
     // Modal xuất hiện
     await waitFor(() => {
@@ -229,5 +238,183 @@ describe('WeeklyTimetablePage Component Tests', () => {
     await waitFor(() => {
       expect(screen.queryByText('Chi tiết tiết học')).not.toBeInTheDocument()
     })
+  })
+
+  it('7. Admin bật chế độ Sắp xếp (Kéo thả), thêm tiết và nhận cảnh báo trùng lịch', async () => {
+    currentMockUser = {
+      _id: 'admin_1',
+      userId: 'admin_1',
+      fullName: 'Quản trị viên',
+      role: 'admin',
+    }
+
+    academicApi.getClasses.mockResolvedValue({
+      data: { data: [{ _id: 'cls_10a1', name: '10A1', academicYear: '2025-2026', room: 'P101' }] },
+    })
+    academicApi.getTeachers.mockResolvedValue({
+      data: { data: [{ _id: 't_toan', fullName: 'Thầy Nguyễn Văn Toán', userCode: 'GV001' }] },
+    })
+    academicApi.getAssignments.mockResolvedValue({
+      data: {
+        data: [
+          {
+            _id: 'assign_1',
+            class: { _id: 'cls_10a1', name: '10A1', room: 'P101' },
+            subject: { _id: 'sub_toan', name: 'Toán học', code: 'TOAN' },
+            teacher: { _id: 't_toan', fullName: 'Thầy Nguyễn Văn Toán' },
+          },
+        ],
+      },
+    })
+    timetableApi.getClassTimetable.mockResolvedValue({
+      data: { data: mockTimetableData },
+    })
+    timetableApi.checkConflict.mockResolvedValue({
+      data: {
+        data: {
+          hasConflict: true,
+          type: 'TEACHER_PERIOD_CONFLICT',
+          message: 'Giáo viên Thầy Nguyễn Văn Toán đã có lịch dạy lớp 10A2 vào Thứ 2, tiết 1!',
+        },
+      },
+    })
+
+    render(<WeeklyTimetablePage />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/Thời khóa biểu lớp 10A1/i)).toBeInTheDocument()
+    })
+
+    // Bật chế độ kéo thả / sửa
+    const editToggleBtn = screen.getByRole('button', { name: /Sắp xếp \(Kéo thả\)/i })
+    fireEvent.click(editToggleBtn)
+    expect(screen.getByText(/Chế độ sắp xếp đang bật/i)).toBeInTheDocument()
+
+    // Mở modal thêm tiết (nút Thêm tiết trên thanh công cụ)
+    const addButtons = screen.getAllByRole('button', { name: /Thêm tiết/i })
+    fireEvent.click(addButtons[0])
+    expect(screen.getByText('Thêm tiết vào Thời khóa biểu')).toBeInTheDocument()
+
+    // Chờ cảnh báo trùng tiết từ checkConflict
+    await waitFor(() => {
+      expect(screen.getByText(/Cảnh báo trùng tiết!/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText(/đã có lịch dạy lớp 10A2/i)).toBeInTheDocument()
+  })
+
+  it('8. Admin chuyển đổi giữa chế độ xem Theo Lớp học và Theo Giáo viên', async () => {
+    currentMockUser = {
+      _id: 'admin_1',
+      userId: 'admin_1',
+      fullName: 'Quản trị viên',
+      role: 'admin',
+    }
+
+    academicApi.getClasses.mockResolvedValue({
+      data: { data: [{ _id: 'cls_10a1', name: '10A1', academicYear: '2025-2026', room: 'P101' }] },
+    })
+    academicApi.getTeachers.mockResolvedValue({
+      data: { data: [{ _id: 't_toan', fullName: 'Thầy Nguyễn Văn Toán', userCode: 'GV001' }] },
+    })
+    academicApi.getAssignments.mockResolvedValue({ data: { data: [] } })
+    timetableApi.getClassTimetable.mockResolvedValue({
+      data: { data: mockTimetableData },
+    })
+    timetableApi.getTeacherTimetable.mockResolvedValue({
+      data: {
+        data: {
+          teacher: { _id: 't_toan', fullName: 'Thầy Nguyễn Văn Toán', userCode: 'GV001' },
+          totalSlots: 1,
+          slots: [mockTimetableData.slots[0]],
+        },
+      },
+    })
+
+    render(<WeeklyTimetablePage />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/Thời khóa biểu lớp 10A1/i)).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /Theo Giáo viên/i }))
+
+    await waitFor(() => {
+      expect(timetableApi.getTeacherTimetable).toHaveBeenCalledWith('t_toan', expect.any(Object))
+    })
+    expect(screen.getByText(/Lịch giảng dạy giáo viên Thầy Nguyễn Văn Toán/i)).toBeInTheDocument()
+  })
+
+  it('9. Thống kê nhanh hiển thị chính xác tổng số tiết, số môn, buổi sáng và buổi chiều', async () => {
+    timetableApi.getMySchedule.mockResolvedValue({
+      data: { data: mockTimetableData },
+    })
+
+    render(<WeeklyTimetablePage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Toán học' })).toBeInTheDocument()
+    })
+
+    expect(screen.getByText('2 tiết')).toBeInTheDocument()
+    expect(screen.getByText('2 môn')).toBeInTheDocument()
+    expect(screen.getAllByText('1 tiết').length).toBe(2)
+  })
+
+  it('10. Admin mở modal Tạo TKB tự động, chạy thuật toán và xem báo cáo kết quả', async () => {
+    currentMockUser = {
+      _id: 'admin_1',
+      userId: 'admin_1',
+      fullName: 'Quản trị viên',
+      role: 'admin',
+    }
+
+    academicApi.getClasses.mockResolvedValue({
+      data: { data: [{ _id: 'cls_10a1', name: '10A1', academicYear: '2025-2026', room: 'P101' }] },
+    })
+    academicApi.getTeachers.mockResolvedValue({
+      data: { data: [{ _id: 't_toan', fullName: 'Thầy Nguyễn Văn Toán', userCode: 'GV001' }] },
+    })
+    academicApi.getAssignments.mockResolvedValue({ data: { data: [] } })
+    timetableApi.getClassTimetable.mockResolvedValue({
+      data: { data: mockTimetableData },
+    })
+    timetableApi.autoGenerateTimetable.mockResolvedValue({
+      data: {
+        data: {
+          totalAssignments: 11,
+          totalScheduled: 26,
+          replacedCount: 19,
+          unscheduled: [],
+        },
+      },
+    })
+
+    render(<WeeklyTimetablePage />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/Thời khóa biểu lớp 10A1/i)).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /Tạo TKB tự động/i }))
+    expect(screen.getByText('Tạo thời khóa biểu tự động')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Bắt đầu tạo tự động/i }))
+
+    await waitFor(() => {
+      expect(timetableApi.autoGenerateTimetable).toHaveBeenCalledWith(
+        expect.objectContaining({
+          academicYear: '2025-2026',
+          semester: 'CaNam',
+          replaceExisting: true,
+          includeAfternoon: true,
+          includeSaturday: true,
+        })
+      )
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/Đã hoàn tất tạo thời khóa biểu tự động!/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText('26')).toBeInTheDocument()
   })
 })
