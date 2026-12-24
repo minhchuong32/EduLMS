@@ -56,6 +56,12 @@ router.post("/check-conflict", authorize("admin"), timetableController.checkConf
 // Thiết lập thời khóa biểu hàng loạt cho một Lớp
 router.post("/batch", authorize("admin"), timetableController.batchCreateOrUpdate);
 
+// Hoán đổi vị trí 2 tiết thời khóa biểu (chỉ Admin)
+router.post("/swap", authorize("admin"), timetableController.swapTimetable);
+
+// Tự động tạo thời khóa biểu từ phân công giảng dạy (chỉ Admin)
+router.post("/auto-generate", authorize("admin"), timetableController.autoGenerateTimetable);
+
 // Xem thời khóa biểu theo Giáo viên (Giáo viên xem lịch của mình, Admin xem tất cả)
 router.get("/teacher/:teacherId", timetableController.getTeacherTimetable);
 
