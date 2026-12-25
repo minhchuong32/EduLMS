@@ -24,6 +24,13 @@ export const timetableApi = {
   // Thiết lập thời khóa biểu hàng loạt cho một Lớp (Admin)
   batchCreateOrUpdate: (data) => axiosClient.post('/v1/academic/timetables/batch', data),
 
+  // Hoán đổi vị trí 2 tiết thời khóa biểu (Admin - Drag & Drop)
+  swapTimetables: (data) => axiosClient.post('/v1/academic/timetables/swap', data),
+
+  // Tự động tạo thời khóa biểu từ phân công giảng dạy (Admin)
+  autoGenerateTimetable: (data) =>
+    axiosClient.post('/v1/academic/timetables/auto-generate', data),
+
   // Tạo mới một tiết thời khóa biểu (Admin)
   createTimetable: (data) => axiosClient.post('/v1/academic/timetables', data),
 

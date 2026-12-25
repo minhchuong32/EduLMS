@@ -155,6 +155,37 @@ const batchCreateOrUpdate = async (req, res, next) => {
   }
 };
 
+/**
+ * Hoán đổi vị trí giữa 2 tiết thời khóa biểu (Drag & Drop swap)
+ */
+const swapTimetable = async (req, res, next) => {
+  try {
+    const data = await timetableService.swapTimetableEntries(req.body);
+    return successResponse(res, data, "Hoán đổi tiết thời khóa biểu thành công");
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Tự động tạo thời khóa biểu từ dữ liệu TeachingAssignment (chỉ Admin)
+ */
+const autoGenerateTimetable = async (req, res, next) => {
+  try {
+    const data = await timetableService.autoGenerateTimetable(req.body);
+    return successResponse(
+      res,
+      data,
+      data.unscheduled.length > 0
+        ? `Tạo thời khóa biểu hoàn tất (${data.totalScheduled} tiết đã xếp, ${data.unscheduled.length} phân công chưa xếp đủ)`
+        : `Tạo thời khóa biểu tự động thành công (${data.totalScheduled} tiết)!`,
+      201
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getTimetables,
   getTimetableById,
@@ -166,4 +197,6 @@ module.exports = {
   getMyTimetable,
   checkConflict,
   batchCreateOrUpdate,
+  swapTimetable,
+  autoGenerateTimetable,
 };

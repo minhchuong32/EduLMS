@@ -19,6 +19,8 @@
     "seed:dry-run": "node src/scripts/seed.js --dry-run",
     "seed:lesson": "node src/seeds/lesson.seed.js",
     "seed:student-lessons": "node src/seeds/student-lesson.seed.js",
+    "seed:timetable": "node src/scripts/seed-timetable.js",
+    "seed:timetable:dry-run": "node src/scripts/seed-timetable.js --dry-run",
     "create-admin": "node src/scripts/create-admin.js",
     "test:cloudinary": "node src/scripts/test_cloudinary.js",
     "test:email": "node src/scripts/test_email.js"
