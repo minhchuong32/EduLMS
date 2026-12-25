@@ -55,6 +55,7 @@ export const academicApi = {
     axiosClient.delete(`/v1/academic/classes/${classId}/students/${studentId}`, { data }),
   transferStudent: (data) =>
     axiosClient.post('/v1/academic/classes/transfer-student', data),
+  promoteClasses: (data) => axiosClient.post('/v1/classes/promote', data),
   getClassHistory: (params) =>
     axiosClient.get('/v1/academic/class-history', { params }),
   getClassHistoryByClassId: (classId, params) =>
