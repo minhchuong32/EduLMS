@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from 'react'
 import { Upload, FileSpreadsheet, CheckCircle2, XCircle, AlertTriangle, Download, Users, GraduationCap, Loader2, X, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import importApi from '@/api/importApi'
+import AdminPagination from '@/components/admin/AdminPagination'
 
 const ROLE_CONFIG = {
   student: {
@@ -43,6 +44,8 @@ export const ImportUsersPage = () => {
   const [error, setError] = useState(null)
   const [showPasswords, setShowPasswords] = useState(false)
   const [showFailDetails, setShowFailDetails] = useState(true)
+  const [createdPage, setCreatedPage] = useState(1)
+  const [failPage, setFailPage] = useState(1)
   const fileInputRef = useRef(null)
 
   const config = ROLE_CONFIG[selectedRole]
@@ -114,7 +117,7 @@ export const ImportUsersPage = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6 w-full">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
@@ -355,22 +358,31 @@ export const ImportUsersPage = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {result.createdAccounts.map((acc, i) => (
-                      <tr key={i} className="border-b border-slate-50 hover:bg-slate-50/50 transition">
-                        <td className="py-2 px-4 text-slate-400 font-mono">{acc.rowIndex}</td>
-                        <td className="py-2 px-4 text-slate-700 font-medium">{acc.fullName}</td>
-                        <td className="py-2 px-4 text-slate-600 font-mono">{acc.userCode}</td>
-                        <td className="py-2 px-4 text-slate-600">{acc.email}</td>
-                        <td className="py-2 px-4">
-                          <code className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-md text-[11px] font-mono">
-                            {showPasswords ? acc.tempPassword : '••••••••'}
-                          </code>
-                        </td>
-                      </tr>
-                    ))}
+                    {result.createdAccounts
+                      .slice((createdPage - 1) * 15, createdPage * 15)
+                      .map((acc, i) => (
+                        <tr key={i} className="border-b border-slate-50 hover:bg-slate-50/50 transition">
+                          <td className="py-2 px-4 text-slate-400 font-mono">{acc.rowIndex}</td>
+                          <td className="py-2 px-4 text-slate-700 font-medium">{acc.fullName}</td>
+                          <td className="py-2 px-4 text-slate-600 font-mono">{acc.userCode}</td>
+                          <td className="py-2 px-4 text-slate-600">{acc.email}</td>
+                          <td className="py-2 px-4">
+                            <code className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-md text-[11px] font-mono">
+                              {showPasswords ? acc.tempPassword : '••••••••'}
+                            </code>
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
+              <AdminPagination
+                page={createdPage}
+                total={result.createdAccounts.length}
+                pageSize={15}
+                onPageChange={setCreatedPage}
+                itemLabel="tài khoản"
+              />
             </div>
           )}
 
@@ -420,23 +432,32 @@ export const ImportUsersPage = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {result.failures.map((fail, i) => (
-                        <tr key={i} className="border-b border-red-50 hover:bg-red-50/30 transition">
-                          <td className="py-2.5 px-4 text-red-600 font-mono font-semibold">{fail.row}</td>
-                          <td className="py-2.5 px-4">
-                            <ul className="space-y-0.5">
-                              {fail.errors.map((err, j) => (
-                                <li key={j} className="text-red-700 flex items-start gap-1.5">
-                                  <AlertTriangle className="w-3 h-3 text-red-400 mt-0.5 shrink-0" />
-                                  {err}
-                                </li>
-                              ))}
-                            </ul>
-                          </td>
-                        </tr>
-                      ))}
+                      {result.failures
+                        .slice((failPage - 1) * 15, failPage * 15)
+                        .map((fail, i) => (
+                          <tr key={i} className="border-b border-red-50 hover:bg-red-50/30 transition">
+                            <td className="py-2.5 px-4 text-red-600 font-mono font-semibold">{fail.row}</td>
+                            <td className="py-2.5 px-4">
+                              <ul className="space-y-0.5">
+                                {fail.errors.map((err, j) => (
+                                  <li key={j} className="text-red-700 flex items-start gap-1.5">
+                                    <AlertTriangle className="w-3 h-3 text-red-400 mt-0.5 shrink-0" />
+                                    {err}
+                                  </li>
+                                ))}
+                              </ul>
+                            </td>
+                          </tr>
+                        ))}
                     </tbody>
                   </table>
+                  <AdminPagination
+                    page={failPage}
+                    total={result.failures.length}
+                    pageSize={15}
+                    onPageChange={setFailPage}
+                    itemLabel="dòng lỗi"
+                  />
                 </div>
               )}
             </div>

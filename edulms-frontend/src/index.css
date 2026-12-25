@@ -8,6 +8,26 @@
     --text-main: #0f172a;
   }
 
+  /* Tông màu tối-trầm riêng cho khu vực Quản trị viên (không ảnh hưởng Teacher/Student/Parent) */
+  .admin-shell {
+    --admin-shell-bg: #e2e8f0;
+    --admin-chrome-bg: #0f172a;
+    --admin-chrome-surface: #1e293b;
+    --admin-chrome-border: #334155;
+    --admin-accent: #4f46e5;
+    --admin-accent-soft: rgba(99, 102, 241, 0.22);
+    background-color: var(--admin-shell-bg);
+  }
+
+  .admin-shell table thead {
+    background-color: #f1f5f9;
+  }
+
+  .admin-shell table thead th {
+    color: #334155;
+    font-weight: 700;
+  }
+
   html,
   body {
     overflow-x: clip;

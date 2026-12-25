@@ -18,6 +18,7 @@ import {
   UserX,
 } from 'lucide-react'
 import adminApi from '@/api/adminApi'
+import AdminPagination from '@/components/admin/AdminPagination'
 import { useToast } from '@/context/ToastContext'
 
 const ROLE_LABELS = {
@@ -501,32 +502,15 @@ const UsersManagementPage = () => {
           </div>
         )}
 
-        {/* Phân trang */}
-        {pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-sm">
-            <span className="text-slate-500">
-              Trang {pagination.page} / {pagination.totalPages} ({pagination.total} tài khoản)
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1 rounded-lg border border-slate-200 disabled:opacity-40"
-              >
-                Trước
-              </button>
-              <button
-                type="button"
-                disabled={page >= pagination.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="px-3 py-1 rounded-lg border border-slate-200 disabled:opacity-40"
-              >
-                Sau
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Phân trang đồng bộ (server-side) */}
+        <AdminPagination
+          page={pagination.page || page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          pageSize={pagination.limit || 15}
+          onPageChange={(nextPage) => setPage(nextPage)}
+          itemLabel="tài khoản"
+        />
       </div>
 
       {/* Modal Thêm / Sửa người dùng */}
