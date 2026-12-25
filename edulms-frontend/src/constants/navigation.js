@@ -11,6 +11,7 @@ import {
   Award,
   HelpCircle,
   FileText,
+  Layers,
 } from 'lucide-react'
 import { ROLES } from './roles'
 
@@ -34,6 +35,11 @@ export const ROLE_NAVIGATION_MENU = {
       label: 'Xếp lớp học sinh',
       path: '/admin/class-students',
       icon: GraduationCap,
+    },
+    {
+      label: 'Đợt xếp lớp',
+      path: '/admin/class-placements',
+      icon: Layers,
     },
     {
       label: 'Thời khóa biểu',
