@@ -32,7 +32,7 @@ describe('Header Component', () => {
     expect(screen.getByText('Giáo viên')).toBeInTheDocument()
   })
 
-  it('gọi hàm logout khi click vào nút Đăng xuất', async () => {
+  it('mở modal xác nhận và chỉ gọi logout khi người dùng xác nhận đăng xuất', async () => {
     const logoutMock = vi.fn().mockResolvedValue({})
     vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
       user: { id: 'u1', fullName: 'Lê Quản Trị', role: 'admin' },
@@ -47,8 +47,14 @@ describe('Header Component', () => {
     )
 
     const logoutBtn = screen.getByRole('button', { name: /đăng xuất/i })
+    fireEvent.click(logoutBtn)
+
+    // Chưa gọi logout ngay khi bấm nút, phải hiện modal xác nhận trước
+    expect(screen.getByTestId('logout-confirm-modal')).toBeInTheDocument()
+    expect(logoutMock).not.toHaveBeenCalled()
+
     await act(async () => {
-      fireEvent.click(logoutBtn)
+      fireEvent.click(screen.getByTestId('confirm-logout-button'))
     })
 
     expect(logoutMock).toHaveBeenCalledTimes(1)
