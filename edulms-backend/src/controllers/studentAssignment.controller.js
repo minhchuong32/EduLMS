@@ -99,6 +99,23 @@ const getClassHistoryByClassId = async (req, res, next) => {
   }
 };
 
+const promoteClasses = async (req, res, next) => {
+  try {
+    const result = await studentAssignmentService.promoteClassesBatch(
+      req.body,
+      req.user.userId
+    );
+    return successResponse(
+      res,
+      result,
+      `Hoàn tất chuyển năm học ${result.fromAcademicYear} → ${result.toAcademicYear}: ${result.promotedCount} lên lớp, ${result.retainedCount} ở lại, ${result.graduatedCount} tốt nghiệp`,
+      200
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getStudentsByClass,
   getUnassignedStudents,
@@ -107,4 +124,5 @@ module.exports = {
   transferStudent,
   getClassHistory,
   getClassHistoryByClassId,
+  promoteClasses,
 };
