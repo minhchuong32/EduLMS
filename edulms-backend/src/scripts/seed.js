@@ -50,6 +50,9 @@ const ExamAttempt = require("../models/ExamAttempt");
 const GradeRecord = require("../models/GradeRecord");
 const Notification = require("../models/Notification");
 const EmailLog = require("../models/EmailLog");
+const Announcement = require("../models/Announcement");
+const AnnouncementRecipient = require("../models/AnnouncementRecipient");
+const PlacementBatch = require("../models/PlacementBatch");
 
 const ACADEMIC_YEAR = "2025-2026";
 const YOUTUBE_VIDEO_ID = "koL1_6OXjl0";
@@ -471,16 +474,54 @@ async function runMasterSeed(options = {}) {
   const isDryRun = Boolean(options.dryRun || args.includes("--dry-run"));
   const isReset = Boolean(options.reset || args.includes("--reset"));
   const isForce = Boolean(options.force || args.includes("--force"));
-  const allowProductionOverride = options.allowProductionOverride === true;
+  const hasProdFlag =
+    args.includes("--confirm-prod-demo") || args.includes("--prod");
+  const hasProdEnv = process.env.ALLOW_PROD_DEMO_SEED === "YES";
+  const hasConfirmReset = args.includes("--confirm-reset");
+  const allowProductionOverride =
+    options.allowProductionOverride === true || hasProdFlag;
 
-  const uri = options.uri || process.env.MONGO_URI || process.env.MONGODB_URI;
+  const uri =
+    options.uri ||
+    (allowProductionOverride ? process.env.SEED_PROD_MONGO_URI : "") ||
+    process.env.MONGO_URI ||
+    process.env.MONGODB_URI ||
+    "";
   const seedPassword =
     options.password ||
+    (allowProductionOverride ? process.env.SEED_PROD_PASSWORD : "") ||
     process.env.SEED_PASSWORD ||
     (isDryRun ? "DryRunOnly@123456" : "");
 
   if (!isDryRun) {
-    if (!allowProductionOverride) {
+    if (allowProductionOverride) {
+      // Bảo vệ 2 lớp bắt buộc khi nạp dữ liệu mẫu lên MongoDB Production/Atlas
+      if (options.allowProductionOverride !== true && (!hasProdFlag || !hasProdEnv)) {
+        throw new Error(
+          "TỪ CHỐI CHẠY: Cần xác nhận 2 lớp để seed lên MongoDB Production/Atlas:\n" +
+            "  1) Đặt biến môi trường ALLOW_PROD_DEMO_SEED=YES\n" +
+            "  2) Truyền cờ --confirm-prod-demo (hoặc --prod)"
+        );
+      }
+      if (!uri.trim()) {
+        throw new Error("Thiếu biến môi trường MONGO_URI.");
+      }
+      const targetDb = getDatabaseName(uri);
+      if (!targetDb) {
+        throw new Error("MONGO_URI không chứa tên database hợp lệ.");
+      }
+      if (seedPassword.length < 8) {
+        throw new Error(
+          "SEED_PASSWORD cho môi trường Production/Atlas phải có ít nhất 8 ký tự."
+        );
+      }
+      if (isReset && options.allowProductionOverride !== true && !hasConfirmReset) {
+        throw new Error(
+          "Cờ --reset trên Production/Atlas yêu cầu truyền kèm --confirm-reset để tránh xóa nhầm dữ liệu."
+        );
+      }
+      console.log(`[PROD-DEMO SEED] Mục tiêu database: "${targetDb}"`);
+    } else {
       assertSeedAllowed(uri, process.env);
     }
     assertSeedPasswordValid(seedPassword);
@@ -526,6 +567,9 @@ async function runMasterSeed(options = {}) {
     if (isReset) {
       console.log("--- [0/10] Dọn sạch các collection trước khi nạp lại (--reset) ---");
       await Promise.all([
+        AnnouncementRecipient.deleteMany({}),
+        Announcement.deleteMany({}),
+        PlacementBatch.deleteMany({}),
         EmailLog.deleteMany({}),
         Notification.deleteMany({}),
         GradeRecord.deleteMany({}),
