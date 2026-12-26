@@ -28,6 +28,11 @@
     font-weight: 700;
   }
 
+  .admin-shell table thead tr.bg-slate-900 th,
+  .admin-shell table thead tr.admin-dark-thead th {
+    color: #ffffff;
+  }
+
   html,
   body {
     overflow-x: clip;

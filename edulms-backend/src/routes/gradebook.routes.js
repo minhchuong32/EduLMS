@@ -53,6 +53,144 @@ router.patch(
 
 /**
  * @openapi
+ * /gradebook/admin/overview:
+ *   get:
+ *     tags: [Gradebook]
+ *     summary: Tra cứu sổ điểm toàn trường theo năm học, khối, lớp, môn học và học kỳ (Chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: academicYear
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: gradeId
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: classId
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: subjectId
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: semester
+ *         schema:
+ *           type: string
+ *           enum: [HK1, HK2, CaNam]
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Dữ liệu sổ điểm tổng hợp, điểm thành phần, ĐTB, thống kê và danh sách năm học
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
+router.get(
+  "/admin/overview",
+  authorize("admin"),
+  gradebookController.getAdminGradebookOverview
+);
+
+/**
+ * @openapi
+ * /gradebook/admin/students:
+ *   get:
+ *     tags: [Gradebook]
+ *     summary: Danh sách học sinh toàn trường kèm điểm trung bình cả năm theo năm học (Chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: academicYear
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: gradeId
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: classId
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Danh sách học sinh, điểm cả năm, xếp loại và phân trang
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
+router.get(
+  "/admin/students",
+  authorize("admin"),
+  gradebookController.getAdminStudentGradebooks
+);
+
+/**
+ * @openapi
+ * /gradebook/admin/students/{studentId}:
+ *   get:
+ *     tags: [Gradebook]
+ *     summary: Chi tiết bảng điểm tổng thể tất cả các môn của 1 học sinh trong năm học (Chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: studentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: academicYear
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Bảng điểm chi tiết từng môn (thành phần, HK1, HK2, cả năm) của học sinh
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ *       404:
+ *         description: Không tìm thấy học sinh
+ */
+router.get(
+  "/admin/students/:studentId",
+  validateObjectIdParams("studentId"),
+  authorize("admin"),
+  gradebookController.getAdminStudentGradebookDetail
+);
+
+/**
+ * @openapi
  * /gradebook:
  *   get:
  *     tags: [Gradebook]

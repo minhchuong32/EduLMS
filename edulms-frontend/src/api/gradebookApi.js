@@ -8,6 +8,28 @@ export const gradebookApi = {
   getGradeRecords: (params) => axiosClient.get('/v1/gradebook', { params }),
 
   /**
+   * [Admin] Tra cứu sổ điểm toàn trường theo năm học, khối, lớp, môn học, học kỳ
+   * @param {Object} params - { academicYear, gradeId, classId, subjectId, semester, search, page, limit }
+   */
+  getAdminGradebook: (params) =>
+    axiosClient.get('/v1/gradebook/admin/overview', { params }),
+
+  /**
+   * [Admin] Danh sách học sinh toàn trường kèm điểm trung bình cả năm theo năm học (1 hàng = 1 học sinh)
+   * @param {Object} params - { academicYear, gradeId, classId, search, page, limit }
+   */
+  getAdminStudentGradebooks: (params) =>
+    axiosClient.get('/v1/gradebook/admin/students', { params }),
+
+  /**
+   * [Admin] Chi tiết bảng điểm tổng thể tất cả các môn của 1 học sinh trong năm học
+   * @param {string} studentId
+   * @param {Object} [params] - { academicYear }
+   */
+  getAdminStudentGradebookDetail: (studentId, params) =>
+    axiosClient.get(`/v1/gradebook/admin/students/${studentId}`, { params }),
+
+  /**
    * Lấy sổ điểm theo mã phân công giảng dạy (TeachingAssignment)
    * @param {string} teachingAssignmentId
    * @param {Object} [params] - { semester, student, gradeType }
