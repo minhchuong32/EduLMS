@@ -1,3 +1,4 @@
+const path = require("path");
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
@@ -46,6 +47,25 @@ app.use(cookieParser());
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(rejectMongoOperators);
+
+// Phục vụ thư mục tài liệu PDF mẫu tĩnh (cho phép nhúng iframe & tải trực tiếp)
+app.use(
+  "/uploads/sample-docs",
+  (_req, res, next) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.removeHeader("X-Frame-Options");
+    res.setHeader("Content-Security-Policy", "frame-ancestors *");
+    next();
+  },
+  express.static(path.resolve(__dirname, "../public/sample-docs"), {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith(".pdf")) {
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", "inline");
+      }
+    },
+  })
+);
 
 // Tài liệu API Swagger / OpenAPI
 app.get("/api-docs.json", (_req, res) => {
