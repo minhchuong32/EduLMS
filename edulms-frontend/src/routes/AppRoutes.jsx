@@ -30,6 +30,7 @@ import ExamTakingPage from '@/features/student/exam/ExamTakingPage'
 import ExamResultReviewPage from '@/features/student/exam/ExamResultReviewPage'
 import ParentDashboard from '@/features/parent/ParentDashboard'
 import WeeklyTimetablePage from '@/features/timetable/WeeklyTimetablePage'
+import AnnouncementsPage from '@/features/announcements/AnnouncementsPage'
 import HomePage from '@/features/portal/HomePage'
 import NewsPage from '@/features/portal/NewsPage'
 import NewsDetailPage from '@/features/portal/NewsDetailPage'
@@ -77,6 +78,7 @@ export const AppRoutes = () => {
             <Route path="/admin/users" element={<UsersManagementPage />} />
             <Route path="/admin/import-users" element={<ImportUsersPage />} />
             <Route path="/admin/reports" element={<AdminReportsPage />} />
+            <Route path="/admin/announcements" element={<AnnouncementsPage />} />
           </Route>
         </Route>
 
@@ -91,6 +93,7 @@ export const AppRoutes = () => {
             <Route path="/teacher/questions" element={<TeacherQuestionExamPage />} />
             <Route path="/teacher/exams" element={<TeacherQuestionExamPage />} />
             <Route path="/teacher/gradebook" element={<TeacherGradebookPage />} />
+            <Route path="/teacher/announcements" element={<AnnouncementsPage />} />
           </Route>
         </Route>
 
@@ -105,6 +108,7 @@ export const AppRoutes = () => {
             <Route path="/student/exams/:examId/take" element={<ExamTakingPage />} />
             <Route path="/student/exams/:examId/result" element={<ExamResultReviewPage />} />
             <Route path="/student/grades" element={<StudentGradeLookupPage />} />
+            <Route path="/student/announcements" element={<AnnouncementsPage />} />
           </Route>
         </Route>
 
@@ -113,6 +117,7 @@ export const AppRoutes = () => {
           <Route element={<DashboardLayout />}>
             <Route path="/parent/dashboard" element={<ParentDashboard />} />
             <Route path="/parent/grades" element={<StudentGradeLookupPage />} />
+            <Route path="/parent/announcements" element={<AnnouncementsPage />} />
           </Route>
         </Route>
       </Route>
