@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/useAuth'
 import { getNavigationByRole } from '@/constants/navigation'
 import { ROLE_LABELS, ROLE_BADGE_CLASSES } from '@/constants/roles'
 import { Shield, Sparkles, LogOut } from 'lucide-react'
 import LogoutConfirmModal from '@/components/common/LogoutConfirmModal'
+import announcementApi from '@/api/announcementApi'
 
 export const Sidebar = ({ onItemClick, isMobile = false }) => {
   const { user, logout } = useAuth()
@@ -17,6 +18,32 @@ export const Sidebar = ({ onItemClick, isMobile = false }) => {
 
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [unreadAnnouncements, setUnreadAnnouncements] = useState(0)
+
+  const userId = user?._id || user?.userId || user?.id || null
+
+  useEffect(() => {
+    if (!userId || typeof announcementApi?.getUnreadCount !== 'function') return undefined
+
+    let active = true
+    const fetchUnread = () => {
+      announcementApi
+        .getUnreadCount()
+        .then((res) => {
+          if (active) {
+            setUnreadAnnouncements(res?.data?.unreadCount ?? 0)
+          }
+        })
+        .catch(() => {})
+    }
+
+    fetchUnread()
+    window.addEventListener('announcements:updated', fetchUnread)
+    return () => {
+      active = false
+      window.removeEventListener('announcements:updated', fetchUnread)
+    }
+  }, [userId])
 
   const handleConfirmMobileLogout = async () => {
     try {
@@ -124,7 +151,15 @@ export const Sidebar = ({ onItemClick, isMobile = false }) => {
                   }
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate flex-1">{item.label}</span>
+                  {item.path.endsWith('/announcements') && unreadAnnouncements > 0 && (
+                    <span
+                      data-testid="sidebar-announcements-badge"
+                      className="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-bold rounded-full bg-rose-600 text-white shadow-xs"
+                    >
+                      {unreadAnnouncements > 99 ? '99+' : unreadAnnouncements}
+                    </span>
+                  )}
                 </NavLink>
               )
             })}

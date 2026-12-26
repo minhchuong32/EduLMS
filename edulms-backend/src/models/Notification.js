@@ -8,6 +8,7 @@ const SUPPORTED_NOTIFICATION_TYPES = Object.freeze([
   "grade_updated",
   "assignment",
   "grade",
+  "announcement",
   "system",
   "general",
 ]);

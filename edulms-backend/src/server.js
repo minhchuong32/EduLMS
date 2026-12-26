@@ -4,12 +4,14 @@ const mongoose = require("mongoose");
 const { validateEnv } = require("./config/env");
 const app = require("./app");
 const connectDB = require("./config/db");
+const { processDueScheduledAnnouncements } = require("./services/announcement.service");
 
 validateEnv();
 
 // Server entry point
 const PORT = process.env.PORT || 5000;
 let server;
+let announcementScheduler = null;
 let isShuttingDown = false;
 
 const shutdown = async (signal) => {
@@ -24,6 +26,10 @@ const shutdown = async (signal) => {
   forceExitTimer.unref();
 
   try {
+    if (announcementScheduler) {
+      clearInterval(announcementScheduler);
+      announcementScheduler = null;
+    }
     if (server) {
       await new Promise((resolve) => {
         server.close(resolve);
@@ -53,6 +59,14 @@ const startServer = async () => {
     server = app.listen(PORT, () => {
       console.log(`Server running at http://localhost:${PORT}`);
     });
+
+    // Scheduler nhẹ kiểm tra thông báo hẹn giờ mỗi 60 giây
+    announcementScheduler = setInterval(() => {
+      processDueScheduledAnnouncements().catch(() => {});
+    }, 60 * 1000);
+    if (typeof announcementScheduler.unref === "function") {
+      announcementScheduler.unref();
+    }
   } catch (error) {
     console.error(`Server startup error: ${error.message}`);
     process.exit(1);

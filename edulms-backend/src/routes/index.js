@@ -205,6 +205,10 @@ router.use("/submissions", submissionRoutes);
 const notificationRoutes = require("./notification.routes");
 router.use("/notifications", notificationRoutes);
 
+// Soạn & Quản lý Thông báo 1 chiều (Announcements)
+const announcementRoutes = require("./announcement.routes");
+router.use("/announcements", announcementRoutes);
+
 // Quản lý Upload tài liệu & media lên Cloudinary
 const uploadRoutes = require("./upload.routes");
 router.use("/upload", uploadRoutes);

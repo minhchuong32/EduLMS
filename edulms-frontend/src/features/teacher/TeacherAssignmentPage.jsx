@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useId } from 'react'
+import { useState, useEffect, useMemo, useId, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   ClipboardList,
   Plus,
@@ -18,6 +19,8 @@ import {
   BookOpen,
   Filter,
   Users,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import { useAuth } from '@/context/useAuth'
 import assignmentApi from '@/api/assignmentApi'
@@ -26,6 +29,7 @@ import lessonApi from '@/api/lessonApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import FileUploadManager from '@/components/teacher/FileUploadManager'
 import TeacherSubmissionGradingPanel from '@/components/teacher/TeacherSubmissionGradingPanel'
+import AdminPagination from '@/components/admin/AdminPagination'
 
 /**
  * Chuyển đổi đối tượng Date hoặc chuỗi ISO sang định dạng YYYY-MM-DDTHH:mm cho input datetime-local
@@ -81,16 +85,18 @@ const checkIsOverdue = (dueDate) => {
 
 export const TeacherAssignmentPage = () => {
   const { user } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const navScrollRef = useRef(null)
 
   const titleInputId = useId()
   const assignmentSelectId = useId()
   const descriptionInputId = useId()
   const dueDateInputId = useId()
 
-  // Danh sách phân công giảng dạy (Lớp - Môn) của giáo viên
+  // Danh sách phân công giảng dạy (Lớp - Môn) của giáo viên (đồng bộ với URL query ?taId=)
   const [teachingAssignments, setTeachingAssignments] = useState([])
   const [selectedTeachingAssignmentId, setSelectedTeachingAssignmentId] =
-    useState('')
+    useState(() => searchParams.get('taId') || '')
   const [loadingTeachingAssignments, setLoadingTeachingAssignments] =
     useState(true)
 
@@ -100,9 +106,33 @@ export const TeacherAssignmentPage = () => {
   const [togglingStatusId, setTogglingStatusId] = useState(null)
   const [gradingAssignmentId, setGradingAssignmentId] = useState(null)
 
-  // Tìm kiếm & Bộ lọc
+  // Tìm kiếm, bộ lọc, sắp xếp & phân trang
   const [searchKeyword, setSearchKeyword] = useState('')
-  const [filterStatus, setFilterStatus] = useState('ALL') // 'ALL' | 'open' | 'locked'
+  const [filterStatus, setFilterStatus] = useState('ALL') // 'ALL' | 'open' | 'locked' | 'overdue'
+  const [sortBy, setSortBy] = useState('newest') // 'newest' | 'dueDateAsc' | 'titleAsc'
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+
+  const handleSelectTeachingAssignment = (taId) => {
+    setSelectedTeachingAssignmentId(taId)
+    setGradingAssignmentId(null)
+    setPage(1)
+    if (taId) {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.set('taId', taId)
+        return next
+      }, { replace: true })
+    }
+  }
+
+  const scrollClassNav = (direction) => {
+    if (!navScrollRef.current) return
+    navScrollRef.current.scrollBy({
+      left: direction * 260,
+      behavior: 'smooth',
+    })
+  }
 
   // Thông báo chung
   const [error, setError] = useState(null)
@@ -268,21 +298,43 @@ export const TeacherAssignmentPage = () => {
     )
   }, [teachingAssignments, selectedTeachingAssignmentId])
 
-  // Lọc danh sách bài tập theo từ khóa & trạng thái (Đang mở / Đã khóa)
+  // Lọc & sắp xếp danh sách bài tập theo từ khóa, trạng thái và tiêu chí sắp xếp
   const filteredAssignments = useMemo(() => {
-    return assignments.filter((item) => {
-      const keyword = searchKeyword.trim().toLowerCase()
+    const keyword = searchKeyword.trim().toLowerCase()
+    const filtered = assignments.filter((item) => {
       const matchKeyword =
         !keyword ||
         item.title?.toLowerCase().includes(keyword) ||
         item.description?.toLowerCase().includes(keyword)
 
       const matchStatus =
-        filterStatus === 'ALL' || item.status === filterStatus
+        filterStatus === 'ALL'
+          ? true
+          : filterStatus === 'overdue'
+            ? checkIsOverdue(item.dueDate)
+            : item.status === filterStatus
 
       return matchKeyword && matchStatus
     })
-  }, [assignments, searchKeyword, filterStatus])
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'dueDateAsc') {
+        return new Date(a.dueDate || 0).getTime() - new Date(b.dueDate || 0).getTime()
+      }
+      if (sortBy === 'titleAsc') {
+        return String(a.title || '').localeCompare(String(b.title || ''), 'vi')
+      }
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+    })
+  }, [assignments, searchKeyword, filterStatus, sortBy])
+
+  const totalPages = Math.max(1, Math.ceil(filteredAssignments.length / pageSize))
+  const safePage = Math.min(Math.max(1, page), totalPages)
+
+  const paginatedAssignments = useMemo(() => {
+    const start = (safePage - 1) * pageSize
+    return filteredAssignments.slice(start, start + pageSize)
+  }, [filteredAssignments, safePage, pageSize])
 
   // Thống kê nhanh
   const stats = useMemo(() => {
@@ -635,172 +687,230 @@ export const TeacherAssignmentPage = () => {
         </div>
       )}
 
-      {/* Bố cục chính: Cột trái chọn Lớp - Môn, Cột phải hiển thị danh sách bài tập */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Cột trái: Danh sách Lớp - Môn được phân công */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-blue-600" />
-                <h2 className="text-sm font-bold text-slate-800">
-                  Lớp – Môn được phân công
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTaReloadKey((k) => k + 1)}
-                disabled={loadingTeachingAssignments}
-                title="Làm mới danh sách lớp phân công"
-                className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors"
+      {/* Thanh điều hướng ngang: Lớp – Môn được phân công (giữ nguyên tông màu Teacher) */}
+      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-blue-600 shrink-0" />
+            <h2 className="text-sm font-bold text-slate-800">
+              Lớp – Môn được phân công
+            </h2>
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
+              {teachingAssignments.length} lớp
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Dropdown chọn nhanh khi giáo viên dạy nhiều lớp */}
+            {teachingAssignments.length > 4 && (
+              <select
+                aria-label="Chọn nhanh lớp môn phân công"
+                value={selectedTeachingAssignmentId}
+                onChange={(e) => handleSelectTeachingAssignment(e.target.value)}
+                className="px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-hidden focus:border-blue-500"
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${loadingTeachingAssignments ? 'animate-spin' : ''
-                    }`}
-                />
-              </button>
-            </div>
+                {teachingAssignments.map((ta) => (
+                  <option key={ta._id} value={ta._id}>
+                    Lớp {ta.class?.name || ta.className} — {ta.subject?.name || ta.subjectName}
+                  </option>
+                ))}
+              </select>
+            )}
 
-            {loadingTeachingAssignments ? (
-              <div className="py-8 flex justify-center">
-                <LoadingSpinner />
-              </div>
-            ) : teachingAssignments.length === 0 ? (
-              <div className="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                <p className="text-xs font-medium text-slate-600">
-                  Bạn chưa được phân công giảng dạy lớp học nào.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {teachingAssignments.map((ta) => {
-                  const isSelected = ta._id === selectedTeachingAssignmentId
-                  const className = ta.class?.name || ta.className || 'Lớp'
-                  const subjectName =
-                    ta.subject?.name || ta.subjectName || 'Môn học'
-                  const subjectCode = ta.subject?.code || ''
-
-                  return (
-                    <button
-                      key={ta._id}
-                      type="button"
-                      onClick={() => setSelectedTeachingAssignmentId(ta._id)}
-                      className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${isSelected
-                          ? 'bg-blue-50/90 border-blue-500 shadow-xs'
-                          : 'bg-white border-slate-200 hover:border-blue-300 hover:bg-slate-50'
-                        }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-600 text-white">
-                          Lớp {className}
-                        </span>
-                        <span className="text-[11px] font-medium text-slate-500">
-                          {ta.academicYear || ''} • {ta.semester || 'Cả năm'}
-                        </span>
-                      </div>
-                      <p className="text-sm font-semibold text-slate-800 mt-1.5 truncate">
-                        {subjectName}{' '}
-                        {subjectCode ? (
-                          <span className="text-xs font-normal text-slate-400">
-                            ({subjectCode})
-                          </span>
-                        ) : null}
-                      </p>
-                    </button>
-                  )
-                })}
+            {teachingAssignments.length > 3 && (
+              <div className="hidden sm:inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => scrollClassNav(-1)}
+                  aria-label="Cuộn danh sách lớp sang trái"
+                  className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg border border-slate-200 transition-colors"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollClassNav(1)}
+                  aria-label="Cuộn danh sách lớp sang phải"
+                  className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg border border-slate-200 transition-colors"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
-          </div>
 
-          {/* Thống kê trạng thái bài tập của Lớp - Môn đang chọn */}
-          {currentTeachingAssignment && (
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs grid grid-cols-3 gap-2 text-center">
-              <div className="p-2.5 bg-slate-50 rounded-xl">
-                <p className="text-lg font-bold text-slate-800">{stats.total}</p>
-                <p className="text-[11px] text-slate-500 font-medium">
-                  Tổng bài tập
-                </p>
-              </div>
-              <div className="p-2.5 bg-emerald-50 rounded-xl">
-                <p className="text-lg font-bold text-emerald-700">
-                  {stats.openCount}
-                </p>
-                <p className="text-[11px] text-emerald-600 font-medium">
-                  Đang mở
-                </p>
-              </div>
-              <div className="p-2.5 bg-rose-50 rounded-xl">
-                <p className="text-lg font-bold text-rose-700">
-                  {stats.lockedCount}
-                </p>
-                <p className="text-[11px] text-rose-600 font-medium">Đã khóa</p>
-              </div>
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={() => setTaReloadKey((k) => k + 1)}
+              disabled={loadingTeachingAssignments}
+              title="Làm mới danh sách lớp phân công"
+              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loadingTeachingAssignments ? 'animate-spin' : ''}`}
+              />
+            </button>
+          </div>
         </div>
 
-        {/* Cột phải: Bộ lọc & Danh sách bài tập đã giao */}
-        <div className="lg:col-span-8 space-y-4">
-          {/* Thanh tìm kiếm & lọc trạng thái */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                placeholder="Tìm kiếm bài tập theo tiêu đề hoặc nội dung..."
-                className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:bg-white focus:border-blue-500"
+        {loadingTeachingAssignments ? (
+          <div className="py-4 flex justify-center">
+            <LoadingSpinner />
+          </div>
+        ) : teachingAssignments.length === 0 ? (
+          <div className="p-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            <p className="text-xs font-medium text-slate-600">
+              Bạn chưa được phân công giảng dạy lớp học nào.
+            </p>
+          </div>
+        ) : (
+          <nav
+            ref={navScrollRef}
+            aria-label="Điều hướng Lớp – Môn được phân công"
+            className="flex items-center gap-2 overflow-x-auto pb-1 scroll-smooth"
+          >
+            {teachingAssignments.map((ta) => {
+              const isSelected = ta._id === selectedTeachingAssignmentId
+              const className = ta.class?.name || ta.className || 'Lớp'
+              const subjectName = ta.subject?.name || ta.subjectName || 'Môn học'
+              const subjectCode = ta.subject?.code || ''
+
+              return (
+                <button
+                  key={ta._id}
+                  type="button"
+                  aria-current={isSelected ? 'page' : undefined}
+                  onClick={() => handleSelectTeachingAssignment(ta._id)}
+                  className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:border-blue-300'
+                  }`}
+                >
+                  <span
+                    className={`text-xs font-bold px-2 py-0.5 rounded-md ${
+                      isSelected
+                        ? 'bg-white/20 text-white'
+                        : 'bg-blue-600 text-white'
+                    }`}
+                  >
+                    Lớp {className}
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                        isSelected ? 'text-white' : 'text-slate-800'
+                      }`}
+                    >
+                      {subjectName}
+                      {subjectCode ? (
+                        <span
+                          className={`text-[11px] font-normal ml-1 ${
+                            isSelected ? 'text-blue-100' : 'text-slate-400'
+                          }`}
+                        >
+                          ({subjectCode})
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                </button>
+              )
+            })}
+          </nav>
+        )}
+      </div>
+
+      {/* Vùng nội dung chính Full-width: Toolbar & Danh sách bài tập đã giao */}
+      <div className="space-y-4 w-full">
+        {/* Thanh công cụ gọn trên 1 hàng */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchKeyword}
+              onChange={(e) => {
+                setSearchKeyword(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Tìm kiếm bài tập theo tiêu đề hoặc nội dung..."
+              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:bg-white focus:border-blue-500"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Filter className="w-4 h-4 text-slate-400 shrink-0 hidden sm:block" />
+            <select
+              aria-label="Lọc theo trạng thái bài tập"
+              value={filterStatus}
+              onChange={(e) => {
+                setFilterStatus(e.target.value)
+                setPage(1)
+              }}
+              className="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:border-blue-500"
+            >
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="open">Đang mở nhận bài</option>
+              <option value="locked">Đã khóa nhận bài</option>
+              <option value="overdue">Đã qua hạn nộp</option>
+            </select>
+
+            <select
+              aria-label="Sắp xếp bài tập"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value)
+                setPage(1)
+              }}
+              className="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:border-blue-500"
+            >
+              <option value="newest">Mới giao nhất</option>
+              <option value="dueDateAsc">Hạn nộp gần nhất</option>
+              <option value="titleAsc">Tên bài tập A–Z</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={reloadAssignments}
+              disabled={loadingAssignments}
+              title="Làm mới danh sách bài tập"
+              className="p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors"
+            >
+              <RefreshCw
+                className={`w-4 h-4 ${loadingAssignments ? 'animate-spin' : ''}`}
               />
+            </button>
+          </div>
+        </div>
+
+        {/* Danh sách bài tập đã giao (Full-width + Phân trang đồng bộ) */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-800">
+                Danh sách bài tập đã giao
+              </h3>
+              {currentTeachingAssignment && (
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {getTeachingAssignmentLabel(currentTeachingAssignment)}
+                </p>
+              )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-slate-400 shrink-0" />
-              <select
-                aria-label="Lọc theo trạng thái bài tập"
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:border-blue-500"
-              >
-                <option value="ALL">Tất cả trạng thái</option>
-                <option value="open">Đang mở nhận bài</option>
-                <option value="locked">Đã khóa nhận bài</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={reloadAssignments}
-                disabled={loadingAssignments}
-                title="Làm mới danh sách bài tập"
-                className="p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors"
-              >
-                <RefreshCw
-                  className={`w-4 h-4 ${loadingAssignments ? 'animate-spin' : ''
-                    }`}
-                />
-              </button>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">
+                Tổng: {stats.total} bài tập
+              </span>
+              <span className="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                Đang mở: {stats.openCount}
+              </span>
+              <span className="font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full">
+                Đã khóa: {stats.lockedCount}
+              </span>
             </div>
           </div>
 
-          {/* Danh sách bài tập đã giao */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-              <div>
-                <h3 className="text-sm font-bold text-slate-800">
-                  Danh sách bài tập đã giao
-                </h3>
-                {currentTeachingAssignment && (
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {getTeachingAssignmentLabel(currentTeachingAssignment)}
-                  </p>
-                )}
-              </div>
-              <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
-                {filteredAssignments.length} bài tập
-              </span>
-            </div>
-
+          <div className="p-5">
             {loadingAssignments ? (
               <div className="py-12 flex justify-center">
                 <LoadingSpinner />
@@ -818,10 +928,20 @@ export const TeacherAssignmentPage = () => {
                     Bấm nút &ldquo;Tạo bài tập mới&rdquo; để giao bài tập kèm đề bài và hạn nộp cho lớp học này.
                   </p>
                 </div>
+                {teachingAssignments.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleOpenCreateModal}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Giao bài tập ngay</span>
+                  </button>
+                )}
               </div>
             ) : (
               <div className="space-y-3.5">
-                {filteredAssignments.map((item) => {
+                {paginatedAssignments.map((item) => {
                   const isOpen = item.status === 'open'
                   const isOverdue = checkIsOverdue(item.dueDate)
                   const primaryAttachmentUrl =
@@ -989,6 +1109,21 @@ export const TeacherAssignmentPage = () => {
               </div>
             )}
           </div>
+
+          {!loadingAssignments && filteredAssignments.length > 0 && (
+            <AdminPagination
+              page={safePage}
+              totalPages={totalPages}
+              total={filteredAssignments.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                setPage(1)
+              }}
+              itemLabel="bài tập"
+            />
+          )}
         </div>
       </div>
 

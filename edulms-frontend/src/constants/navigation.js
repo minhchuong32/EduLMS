@@ -12,6 +12,7 @@ import {
   HelpCircle,
   FileText,
   Layers,
+  Megaphone,
 } from 'lucide-react'
 import { ROLES } from './roles'
 
@@ -61,6 +62,11 @@ export const ROLE_NAVIGATION_MENU = {
       path: '/admin/reports',
       icon: BarChart3,
     },
+    {
+      label: 'Thông báo',
+      path: '/admin/announcements',
+      icon: Megaphone,
+    },
   ],
   [ROLES.TEACHER]: [
     {
@@ -98,6 +104,11 @@ export const ROLE_NAVIGATION_MENU = {
       path: '/teacher/gradebook',
       icon: ClipboardList,
     },
+    {
+      label: 'Thông báo',
+      path: '/teacher/announcements',
+      icon: Megaphone,
+    },
   ],
   [ROLES.STUDENT]: [
     {
@@ -130,6 +141,11 @@ export const ROLE_NAVIGATION_MENU = {
       path: '/student/grades',
       icon: Award,
     },
+    {
+      label: 'Thông báo',
+      path: '/student/announcements',
+      icon: Megaphone,
+    },
   ],
   [ROLES.PARENT]: [
     {
@@ -141,6 +157,11 @@ export const ROLE_NAVIGATION_MENU = {
       label: 'Điểm số của con',
       path: '/parent/grades',
       icon: Award,
+    },
+    {
+      label: 'Thông báo',
+      path: '/parent/announcements',
+      icon: Megaphone,
     },
   ],
 }
