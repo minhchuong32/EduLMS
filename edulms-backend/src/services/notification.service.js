@@ -494,7 +494,28 @@ const markNotificationAsRead = async (notificationId, userId) => {
 
   notification.isRead = true;
   notification.readAt = new Date();
-  return await safeSaveNotificationDoc(notification);
+  const saved = await safeSaveNotificationDoc(notification);
+
+  // Đồng bộ trạng thái đã đọc sang AnnouncementRecipient nếu đây là thông báo soạn thảo
+  if (notification.metadata?.announcementId) {
+    try {
+      const AnnouncementRecipient = require("../models/AnnouncementRecipient");
+      if (typeof AnnouncementRecipient.updateOne === "function") {
+        await AnnouncementRecipient.updateOne(
+          {
+            announcementId: notification.metadata.announcementId,
+            recipientId: userId,
+            readAt: null,
+          },
+          { $set: { readAt: notification.readAt } }
+        );
+      }
+    } catch {
+      // Không làm gián đoạn luồng chính nếu sync phụ lỗi
+    }
+  }
+
+  return saved;
 };
 
 /**
@@ -518,10 +539,25 @@ const markAllNotificationsAsRead = async (userId, query = {}) => {
     );
   }
 
+  const now = new Date();
   await Notification.updateMany(
     { recipient: userId, isRead: false, isDeleted: false },
-    { $set: { isRead: true, readAt: new Date() } }
+    { $set: { isRead: true, readAt: now } }
   );
+
+  // Đồng bộ đánh dấu đã đọc sang AnnouncementRecipient của người dùng
+  try {
+    const AnnouncementRecipient = require("../models/AnnouncementRecipient");
+    if (typeof AnnouncementRecipient.updateMany === "function") {
+      await AnnouncementRecipient.updateMany(
+        { recipientId: userId, readAt: null },
+        { $set: { readAt: now } }
+      );
+    }
+  } catch {
+    // Không làm gián đoạn luồng chính
+  }
+
   return true;
 };
 

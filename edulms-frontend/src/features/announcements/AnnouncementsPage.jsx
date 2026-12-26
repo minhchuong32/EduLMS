@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   CheckCircle2,
@@ -58,10 +59,17 @@ const getErrMsg = (err, fallback) =>
 
 export const AnnouncementsPage = () => {
   const { user } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const role = user?.role || 'student'
   const canCompose = role === 'admin' || role === 'teacher'
 
-  const [activeTab, setActiveTab] = useState(canCompose ? 'sent' : 'inbox')
+  const queryTab = searchParams.get('tab')
+  const queryAnnouncementId = searchParams.get('announcementId')
+
+  const [activeTab, setActiveTab] = useState(() => {
+    if (queryTab === 'inbox' || queryAnnouncementId) return 'inbox'
+    return canCompose ? 'sent' : 'inbox'
+  })
   const [alert, setAlert] = useState(null)
 
   // Inbox state
@@ -332,6 +340,7 @@ export const AnnouncementsPage = () => {
       setActiveTab('sent')
       loadSent()
       loadUnreadCount()
+      window.dispatchEvent(new Event('announcements:updated'))
     } catch (err) {
       setFormError(getErrMsg(err, 'Không thể lưu thông báo.'))
     } finally {
@@ -346,6 +355,7 @@ export const AnnouncementsPage = () => {
       setAlert({ type: 'success', message: 'Đã thu hồi thông báo thành công.' })
       loadSent()
       loadUnreadCount()
+      window.dispatchEvent(new Event('announcements:updated'))
     } catch (err) {
       setAlert({ type: 'error', message: getErrMsg(err, 'Không thể thu hồi thông báo.') })
     }
@@ -360,30 +370,59 @@ export const AnnouncementsPage = () => {
     }
   }, [])
 
-  const openDetailModal = async (item) => {
-    try {
-      setLoadingDetail(true)
-      setRecipientsData(null)
-      setRecipientsStatus('all')
-      setRecipientsPage(1)
-      const res = await announcementApi.getDetail(item._id)
-      const detail = res?.data ?? res
-      setDetailModal(detail)
-      loadUnreadCount()
-      if (activeTab === 'inbox') {
+  const openDetailModal = useCallback(
+    async (item) => {
+      try {
+        setLoadingDetail(true)
+        setRecipientsData(null)
+        setRecipientsStatus('all')
+        setRecipientsPage(1)
+        const res = await announcementApi.getDetail(item._id)
+        const detail = res?.data ?? res
+        setDetailModal(detail)
+        loadUnreadCount()
+        window.dispatchEvent(new Event('announcements:updated'))
         setInboxItems((prev) =>
           prev.map((a) => (a._id === item._id ? { ...a, isRead: true, readAt: detail.readAt } : a))
         )
+        if (
+          canCompose &&
+          (role === 'admin' || detail.sender?._id === user?.id || detail.sender?._id === user?._id)
+        ) {
+          loadRecipients(item._id, 'all', 1)
+        }
+      } catch (err) {
+        setAlert({ type: 'error', message: getErrMsg(err, 'Không thể tải chi tiết thông báo.') })
+      } finally {
+        setLoadingDetail(false)
       }
-      if (canCompose && (role === 'admin' || detail.sender?._id === user?.id || detail.sender?._id === user?._id)) {
-        loadRecipients(item._id, 'all', 1)
+    },
+    [canCompose, loadRecipients, loadUnreadCount, role, user]
+  )
+
+  // Khi người dùng click vào chi tiết từ chuông thông báo (?tab=inbox&announcementId=...) -> chuyển sang Hộp thư & mở chi tiết
+  useEffect(() => {
+    if (!queryAnnouncementId && queryTab !== 'inbox') return undefined
+    let active = true
+    Promise.resolve().then(() => {
+      if (!active) return
+      setActiveTab('inbox')
+      if (queryAnnouncementId) {
+        void openDetailModal({ _id: queryAnnouncementId })
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev)
+            next.delete('announcementId')
+            return next
+          },
+          { replace: true }
+        )
       }
-    } catch (err) {
-      setAlert({ type: 'error', message: getErrMsg(err, 'Không thể tải chi tiết thông báo.') })
-    } finally {
-      setLoadingDetail(false)
+    })
+    return () => {
+      active = false
     }
-  }
+  }, [queryAnnouncementId, queryTab, openDetailModal, setSearchParams])
 
   return (
     <div className="space-y-6 w-full">

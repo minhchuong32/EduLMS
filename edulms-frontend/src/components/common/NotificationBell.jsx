@@ -8,6 +8,7 @@ import {
   Award,
   AlertCircle,
   ExternalLink,
+  Megaphone,
   RefreshCw,
 } from 'lucide-react'
 import { useAuth } from '@/context/useAuth'
@@ -74,6 +75,16 @@ const resolveNotificationLink = (notif, userRole = 'student') => {
     return sem ? `/student/grades?semester=${sem}` : '/student/grades'
   }
 
+  if (
+    notif.type === 'announcement' ||
+    notif.metadata?.announcementId
+  ) {
+    const annId = notif.metadata?.announcementId || ''
+    return annId
+      ? `/${userRole}/announcements?tab=inbox&announcementId=${annId}`
+      : `/${userRole}/announcements?tab=inbox`
+  }
+
   return ''
 }
 
@@ -97,6 +108,12 @@ const getNotificationMeta = (type) => {
         label: 'Điểm số',
         badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
         Icon: Award,
+      }
+    case 'announcement':
+      return {
+        label: 'Thông báo mới',
+        badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+        Icon: Megaphone,
       }
     default:
       return {
@@ -189,8 +206,16 @@ export const NotificationBell = () => {
     }
 
     void loadInitial()
+
+    const handleSync = (event) => {
+      if (event?.detail?.source === 'bell') return
+      void loadInitial()
+    }
+    window.addEventListener('announcements:updated', handleSync)
+
     return () => {
       ignore = true
+      window.removeEventListener('announcements:updated', handleSync)
     }
   }, [isAuthenticated, userId])
 
@@ -274,6 +299,9 @@ export const NotificationBell = () => {
       } catch {
         // Giữ trạng thái UI mượt mà ngay cả khi mạng trễ
       }
+      window.dispatchEvent(
+        new CustomEvent('announcements:updated', { detail: { source: 'bell' } })
+      )
     }
   }
 
@@ -295,6 +323,9 @@ export const NotificationBell = () => {
       } catch {
         // ignore network error
       }
+      window.dispatchEvent(
+        new CustomEvent('announcements:updated', { detail: { source: 'bell' } })
+      )
     }
   }
 

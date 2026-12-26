@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Announcement = require("../models/Announcement");
 const AnnouncementRecipient = require("../models/AnnouncementRecipient");
+const Notification = require("../models/Notification");
 const User = require("../models/User");
 const Class = require("../models/Class");
 const Grade = require("../models/Grade");
@@ -262,6 +263,46 @@ const dispatchAnnouncementDoc = async (announcement) => {
       },
     }));
     await AnnouncementRecipient.bulkWrite(ops, { ordered: false });
+
+    // Đồng thời tạo Notification cho từng người nhận để hiện badge chuông & dropdown trên Header
+    const recipientUsers = await User.find({ _id: { $in: uniqueIds } })
+      .select("_id role")
+      .lean();
+    if (recipientUsers.length > 0) {
+      const snippet = String(announcement.content || "").slice(0, 2000);
+      const notifOps = recipientUsers.map((u) => {
+        const userRole = u.role || "student";
+        return {
+          updateOne: {
+            filter: {
+              recipient: u._id,
+              "metadata.announcementId": announcement._id,
+            },
+            update: {
+              $setOnInsert: {
+                recipient: u._id,
+                sender: announcement.sender,
+                type: "announcement",
+                title: String(announcement.title || "Thông báo mới").slice(0, 250),
+                content: snippet,
+                message: snippet,
+                link: `/${userRole}/announcements?tab=inbox&announcementId=${announcement._id}`,
+                metadata: {
+                  announcementId: announcement._id,
+                  priority: announcement.priority || "normal",
+                  targetScope: announcement.targetScope || "system",
+                },
+                isRead: false,
+                readAt: null,
+                isDeleted: false,
+              },
+            },
+            upsert: true,
+          },
+        };
+      });
+      await Notification.bulkWrite(notifOps, { ordered: false });
+    }
   }
 
   announcement.status = "sent";
@@ -476,6 +517,12 @@ const recallAnnouncement = async (id, user) => {
   ann.deletedAt = new Date();
   await ann.save();
 
+  // Thu hồi (xóa mềm) thông báo tương ứng trên chuông Header của người nhận
+  await Notification.updateMany(
+    { "metadata.announcementId": ann._id, isDeleted: false },
+    { $set: { isDeleted: true } }
+  );
+
   return { id: ann._id, status: "recalled", deletedAt: ann.deletedAt };
 };
 
@@ -672,6 +719,10 @@ const getAnnouncementDetail = async (id, user) => {
     recRow.readAt = new Date();
     await recRow.save();
     readAt = recRow.readAt;
+    await Notification.updateMany(
+      { recipient: user.userId, "metadata.announcementId": ann._id, isRead: false },
+      { $set: { isRead: true, readAt } }
+    );
   }
 
   let readStats = null;
@@ -708,6 +759,10 @@ const markAnnouncementAsRead = async (id, user) => {
   if (!rec.readAt) {
     rec.readAt = new Date();
     await rec.save();
+    await Notification.updateMany(
+      { recipient: user.userId, "metadata.announcementId": rec.announcementId, isRead: false },
+      { $set: { isRead: true, readAt: rec.readAt } }
+    );
   }
   return { announcementId: id, readAt: rec.readAt, isRead: true };
 };
