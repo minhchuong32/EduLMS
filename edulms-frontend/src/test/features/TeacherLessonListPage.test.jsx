@@ -160,11 +160,12 @@ describe('TeacherLessonListPage Component Tests', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText('Thêm bài giảng mới')).toBeInTheDocument()
+      expect(screen.getByText('Bài 1: Mệnh đề và Tập hợp')).toBeInTheDocument()
+      expect(screen.getByTestId('bottom-add-lesson-btn')).toBeInTheDocument()
     })
 
-    // Mở modal
-    await user.click(screen.getByText('Thêm bài giảng mới'))
+    // Mở modal từ nút Thêm bài giảng mới nằm dưới bài giảng cuối cùng
+    await user.click(screen.getByTestId('bottom-add-lesson-btn'))
 
     expect(screen.getByRole('heading', { name: 'Thêm bài giảng mới' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Tiêu đề bài giảng/)).toBeInTheDocument()
@@ -238,11 +239,12 @@ describe('TeacherLessonListPage Component Tests', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText('Thêm bài giảng mới')).toBeInTheDocument()
+      expect(screen.getByText('Bài 1: Mệnh đề và Tập hợp')).toBeInTheDocument()
+      expect(screen.getByTestId('bottom-add-lesson-btn')).toBeInTheDocument()
     })
 
     // Mở modal tạo bài giảng
-    await user.click(screen.getByText('Thêm bài giảng mới'))
+    await user.click(screen.getByTestId('bottom-add-lesson-btn'))
 
     // Nhập tiêu đề
     const titleInput = screen.getByLabelText(/Tiêu đề bài giảng/)
@@ -276,7 +278,7 @@ describe('TeacherLessonListPage Component Tests', () => {
     })
   })
 
-  it('cho phép giáo viên click trực tiếp vào ô bài học để mở giao diện chỉnh sửa', async () => {
+  it('cho phép giáo viên click trực tiếp vào ô bài học để xem chi tiết inline 2 cột và chuyển sang chỉnh sửa', async () => {
     render(
       <MemoryRouter>
         <TeacherLessonListPage />
@@ -287,13 +289,19 @@ describe('TeacherLessonListPage Component Tests', () => {
       expect(screen.getByText('Bài 1: Mệnh đề và Tập hợp')).toBeInTheDocument()
     })
 
-    // Click trực tiếp vào ô/thẻ bài học
-    const lessonCards = screen.getAllByTitle('Nhấp vào thẻ bài học để chỉnh sửa', {
+    // Click trực tiếp vào ô/thẻ bài học -> mở chi tiết inline 2 cột (không mở modal)
+    const lessonCards = screen.getAllByTitle('Nhấp vào bài học để xem chi tiết', {
       exact: false,
     })
     fireEvent.click(lessonCards[0])
 
-    // Modal chỉnh sửa phải được mở ra
+    expect(screen.getByTestId('lesson-inline-detail')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Chỉnh sửa bài giảng' })).not.toBeInTheDocument()
+
+    // Bấm nút Chỉnh sửa trong khung chi tiết -> mở modal chỉnh sửa
+    const editButtons = screen.getAllByRole('button', { name: 'Chỉnh sửa' })
+    fireEvent.click(editButtons[0])
+
     expect(screen.getByRole('heading', { name: 'Chỉnh sửa bài giảng' })).toBeInTheDocument()
     expect(screen.getByDisplayValue('Bài 1: Mệnh đề và Tập hợp')).toBeInTheDocument()
   })
@@ -312,9 +320,9 @@ describe('TeacherLessonListPage Component Tests', () => {
       expect(screen.getByText('Bài 2: Bất phương trình bậc nhất hai ẩn')).toBeInTheDocument()
     })
 
-    // Click vào thẻ Bài 2 (dạng pdf)
-    const cards = screen.getAllByTitle('Nhấp vào thẻ bài học để chỉnh sửa', { exact: false })
-    fireEvent.click(cards[1])
+    // Mở chỉnh sửa Bài 2 (dạng pdf) bằng nút Chỉnh sửa trên thẻ bài học
+    const editButtons = screen.getAllByLabelText('Chỉnh sửa')
+    fireEvent.click(editButtons[1])
 
     expect(screen.getByRole('heading', { name: 'Chỉnh sửa bài giảng' })).toBeInTheDocument()
 
