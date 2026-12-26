@@ -14,9 +14,11 @@ const buildRateLimitHandler = (message) => (_req, res) => {
 const isLoadTestMode = () =>
   process.env.LOAD_TEST_MODE === "true" && process.env.NODE_ENV !== "production";
 
+const isDevEnvironment = () => process.env.NODE_ENV === "development";
+
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 300,
+  limit: () => (isDevEnvironment() ? 2000 : 300),
   skip: () => isLoadTestMode(),
   standardHeaders: "draft-7",
   legacyHeaders: false,
@@ -75,7 +77,7 @@ const refreshLimiter = rateLimit({
 
 const placementUploadLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: () => (isDevEnvironment() ? 200 : 30),
   skip: () => isLoadTestMode(),
   standardHeaders: "draft-7",
   legacyHeaders: false,
@@ -86,7 +88,7 @@ const placementUploadLimiter = rateLimit({
 
 const placementApplyLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: () => (isDevEnvironment() ? 200 : 30),
   skip: () => isLoadTestMode(),
   standardHeaders: "draft-7",
   legacyHeaders: false,

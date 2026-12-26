@@ -332,6 +332,8 @@ export const StudentGradeLookupPage = () => {
   const isParent = user?.role === 'parent'
 
   const [selectedSemester, setSelectedSemester] = useState('HK1')
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState('')
+  const [availableAcademicYears, setAvailableAcademicYears] = useState([])
   const [searchSubject, setSearchSubject] = useState('')
   const [selectedTrendSubject, setSelectedTrendSubject] = useState('ALL')
 
@@ -383,20 +385,37 @@ export const StudentGradeLookupPage = () => {
             : Promise.resolve({ data: [] }),
           gradebookApi.getGradeRecords({
             semester: selectedSemester,
+            ...(selectedAcademicYear ? { academicYear: selectedAcademicYear } : {}),
           }),
         ])
 
         if (ignore) return
 
         const rawTaList = taRes?.data || taRes || []
-        const taList = Array.isArray(rawTaList)
+        const allTaList = Array.isArray(rawTaList)
           ? rawTaList
           : rawTaList?.assignments || []
+        const taList = selectedAcademicYear
+          ? allTaList.filter((ta) => !ta.academicYear || ta.academicYear === selectedAcademicYear)
+          : allTaList
 
         const gradePayload = gradesRes?.data || gradesRes || {}
         const records = Array.isArray(gradePayload)
           ? gradePayload
           : gradePayload?.records || []
+
+        const yearsFromApi = Array.isArray(gradePayload?.availableAcademicYears)
+          ? gradePayload.availableAcademicYears
+          : []
+        const yearsFromRecords = records
+          .map((r) => r?.teachingAssignment?.academicYear || r?.teachingAssignment?.class?.academicYear)
+          .filter(Boolean)
+        const mergedYears = Array.from(new Set([...yearsFromApi, ...yearsFromRecords])).sort().reverse()
+        if (mergedYears.length > 0) {
+          setAvailableAcademicYears((prev) =>
+            Array.from(new Set([...prev, ...mergedYears])).sort().reverse()
+          )
+        }
 
         if (
           gradePayload?.weightConfig &&
@@ -437,7 +456,7 @@ export const StudentGradeLookupPage = () => {
     return () => {
       ignore = true
     }
-  }, [user?.classRef, user?.class, user?.className, selectedSemester, reloadKey])
+  }, [user?.classRef, user?.class, user?.className, selectedSemester, selectedAcademicYear, reloadKey])
 
   // Gom nhóm dữ liệu bảng điểm theo từng Môn học (Subject Row)
   const subjectRows = useMemo(() => {
@@ -696,8 +715,24 @@ export const StudentGradeLookupPage = () => {
           </p>
         </div>
 
-        {/* Bộ chọn Học kỳ & Nút làm mới */}
+        {/* Bộ chọn Năm học, Học kỳ & Nút làm mới */}
         <div className="flex items-center gap-2 flex-wrap">
+          {availableAcademicYears.length > 0 && (
+            <select
+              data-testid="lookup-academic-year-select"
+              aria-label="Chọn năm học"
+              value={selectedAcademicYear}
+              onChange={(e) => setSelectedAcademicYear(e.target.value)}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Tất cả năm học</option>
+              {availableAcademicYears.map((yr) => (
+                <option key={yr} value={yr}>
+                  Năm học {yr}
+                </option>
+              ))}
+            </select>
+          )}
           <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl">
             {SEMESTER_TABS.map((tab) => (
               <button

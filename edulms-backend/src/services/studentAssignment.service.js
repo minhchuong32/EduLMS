@@ -1,4 +1,6 @@
+const mongoose = require("mongoose");
 const User = require("../models/User");
+const Grade = require("../models/Grade");
 const Class = require("../models/Class");
 const ClassHistory = require("../models/ClassHistory");
 
@@ -477,6 +479,298 @@ const getClassHistory = async (query = {}) => {
   return history;
 };
 
+/**
+ * Chuyển lớp / Lên lớp hàng loạt theo năm học (10 -> 11, 11 -> 12, 12 -> Tốt nghiệp)
+ * Không xóa ClassHistory, GradeRecord hay TeachingAssignment của năm học cũ.
+ */
+const promoteClassesBatch = async (
+  { fromAcademicYear, toAcademicYear, classMappings = [] } = {},
+  adminId
+) => {
+  const fromYear = String(fromAcademicYear || "").trim();
+  const toYear = String(toAcademicYear || "").trim();
+
+  if (!fromYear || !toYear) {
+    const err = new Error("Vui lòng cung cấp năm học nguồn (fromAcademicYear) và năm học đích (toAcademicYear)!");
+    err.statusCode = 400;
+    throw err;
+  }
+  if (fromYear === toYear) {
+    const err = new Error("Năm học đích phải khác năm học nguồn!");
+    err.statusCode = 400;
+    throw err;
+  }
+  if (!Array.isArray(classMappings) || classMappings.length === 0) {
+    const err = new Error("Danh sách ánh xạ lớp (classMappings) không được để trống!");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  let promotedCount = 0;
+  let retainedCount = 0;
+  let graduatedCount = 0;
+  const createdClasses = [];
+  const details = [];
+
+  const ensureGrade = async (level) => {
+    let gradeDoc = await Grade.findOne({ level, isDeleted: false });
+    if (!gradeDoc) {
+      gradeDoc = await Grade.create({ level, name: `Khối ${level}` });
+    }
+    return gradeDoc;
+  };
+
+  const ensureTargetClass = async ({ name, gradeDoc, academicYear, capacity, homeroomTeacher, room }) => {
+    let cls = await Class.findOne({
+      name,
+      academicYear,
+      isDeleted: false,
+    });
+    if (!cls) {
+      cls = await Class.create({
+        name,
+        grade: gradeDoc._id,
+        academicYear,
+        homeroomTeacher: homeroomTeacher || null,
+        room: room || "",
+        capacity: capacity || 45,
+        description: `Tạo tự động từ đợt lên lớp ${fromYear} → ${toYear}`,
+      });
+      createdClasses.push({ _id: cls._id, name: cls.name, academicYear: cls.academicYear, gradeLevel: gradeDoc.level });
+    } else if (homeroomTeacher && !cls.homeroomTeacher) {
+      cls.homeroomTeacher = homeroomTeacher;
+      await cls.save();
+    }
+    return cls;
+  };
+
+  for (const mapping of classMappings) {
+    const {
+      sourceClassId,
+      targetClassName,
+      homeroomTeacher = null,
+      retainedStudentIds = [],
+      action = "promote",
+    } = mapping || {};
+
+    if (!sourceClassId || !mongoose.Types.ObjectId.isValid(sourceClassId)) {
+      const err = new Error(`Mã lớp nguồn '${sourceClassId}' không hợp lệ!`);
+      err.statusCode = 400;
+      throw err;
+    }
+    if (!["promote", "graduate"].includes(action)) {
+      const err = new Error(`Hành động '${action}' không hợp lệ (chỉ hỗ trợ 'promote' hoặc 'graduate')!`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const sourceClass = await Class.findOne({ _id: sourceClassId, isDeleted: false }).populate(
+      "grade",
+      "level name"
+    );
+    if (!sourceClass) {
+      const err = new Error(`Không tìm thấy lớp nguồn (${sourceClassId})!`);
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const sourceGradeLevel = sourceClass.grade?.level || 10;
+    const retainedSet = new Set(
+      (Array.isArray(retainedStudentIds) ? retainedStudentIds : []).map((id) => String(id))
+    );
+
+    const students = await User.find({
+      role: "student",
+      isDeleted: { $ne: true },
+      enrollmentStatus: { $ne: "graduated" },
+      classRef: sourceClass._id,
+    });
+
+    if (homeroomTeacher && !mongoose.Types.ObjectId.isValid(homeroomTeacher)) {
+      const err = new Error(`Mã GVCN '${homeroomTeacher}' cho lớp '${sourceClass.name}' không hợp lệ!`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    let classPromoted = 0;
+    let classRetained = 0;
+    let classGraduated = 0;
+    let targetClass = null;
+    let retainedClass = null;
+
+    if (action === "graduate") {
+      for (const st of students) {
+        if (retainedSet.has(st._id.toString())) {
+          if (!retainedClass) {
+            const sameGrade = await ensureGrade(sourceGradeLevel);
+            retainedClass = await ensureTargetClass({
+              name: String(targetClassName || sourceClass.name).trim(),
+              gradeDoc: sameGrade,
+              academicYear: toYear,
+              capacity: sourceClass.capacity,
+              homeroomTeacher,
+              room: sourceClass.room,
+            });
+          }
+          st.classRef = retainedClass._id;
+          st.className = retainedClass.name;
+          st.enrollmentStatus = "active";
+          await st.save();
+
+          await ClassHistory.create({
+            student: st._id,
+            action: "retained",
+            fromClass: sourceClass._id,
+            toClass: retainedClass._id,
+            classRef: retainedClass._id,
+            className: retainedClass.name,
+            grade: sourceGradeLevel,
+            academicYear: toYear,
+            note: `Ở lại lớp từ ${sourceClass.name} (${fromYear}) sang ${retainedClass.name} (${toYear})`,
+            changedBy: adminId,
+          });
+          classRetained += 1;
+          retainedCount += 1;
+        } else {
+          st.enrollmentStatus = "graduated";
+          st.graduatedYear = fromYear;
+          st.classRef = null;
+          st.className = null;
+          await st.save();
+
+          await ClassHistory.create({
+            student: st._id,
+            action: "graduated",
+            fromClass: sourceClass._id,
+            toClass: null,
+            classRef: sourceClass._id,
+            className: sourceClass.name,
+            grade: sourceGradeLevel,
+            academicYear: fromYear,
+            note: `Tốt nghiệp THPT từ lớp ${sourceClass.name} năm học ${fromYear}`,
+            changedBy: adminId,
+          });
+          classGraduated += 1;
+          graduatedCount += 1;
+        }
+      }
+    } else {
+      if (sourceGradeLevel >= 12) {
+        const err = new Error(
+          `Lớp '${sourceClass.name}' thuộc Khối 12 không thể lên lớp tiếp; vui lòng chọn action='graduate'!`
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const cleanTargetName = String(targetClassName || "").trim();
+      if (!cleanTargetName) {
+        const err = new Error(`Vui lòng cung cấp tên lớp đích (targetClassName) cho lớp '${sourceClass.name}'!`);
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const targetGradeLevel = sourceGradeLevel + 1;
+      const targetGrade = await ensureGrade(targetGradeLevel);
+      targetClass = await ensureTargetClass({
+        name: cleanTargetName,
+        gradeDoc: targetGrade,
+        academicYear: toYear,
+        capacity: Math.max(sourceClass.capacity || 40, students.length),
+        homeroomTeacher,
+        room: sourceClass.room,
+      });
+
+      for (const st of students) {
+        if (retainedSet.has(st._id.toString())) {
+          if (!retainedClass) {
+            const sameGrade = await ensureGrade(sourceGradeLevel);
+            retainedClass = await ensureTargetClass({
+              name: sourceClass.name,
+              gradeDoc: sameGrade,
+              academicYear: toYear,
+              capacity: sourceClass.capacity,
+              homeroomTeacher: null,
+              room: sourceClass.room,
+            });
+          }
+          st.classRef = retainedClass._id;
+          st.className = retainedClass.name;
+          st.enrollmentStatus = "active";
+          await st.save();
+
+          await ClassHistory.create({
+            student: st._id,
+            action: "retained",
+            fromClass: sourceClass._id,
+            toClass: retainedClass._id,
+            classRef: retainedClass._id,
+            className: retainedClass.name,
+            grade: sourceGradeLevel,
+            academicYear: toYear,
+            note: `Ở lại lớp ${sourceClass.name} (${fromYear} → ${toYear})`,
+            changedBy: adminId,
+          });
+          classRetained += 1;
+          retainedCount += 1;
+        } else {
+          st.classRef = targetClass._id;
+          st.className = targetClass.name;
+          st.enrollmentStatus = "active";
+          await st.save();
+
+          await ClassHistory.create({
+            student: st._id,
+            action: "promoted",
+            fromClass: sourceClass._id,
+            toClass: targetClass._id,
+            classRef: targetClass._id,
+            className: targetClass.name,
+            grade: targetGradeLevel,
+            academicYear: toYear,
+            note: `Lên lớp từ ${sourceClass.name} (${fromYear}) sang ${targetClass.name} (${toYear})`,
+            changedBy: adminId,
+          });
+          classPromoted += 1;
+          promotedCount += 1;
+        }
+      }
+    }
+
+    // Đối soát sĩ số lớp đích / lớp ở lại (giữ nguyên dữ liệu lịch sử lớp nguồn)
+    for (const clsToSync of [targetClass, retainedClass].filter(Boolean)) {
+      const cnt = await User.countDocuments({
+        role: "student",
+        isDeleted: { $ne: true },
+        classRef: clsToSync._id,
+      });
+      clsToSync.currentStudents = cnt;
+      await clsToSync.save();
+    }
+
+    details.push({
+      sourceClassId: sourceClass._id,
+      sourceClassName: sourceClass.name,
+      action,
+      targetClassId: targetClass?._id || null,
+      targetClassName: targetClass?.name || null,
+      promotedCount: classPromoted,
+      retainedCount: classRetained,
+      graduatedCount: classGraduated,
+    });
+  }
+
+  return {
+    fromAcademicYear: fromYear,
+    toAcademicYear: toYear,
+    promotedCount,
+    retainedCount,
+    graduatedCount,
+    createdClasses,
+    details,
+  };
+};
+
 module.exports = {
   getStudentsByClass,
   getUnassignedStudents,
@@ -484,4 +778,5 @@ module.exports = {
   removeStudentFromClass,
   transferStudent,
   getClassHistory,
+  promoteClassesBatch,
 };

@@ -1151,12 +1151,33 @@ const getGradeRecords = async (query = {}, context = {}) => {
     };
   });
 
+  // Thu thập danh sách năm học có dữ liệu điểm (hỗ trợ xem lại sổ điểm theo từng năm học)
+  let availableAcademicYears = [];
+  if (filter.student && mongoose.connection?.readyState === 1) {
+    try {
+      const studentTaIds = await GradeRecord.distinct("teachingAssignment", {
+        student: filter.student,
+        isDeleted: false,
+      });
+      if (studentTaIds.length > 0) {
+        const years = await TeachingAssignment.distinct("academicYear", {
+          _id: { $in: studentTaIds },
+          isDeleted: false,
+        });
+        availableAcademicYears = years.filter(Boolean).sort().reverse();
+      }
+    } catch {
+      availableAcademicYears = [];
+    }
+  }
+
   return {
     records,
     average,
     academicPerformance: classifyAcademicPerformance(average),
     weightConfig: getGradeWeightConfig(),
     summaries,
+    availableAcademicYears,
     pagination: {
       total,
       page: hasPagination ? pageNum : 1,

@@ -28,6 +28,7 @@ import {
 import { Bar } from 'react-chartjs-2'
 import placementApi from '@/api/placementApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
+import AdminPagination from '@/components/admin/AdminPagination'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 
@@ -120,6 +121,9 @@ export const ClassPlacementPage = () => {
   const [arranging, setArranging] = useState(false)
   const [classFilter, setClassFilter] = useState('ALL')
   const [updatingDetailId, setUpdatingDetailId] = useState('')
+  const [detailPage, setDetailPage] = useState(1)
+  const [detailPageSize, setDetailPageSize] = useState(15)
+  const [errorPage, setErrorPage] = useState(1)
 
   // Bước 4: Apply & Credentials
   const [ignoreUnassigned, setIgnoreUnassigned] = useState(false)
@@ -403,6 +407,11 @@ export const ClassPlacementPage = () => {
       const res = await placementApi.applyBatch(activeBatchId, { ignoreUnassigned })
       const data = res?.data ?? res
       setApplyReport(data)
+      if (data?.batchStatus) {
+        setBatchDetail((prev) =>
+          prev?.batch ? { ...prev, batch: { ...prev.batch, status: data.batchStatus } } : prev
+        )
+      }
       showAlert(
         res?.message ||
           `Áp dụng thành công ${data?.newlyApplied ?? 0} học sinh (${data?.failedCount ?? 0} lỗi).`,
@@ -468,7 +477,7 @@ export const ClassPlacementPage = () => {
   }, [stats])
 
   return (
-    <div className="p-3 sm:p-6 max-w-7xl mx-auto space-y-5">
+    <div className="space-y-6 w-full">
       {/* Header */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -930,16 +939,25 @@ export const ClassPlacementPage = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          {importReport.errors.map((e) => (
-                            <tr key={e.row} className="border-t border-rose-100">
-                              <td className="px-3 py-2 font-semibold">{e.row}</td>
-                              <td className="px-3 py-2">{e.examCode || '—'}</td>
-                              <td className="px-3 py-2">{e.fullName || '—'}</td>
-                              <td className="px-3 py-2 text-rose-700">{e.messages.join('; ')}</td>
-                            </tr>
-                          ))}
+                          {importReport.errors
+                            .slice((errorPage - 1) * 15, errorPage * 15)
+                            .map((e) => (
+                              <tr key={e.row} className="border-t border-rose-100">
+                                <td className="px-3 py-2 font-semibold">{e.row}</td>
+                                <td className="px-3 py-2">{e.examCode || '—'}</td>
+                                <td className="px-3 py-2">{e.fullName || '—'}</td>
+                                <td className="px-3 py-2 text-rose-700">{e.messages.join('; ')}</td>
+                              </tr>
+                            ))}
                         </tbody>
                       </table>
+                      <AdminPagination
+                        page={errorPage}
+                        total={importReport.errors.length}
+                        pageSize={15}
+                        onPageChange={setErrorPage}
+                        itemLabel="dòng lỗi"
+                      />
                     </div>
                   )}
                 </div>
@@ -1108,7 +1126,9 @@ export const ClassPlacementPage = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredDetails.map((d) => (
+                        {filteredDetails
+                          .slice((detailPage - 1) * detailPageSize, detailPage * detailPageSize)
+                          .map((d) => (
                           <tr key={d._id} className="border-t border-slate-100">
                             <td className="px-3 py-2 font-mono">{d.examCode}</td>
                             <td className="px-3 py-2 font-medium text-slate-800">
@@ -1166,6 +1186,17 @@ export const ClassPlacementPage = () => {
                         ))}
                       </tbody>
                     </table>
+                    <AdminPagination
+                      page={detailPage}
+                      total={filteredDetails.length}
+                      pageSize={detailPageSize}
+                      onPageChange={setDetailPage}
+                      onPageSizeChange={(size) => {
+                        setDetailPageSize(size)
+                        setDetailPage(1)
+                      }}
+                      itemLabel="học sinh"
+                    />
                   </div>
                 )}
               </div>

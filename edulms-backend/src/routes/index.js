@@ -131,6 +131,56 @@ router.use("/admin", adminRoutes);
 const academicRoutes = require("./academic.routes");
 router.use("/academic", academicRoutes);
 
+// Lên lớp / Tốt nghiệp hàng loạt theo năm học (chỉ Admin)
+const studentAssignmentController = require("../controllers/studentAssignment.controller");
+const { validateBody } = require("../middlewares/validate.middleware");
+const { placementApplyLimiter } = require("../middlewares/rateLimit.middleware");
+
+/**
+ * @openapi
+ * /classes/promote:
+ *   post:
+ *     tags: [Academic]
+ *     summary: Chuyển lớp / Lên lớp / Tốt nghiệp hàng loạt theo năm học (chỉ Admin)
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [fromAcademicYear, toAcademicYear, classMappings]
+ *             properties:
+ *               fromAcademicYear:
+ *                 type: string
+ *               toAcademicYear:
+ *                 type: string
+ *               classMappings:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *     responses:
+ *       200:
+ *         description: Kết quả lên lớp, ở lại và tốt nghiệp hàng loạt
+ *       400:
+ *         $ref: '#/components/responses/BadRequest400'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ */
+router.post(
+  "/classes/promote",
+  protect,
+  authorize("admin"),
+  placementApplyLimiter,
+  validateBody({
+    fromAcademicYear: { required: true, type: "string", minLength: 4, label: "Năm học nguồn" },
+    toAcademicYear: { required: true, type: "string", minLength: 4, label: "Năm học đích" },
+    classMappings: { required: true, type: "array", label: "Danh sách ánh xạ lớp" },
+  }),
+  studentAssignmentController.promoteClasses
+);
+
 // Quản lý Đợt xếp lớp học sinh mới (chỉ Admin)
 const placementRoutes = require("./placement.routes");
 router.use("/placements", placementRoutes);

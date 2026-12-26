@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useId } from 'react'
 import { Link } from 'react-router-dom'
 import academicApi from '@/api/academicApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
+import AdminPagination from '@/components/admin/AdminPagination'
 import {
   Building2,
   BookOpen,
@@ -33,6 +34,9 @@ export const AcademicStructurePage = () => {
   const [activeTab, setActiveTab] = useState('classes') // 'classes' | 'assignments' | 'subjects' | 'grades'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [classesPage, setClassesPage] = useState(1)
+  const [assignmentsPage, setAssignmentsPage] = useState(1)
+  const [subjectsPage, setSubjectsPage] = useState(1)
   const [successMsg, setSuccessMsg] = useState(null)
 
   // Data states
@@ -92,7 +96,13 @@ export const AcademicStructurePage = () => {
   const assignmentPeriodsId = useId()
   const assignmentNoteId = useId()
 
-  const academicYears = ['2025-2026', '2026-2027', '2024-2025']
+  const academicYears = useMemo(() => {
+    const set = new Set(['2026-2027', '2025-2026', '2024-2025', selectedYear].filter(Boolean))
+    classes.forEach((c) => {
+      if (c?.academicYear) set.add(c.academicYear)
+    })
+    return Array.from(set).sort().reverse()
+  }, [classes, selectedYear])
 
   // Helper: extract error message from axiosClient rejection (object or Error)
   const extractErrMsg = (err) =>
@@ -1036,7 +1046,9 @@ export const AcademicStructurePage = () => {
                           </td>
                         </tr>
                       ) : (
-                        filteredClasses.map((cls) => (
+                        filteredClasses
+                          .slice((classesPage - 1) * 10, classesPage * 10)
+                          .map((cls) => (
                           <tr key={cls._id} className="hover:bg-slate-50/80 transition-colors">
                             <td className="py-3.5 px-4 font-bold text-slate-800 text-sm">
                               {cls.name}
@@ -1121,6 +1133,13 @@ export const AcademicStructurePage = () => {
                     </tbody>
                   </table>
                 </div>
+                <AdminPagination
+                  page={classesPage}
+                  total={filteredClasses.length}
+                  pageSize={10}
+                  onPageChange={setClassesPage}
+                  itemLabel="lớp học"
+                />
               </div>
             )}
           </div>
@@ -1155,7 +1174,9 @@ export const AcademicStructurePage = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredAssignments.map((assign) => (
+                  filteredAssignments
+                    .slice((assignmentsPage - 1) * 10, assignmentsPage * 10)
+                    .map((assign) => (
                     <tr key={assign._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3.5 px-4 font-bold text-slate-800 text-sm">
                         {assign.class?.name}
@@ -1234,6 +1255,13 @@ export const AcademicStructurePage = () => {
               </tbody>
             </table>
           </div>
+          <AdminPagination
+            page={assignmentsPage}
+            total={filteredAssignments.length}
+            pageSize={10}
+            onPageChange={setAssignmentsPage}
+            itemLabel="phân công"
+          />
         </div>
       )}
 
@@ -1263,7 +1291,9 @@ export const AcademicStructurePage = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredSubjects.map((subj) => (
+                  filteredSubjects
+                    .slice((subjectsPage - 1) * 10, subjectsPage * 10)
+                    .map((subj) => (
                     <tr key={subj._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3.5 px-4 font-bold text-slate-800 text-sm">
                         {subj.name}
@@ -1321,6 +1351,13 @@ export const AcademicStructurePage = () => {
               </tbody>
             </table>
           </div>
+          <AdminPagination
+            page={subjectsPage}
+            total={filteredSubjects.length}
+            pageSize={10}
+            onPageChange={setSubjectsPage}
+            itemLabel="môn học"
+          />
         </div>
       )}
 

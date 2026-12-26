@@ -7,7 +7,7 @@ const User = require("../models/User");
 const Grade = require("../models/Grade");
 const Class = require("../models/Class");
 const ClassHistory = require("../models/ClassHistory");
-const { hashPassword } = require("../utils/password");
+const { hashPassword, hashPasswordsBatch } = require("../utils/password");
 const notificationService = require("./notification.service");
 const {
   MAX_PLACEMENT_ROWS,
@@ -667,6 +667,30 @@ const applyBatch = async (batchId, adminUserId, options = {}) => {
 
   // 3. Xử lý từng PlacementDetail đã được xếp lớp mà applyStatus !== "applied"
   const assignedDetails = allDetails.filter((d) => Boolean(d.assignedClassName));
+  const pendingDetails = assignedDetails.filter((d) => d.applyStatus !== "applied");
+
+  // Băm sẵn mật khẩu tạm song song bằng worker_threads (bcrypt cost >= 10) để tránh chậm/timeout khi áp dụng hàng trăm HS
+  const existingUsersByCode = new Map();
+  if (pendingDetails.length > 0) {
+    const codes = pendingDetails.map((d) => d.examCode);
+    const existingList = await User.find({ userCode: { $in: codes } });
+    existingList.forEach((u) => existingUsersByCode.set(u.userCode, u));
+  }
+  const needNewUserDetails = pendingDetails.filter(
+    (d) => !d.userId && !existingUsersByCode.has(d.examCode)
+  );
+  const preGeneratedMap = new Map();
+  if (needNewUserDetails.length > 0) {
+    const plainList = needNewUserDetails.map(() => generateTempPassword(12));
+    const hashList = await hashPasswordsBatch(plainList, 10);
+    needNewUserDetails.forEach((d, idx) => {
+      preGeneratedMap.set(d._id.toString(), {
+        plain: plainList[idx],
+        hash: hashList[idx],
+      });
+    });
+  }
+
   const temporaryCredentials = [];
   let newlyApplied = 0;
   let alreadyDone = 0;
@@ -691,7 +715,7 @@ const applyBatch = async (batchId, adminUserId, options = {}) => {
         user = await User.findById(detail.userId);
       }
       if (!user) {
-        user = await User.findOne({ userCode: detail.examCode });
+        user = existingUsersByCode.get(detail.examCode) || (await User.findOne({ userCode: detail.examCode }));
       }
 
       // Kiểm tra sĩ số lớp trước khi gán nếu user chưa ở lớp này
@@ -710,8 +734,9 @@ const applyBatch = async (batchId, adminUserId, options = {}) => {
 
       let plainTempPassword = null;
       if (!user) {
-        plainTempPassword = generateTempPassword(12);
-        const passwordHash = await hashPassword(plainTempPassword);
+        const pre = preGeneratedMap.get(detail._id.toString());
+        plainTempPassword = pre ? pre.plain : generateTempPassword(12);
+        const passwordHash = pre ? pre.hash : await hashPassword(plainTempPassword);
         const safeCode = detail.examCode.toLowerCase().replace(/[^a-z0-9._-]/g, "");
         const emailToUse =
           detail.email || `${safeCode || "hs"}@student.edulms.local`;

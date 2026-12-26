@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams, useParams, Link } from 'react-router-dom'
 import academicApi from '@/api/academicApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
+import AdminPagination from '@/components/admin/AdminPagination'
 import {
   Users,
   UserX,
@@ -50,6 +51,9 @@ export const ClassStudentsPage = () => {
   const [loadingStudents, setLoadingStudents] = useState(false)
   const [classHistory, setClassHistory] = useState([])
   const [loadingHistory, setLoadingHistory] = useState(false)
+  const [studentPage, setStudentPage] = useState(1)
+  const [studentPageSize, setStudentPageSize] = useState(10)
+  const [historyPage, setHistoryPage] = useState(1)
 
   // Notification banners
   const [successMsg, setSuccessMsg] = useState(null)
@@ -58,6 +62,14 @@ export const ClassStudentsPage = () => {
   // Modal 1: Add Students to Class
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [unassignedStudents, setUnassignedStudents] = useState([])
+
+  // Modal 4: Bulk Promote / Graduate Classes by Academic Year
+  const [isPromoteModalOpen, setIsPromoteModalOpen] = useState(false)
+  const [promoteFromYear, setPromoteFromYear] = useState('2025-2026')
+  const [promoteToYear, setPromoteToYear] = useState('2026-2027')
+  const [promoteMappings, setPromoteMappings] = useState([])
+  const [submittingPromote, setSubmittingPromote] = useState(false)
+  const [promoteError, setPromoteError] = useState(null)
   const [loadingUnassigned, setLoadingUnassigned] = useState(false)
   const [unassignedSearch, setUnassignedSearch] = useState('')
   const [selectedStudentIds, setSelectedStudentIds] = useState([])
@@ -85,7 +97,34 @@ export const ClassStudentsPage = () => {
   const [submittingRemove, setSubmittingRemove] = useState(false)
   const [removeError, setRemoveError] = useState(null)
 
-  const academicYears = ['2025-2026', '2026-2027', '2024-2025']
+  const [availableYears, setAvailableYears] = useState(['2026-2027', '2025-2026', '2024-2025'])
+
+  const academicYears = useMemo(() => {
+    const set = new Set([...availableYears, selectedYear].filter(Boolean))
+    classes.forEach((c) => {
+      if (c?.academicYear) set.add(c.academicYear)
+    })
+    return Array.from(set).sort().reverse()
+  }, [availableYears, selectedYear, classes])
+
+  // Nạp tất cả năm học hiện có từ DB (để luôn hiển thị các năm học mới sau khi lên lớp)
+  useEffect(() => {
+    let active = true
+    academicApi
+      .getClasses()
+      .then((res) => {
+        if (!active) return
+        const all = Array.isArray(res?.data) ? res.data : []
+        const yrs = all.map((c) => c?.academicYear).filter(Boolean)
+        if (yrs.length > 0) {
+          setAvailableYears((prev) => Array.from(new Set([...prev, ...yrs])).sort().reverse())
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   const extractErrMsg = useCallback((err) => {
     if (typeof err === 'string') return err
@@ -504,7 +543,111 @@ export const ClassStudentsPage = () => {
     }
   }
 
+  const getNextTwoAcademicYears = useCallback((fromYr) => {
+    const parts = String(fromYr || '').split('-').map((n) => parseInt(n, 10))
+    if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+      return [
+        `${parts[0] + 1}-${parts[1] + 1}`,
+        `${parts[0] + 2}-${parts[1] + 2}`,
+      ]
+    }
+    return ['2026-2027', '2027-2028']
+  }, [])
+
+  const promoteTargetYearOptions = useMemo(
+    () => getNextTwoAcademicYears(promoteFromYear),
+    [promoteFromYear, getNextTwoAcademicYears]
+  )
+
+  const buildPromoteMappingsFromClasses = useCallback((sourceClasses = []) => {
+    return sourceClasses.map((cls) => {
+      const level = cls.grade?.level || Number(String(cls.name || '').match(/^(10|11|12)/)?.[1]) || 10
+      const isGrad = level >= 12
+      const nextName = isGrad
+        ? ''
+        : String(cls.name || '').replace(new RegExp(`^${level}`), String(level + 1)) || `${level + 1}A1`
+      return {
+        selected: true,
+        sourceClassId: cls._id,
+        sourceClassName: cls.name,
+        gradeLevel: level,
+        action: isGrad ? 'graduate' : 'promote',
+        targetClassName: nextName,
+      }
+    })
+  }, [])
+
+  const handlePromoteFromYearChange = async (newFromYear) => {
+    setPromoteFromYear(newFromYear)
+    const nextYears = getNextTwoAcademicYears(newFromYear)
+    setPromoteToYear(nextYears[0])
+    setPromoteError(null)
+    try {
+      const res = await academicApi.getClasses({ academicYear: newFromYear })
+      const list = Array.isArray(res?.data) ? res.data : []
+      setPromoteMappings(buildPromoteMappingsFromClasses(list))
+    } catch (err) {
+      setPromoteError(extractErrMsg(err))
+      setPromoteMappings([])
+    }
+  }
+
   // Capacity calculations for current class
+  const openPromoteModal = () => {
+    const baseYear = selectedYear || academicYears[0] || '2025-2026'
+    const nextYears = getNextTwoAcademicYears(baseYear)
+    const sourceClasses = classes.filter(
+      (c) => !baseYear || c.academicYear === baseYear
+    )
+
+    setPromoteFromYear(baseYear)
+    setPromoteToYear(nextYears[0])
+    setPromoteMappings(buildPromoteMappingsFromClasses(sourceClasses))
+    setPromoteError(null)
+    setIsPromoteModalOpen(true)
+  }
+
+  const handleConfirmPromote = async (e) => {
+    e.preventDefault()
+    const chosen = promoteMappings.filter((m) => m.selected)
+    if (chosen.length === 0) {
+      setPromoteError('Vui lòng chọn ít nhất 1 lớp để chuyển năm học!')
+      return
+    }
+    try {
+      setSubmittingPromote(true)
+      setPromoteError(null)
+      const res = await academicApi.promoteClasses({
+        fromAcademicYear: promoteFromYear.trim(),
+        toAcademicYear: promoteToYear.trim(),
+        classMappings: chosen.map((m) => ({
+          sourceClassId: m.sourceClassId,
+          action: m.action,
+          ...(m.action === 'promote' ? { targetClassName: m.targetClassName.trim() } : {}),
+        })),
+      })
+      const data = res?.data ?? res
+      const targetYear = promoteToYear.trim()
+      setSuccessMsg(
+        res?.message ||
+          `Hoàn tất chuyển năm học: ${data?.promotedCount ?? 0} lên lớp, ${data?.retainedCount ?? 0} ở lại, ${data?.graduatedCount ?? 0} tốt nghiệp.`
+      )
+      setIsPromoteModalOpen(false)
+      setAvailableYears((prev) => Array.from(new Set([...prev, promoteFromYear.trim(), targetYear])).sort().reverse())
+      if (targetYear && targetYear !== selectedYear) {
+        setSelectedClassId('')
+        setSelectedYear(targetYear)
+      } else {
+        fetchClassesAndGrades()
+        if (selectedClassId) fetchStudentsOfClass(selectedClassId)
+      }
+    } catch (err) {
+      setPromoteError(extractErrMsg(err))
+    } finally {
+      setSubmittingPromote(false)
+    }
+  }
+
   const currentCount = classData?.totalStudents ?? (currentClass?.currentStudents || currentClass?.studentCount || 0)
   const capacity = currentClass?.capacity || 45
   const remainingSlots = Math.max(0, capacity - currentCount)
@@ -536,7 +679,15 @@ export const ClassStudentsPage = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={openPromoteModal}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-xs"
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>Lên lớp / Tốt nghiệp hàng loạt</span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -922,7 +1073,9 @@ export const ClassStudentsPage = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {filteredStudents.map((st, index) => (
+                        {filteredStudents
+                          .slice((studentPage - 1) * studentPageSize, studentPage * studentPageSize)
+                          .map((st, index) => (
                           <tr
                             key={st._id}
                             className="hover:bg-slate-50/80 transition-colors group"
@@ -995,6 +1148,17 @@ export const ClassStudentsPage = () => {
                         ))}
                       </tbody>
                     </table>
+                    <AdminPagination
+                      page={studentPage}
+                      total={filteredStudents.length}
+                      pageSize={studentPageSize}
+                      onPageChange={setStudentPage}
+                      onPageSizeChange={(size) => {
+                        setStudentPageSize(size)
+                        setStudentPage(1)
+                      }}
+                      itemLabel="học sinh"
+                    />
                   </div>
                 )}
               </div>
@@ -1048,7 +1212,9 @@ export const ClassStudentsPage = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-700">
-                      {classHistory.map((item) => (
+                      {classHistory
+                        .slice((historyPage - 1) * 10, historyPage * 10)
+                        .map((item) => (
                         <tr key={item._id} className="hover:bg-slate-50/80 transition-colors">
                           <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
                             {item.changedAt
@@ -1083,6 +1249,21 @@ export const ClassStudentsPage = () => {
                                 CHUYỂN LỚP
                               </span>
                             )}
+                            {item.action === 'promoted' && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                LÊN LỚP
+                              </span>
+                            )}
+                            {item.action === 'retained' && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                Ở LẠI LỚP
+                              </span>
+                            )}
+                            {item.action === 'graduated' && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-300">
+                                TỐT NGHIỆP
+                              </span>
+                            )}
                           </td>
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-1.5 text-xs">
@@ -1105,6 +1286,13 @@ export const ClassStudentsPage = () => {
                       ))}
                     </tbody>
                   </table>
+                  <AdminPagination
+                    page={historyPage}
+                    total={classHistory.length}
+                    pageSize={10}
+                    onPageChange={setHistoryPage}
+                    itemLabel="lượt biến động"
+                  />
                 </div>
               )}
             </div>
@@ -1654,6 +1842,183 @@ export const ClassStudentsPage = () => {
                 )}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 4: Lên lớp / Tốt nghiệp hàng loạt theo năm học */}
+      {isPromoteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5 text-emerald-600" />
+                  Chuyển lớp / Lên lớp hàng loạt theo năm học
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Lên lớp 10 → 11, 11 → 12, tốt nghiệp Khối 12; toàn bộ sổ điểm và lịch sử năm cũ được giữ nguyên.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPromoteModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmPromote} className="flex-1 overflow-y-auto p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Năm học nguồn</label>
+                  <select
+                    value={promoteFromYear}
+                    onChange={(e) => handlePromoteFromYearChange(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                    required
+                  >
+                    {academicYears.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Năm học đích (2 năm kế tiếp)
+                  </label>
+                  <select
+                    value={promoteToYear}
+                    onChange={(e) => setPromoteToYear(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                    required
+                  >
+                    {promoteTargetYearOptions.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {promoteError && (
+                <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                  {promoteError}
+                </div>
+              )}
+
+              {promoteMappings.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-4">
+                  Không có lớp nào trong năm học nguồn để chuyển lớp.
+                </p>
+              ) : (
+                <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2 text-center w-12">
+                          <input
+                            type="checkbox"
+                            aria-label="Chọn hoặc bỏ chọn tất cả các lớp"
+                            title="Chọn / Bỏ chọn tất cả"
+                            checked={
+                              promoteMappings.length > 0 &&
+                              promoteMappings.every((m) => m.selected)
+                            }
+                            onChange={(e) => {
+                              const nextChecked = e.target.checked
+                              setPromoteMappings((prev) =>
+                                prev.map((item) => ({ ...item, selected: nextChecked }))
+                              )
+                            }}
+                          />
+                        </th>
+                        <th className="px-3 py-2 text-left">Lớp nguồn</th>
+                        <th className="px-3 py-2 text-left">Hành động</th>
+                        <th className="px-3 py-2 text-left">Tên lớp đích</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {promoteMappings.map((m, idx) => (
+                        <tr key={m.sourceClassId} className="border-t border-slate-100">
+                          <td className="px-3 py-2 text-center">
+                            <input
+                              type="checkbox"
+                              checked={m.selected}
+                              onChange={(e) =>
+                                setPromoteMappings((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, selected: e.target.checked } : item
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="px-3 py-2 font-semibold text-slate-800">
+                            {m.sourceClassName} (Khối {m.gradeLevel})
+                          </td>
+                          <td className="px-3 py-2">
+                            <select
+                              value={m.action}
+                              onChange={(e) =>
+                                setPromoteMappings((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, action: e.target.value } : item
+                                  )
+                                )
+                              }
+                              className="px-2 py-1 border border-slate-300 rounded-lg bg-white"
+                            >
+                              {m.gradeLevel < 12 && <option value="promote">Lên lớp</option>}
+                              <option value="graduate">Tốt nghiệp</option>
+                            </select>
+                          </td>
+                          <td className="px-3 py-2">
+                            {m.action === 'promote' ? (
+                              <input
+                                type="text"
+                                value={m.targetClassName}
+                                onChange={(e) =>
+                                  setPromoteMappings((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx ? { ...item, targetClassName: e.target.value } : item
+                                    )
+                                  )
+                                }
+                                className="w-28 px-2 py-1 border border-slate-300 rounded-lg"
+                              />
+                            ) : (
+                              <span className="text-slate-400 italic">Đánh dấu tốt nghiệp</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsPromoteModalOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingPromote || promoteMappings.length === 0}
+                  className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 rounded-xl"
+                >
+                  {submittingPromote ? 'Đang xử lý...' : 'Xác nhận chuyển năm học'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
