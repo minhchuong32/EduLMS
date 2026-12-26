@@ -497,7 +497,10 @@ const markNotificationAsRead = async (notificationId, userId) => {
   const saved = await safeSaveNotificationDoc(notification);
 
   // Đồng bộ trạng thái đã đọc sang AnnouncementRecipient nếu đây là thông báo soạn thảo
-  if (notification.metadata?.announcementId) {
+  if (
+    notification.metadata?.announcementId &&
+    mongoose.connection?.readyState === 1
+  ) {
     try {
       const AnnouncementRecipient = require("../models/AnnouncementRecipient");
       if (typeof AnnouncementRecipient.updateOne === "function") {
@@ -545,17 +548,19 @@ const markAllNotificationsAsRead = async (userId, query = {}) => {
     { $set: { isRead: true, readAt: now } }
   );
 
-  // Đồng bộ đánh dấu đã đọc sang AnnouncementRecipient của người dùng
-  try {
-    const AnnouncementRecipient = require("../models/AnnouncementRecipient");
-    if (typeof AnnouncementRecipient.updateMany === "function") {
-      await AnnouncementRecipient.updateMany(
-        { recipientId: userId, readAt: null },
-        { $set: { readAt: now } }
-      );
+  // Đồng bộ đánh dấu đã đọc sang AnnouncementRecipient của người dùng (chỉ khi MongoDB đang kết nối)
+  if (mongoose.connection?.readyState === 1) {
+    try {
+      const AnnouncementRecipient = require("../models/AnnouncementRecipient");
+      if (typeof AnnouncementRecipient.updateMany === "function") {
+        await AnnouncementRecipient.updateMany(
+          { recipientId: userId, readAt: null },
+          { $set: { readAt: now } }
+        );
+      }
+    } catch {
+      // Không làm gián đoạn luồng chính
     }
-  } catch {
-    // Không làm gián đoạn luồng chính
   }
 
   return true;
