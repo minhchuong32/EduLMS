@@ -1,10 +1,12 @@
 const express = require("express");
 const {
   protect,
+  authorize,
   uploadFile,
   uploadDocument,
   uploadVideo,
   uploadImage,
+  uploadAnnouncementAttachment,
 } = require("../middlewares");
 const {
   uploadSingleFile,
@@ -79,5 +81,41 @@ router.post("/delete", deleteUploadedFile);
 router.post("/document", uploadDocument, uploadSingleFile);
 router.post("/video", uploadVideo, uploadSingleFile);
 router.post("/image", uploadImage, uploadSingleFile);
+
+/**
+ * @openapi
+ * /upload/announcement:
+ *   post:
+ *     tags: [Upload]
+ *     summary: Tải lên tệp đính kèm thông báo (chỉ PDF, DOC, DOCX với dung lượng < 10MB)
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [file]
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Tải tệp đính kèm thông báo thành công
+ *       403:
+ *         $ref: '#/components/responses/Forbidden403'
+ *       413:
+ *         description: Dung lượng tệp vượt quá 10MB
+ *       415:
+ *         description: Định dạng tệp không phải PDF hoặc Word hợp lệ
+ */
+router.post(
+  "/announcement",
+  authorize("admin", "teacher"),
+  uploadAnnouncementAttachment,
+  uploadSingleFile
+);
 
 module.exports = router;

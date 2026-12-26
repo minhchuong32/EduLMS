@@ -4,6 +4,8 @@ const announcementAttachmentSchema = new mongoose.Schema(
   {
     name: { type: String, trim: true, required: true, maxlength: 255 },
     url: { type: String, trim: true, required: true, maxlength: 1000 },
+    publicId: { type: String, trim: true, default: "" },
+    format: { type: String, trim: true, default: "" },
     fileType: { type: String, trim: true, default: "document" },
     fileSize: { type: Number, default: 0 },
   },

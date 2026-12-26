@@ -15,6 +15,7 @@ import {
   Search,
   Send,
   Trash2,
+  Upload,
   Users,
   X,
 } from 'lucide-react'
@@ -56,6 +57,22 @@ const formatDateTime = (dt) => {
 
 const getErrMsg = (err, fallback) =>
   err?.message || err?.response?.data?.message || fallback
+
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
+const ALLOWED_ATTACHMENT_EXTS = ['.pdf', '.doc', '.docx']
+const ALLOWED_ATTACHMENT_MIMES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]
+
+const formatFileSize = (bytes) => {
+  const num = Number(bytes) || 0
+  if (num <= 0) return ''
+  if (num < 1024) return `${num} B`
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`
+  return `${(num / (1024 * 1024)).toFixed(2)} MB`
+}
 
 export const AnnouncementsPage = () => {
   const { user } = useAuth()
@@ -103,12 +120,13 @@ export const AnnouncementsPage = () => {
     gradeLevel: 10,
     classId: '',
     targetRecipientIds: [],
-    attachmentName: '',
-    attachmentUrl: '',
+    attachments: [],
     scheduledAt: '',
   })
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
+  const [uploadingAttachment, setUploadingAttachment] = useState(false)
+  const [attachmentError, setAttachmentError] = useState('')
 
   // Detail & Read-Tracking Modal state
   const [detailModal, setDetailModal] = useState(null)
@@ -235,6 +253,7 @@ export const AnnouncementsPage = () => {
 
   const openComposeModal = async (itemToEdit = null) => {
     setFormError('')
+    setAttachmentError('')
     setEditingItem(itemToEdit)
     const classes = await loadAudienceClasses()
     const defaultClassId = itemToEdit?.classId?._id || itemToEdit?.classId || classes[0]?._id || ''
@@ -250,8 +269,7 @@ export const AnnouncementsPage = () => {
         gradeLevel: itemToEdit.gradeLevel || 10,
         classId: defaultClassId,
         targetRecipientIds: itemToEdit.targetRecipientIds || [],
-        attachmentName: itemToEdit.attachments?.[0]?.name || '',
-        attachmentUrl: itemToEdit.attachments?.[0]?.url || '',
+        attachments: Array.isArray(itemToEdit.attachments) ? itemToEdit.attachments : [],
         scheduledAt: itemToEdit.scheduledAt
           ? new Date(itemToEdit.scheduledAt).toISOString().slice(0, 16)
           : '',
@@ -267,8 +285,7 @@ export const AnnouncementsPage = () => {
         gradeLevel: 10,
         classId: defaultClassId,
         targetRecipientIds: [],
-        attachmentName: '',
-        attachmentUrl: '',
+        attachments: [],
         scheduledAt: '',
       })
     }
@@ -277,6 +294,77 @@ export const AnnouncementsPage = () => {
       loadClassMembers(defaultClassId)
     }
     setIsComposeOpen(true)
+  }
+
+  const handleAttachmentFileChange = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    setAttachmentError('')
+
+    if ((formState.attachments || []).length >= 5) {
+      setAttachmentError('Chỉ được đính kèm tối đa 5 tệp cho mỗi thông báo.')
+      return
+    }
+
+    const lowerName = (file.name || '').toLowerCase()
+    const hasValidExt = ALLOWED_ATTACHMENT_EXTS.some((ext) => lowerName.endsWith(ext))
+    const hasValidMime = !file.type || ALLOWED_ATTACHMENT_MIMES.includes(file.type)
+    if (!hasValidExt || !hasValidMime) {
+      setAttachmentError(
+        'Định dạng tệp không hợp lệ! Chỉ cho phép đính kèm tệp PDF (.pdf) hoặc Word (.doc, .docx).'
+      )
+      return
+    }
+
+    if (file.size <= 0) {
+      setAttachmentError('Tệp rỗng, vui lòng chọn tệp khác.')
+      return
+    }
+
+    if (file.size >= MAX_ATTACHMENT_BYTES) {
+      setAttachmentError(
+        `Dung lượng tệp (${formatFileSize(file.size)}) vượt giới hạn! Vui lòng chọn tệp nhỏ hơn 10MB.`
+      )
+      return
+    }
+
+    try {
+      setUploadingAttachment(true)
+      const res = await announcementApi.uploadAttachment(file)
+      const data = res?.data ?? res ?? {}
+      if (!data.url) {
+        throw new Error('Máy chủ không trả về đường dẫn tệp sau khi tải lên.')
+      }
+
+      const uploadedAtt = {
+        name: file.name,
+        url: data.url,
+        publicId: data.publicId || '',
+        format: data.format || lowerName.split('.').pop() || '',
+        fileType: data.fileType || 'document',
+        fileSize: data.fileSize || file.size,
+      }
+
+      setFormState((prev) => ({
+        ...prev,
+        attachments: [...(prev.attachments || []), uploadedAtt],
+      }))
+    } catch (err) {
+      setAttachmentError(
+        getErrMsg(err, 'Không thể tải tệp lên. Vui lòng kiểm tra định dạng PDF/Word (< 10MB) và thử lại.')
+      )
+    } finally {
+      setUploadingAttachment(false)
+    }
+  }
+
+  const handleRemoveAttachment = (indexToRemove) => {
+    setFormState((prev) => ({
+      ...prev,
+      attachments: (prev.attachments || []).filter((_, idx) => idx !== indexToRemove),
+    }))
   }
 
   const handleSubmitCompose = async (submitStatus) => {
@@ -294,10 +382,7 @@ export const AnnouncementsPage = () => {
       return
     }
 
-    const attachments =
-      formState.attachmentUrl.trim() && formState.attachmentName.trim()
-        ? [{ name: formState.attachmentName.trim(), url: formState.attachmentUrl.trim(), fileType: 'document' }]
-        : []
+    const attachments = Array.isArray(formState.attachments) ? formState.attachments : []
 
     const payload = {
       title: formState.title.trim(),
@@ -972,36 +1057,84 @@ export const AnnouncementsPage = () => {
                 </div>
               </div>
 
-              {/* Đính kèm tài liệu (tùy chọn) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Tên tệp đính kèm (tùy chọn)
+              {/* Đính kèm tài liệu PDF / Word (< 10MB) */}
+              <div className="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Tệp đính kèm (tùy chọn — tối đa 5 tệp)
+                    </label>
+                    <p className="text-[11px] text-slate-500">
+                      Hỗ trợ tệp PDF (.pdf) và Word (.doc, .docx), dung lượng nhỏ hơn 10MB.
+                    </p>
+                  </div>
+
+                  <label
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                      uploadingAttachment || (formState.attachments || []).length >= 5
+                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                        : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50 cursor-pointer'
+                    }`}
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingAttachment ? 'Đang tải lên...' : 'Chọn tệp PDF / Word'}</span>
+                    <input
+                      type="file"
+                      data-testid="announcement-file-input"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      disabled={uploadingAttachment || (formState.attachments || []).length >= 5}
+                      onChange={handleAttachmentFileChange}
+                      className="hidden"
+                    />
                   </label>
-                  <input
-                    type="text"
-                    value={formState.attachmentName}
-                    onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, attachmentName: e.target.value }))
-                    }
-                    placeholder="Ke_hoach_hoc_ky.pdf"
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl"
-                  />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Đường dẫn tệp (URL)
-                  </label>
-                  <input
-                    type="url"
-                    value={formState.attachmentUrl}
-                    onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, attachmentUrl: e.target.value }))
-                    }
-                    placeholder="https://..."
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl"
-                  />
-                </div>
+
+                {attachmentError && (
+                  <div
+                    role="alert"
+                    data-testid="announcement-upload-error"
+                    className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                    <span>{attachmentError}</span>
+                  </div>
+                )}
+
+                {Array.isArray(formState.attachments) && formState.attachments.length > 0 && (
+                  <div className="space-y-1.5">
+                    {formState.attachments.map((att, idx) => (
+                      <div
+                        key={`${att.url}-${idx}`}
+                        className="flex items-center justify-between gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Paperclip className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <a
+                            href={att.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-indigo-700 hover:underline truncate"
+                          >
+                            {att.name}
+                          </a>
+                          {att.fileSize > 0 && (
+                            <span className="text-[11px] text-slate-400 shrink-0">
+                              ({formatFileSize(att.fileSize)})
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveAttachment(idx)}
+                          aria-label={`Xóa tệp ${att.name}`}
+                          className="p-1 text-slate-400 hover:text-rose-600 rounded-lg"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Hẹn giờ gửi */}
