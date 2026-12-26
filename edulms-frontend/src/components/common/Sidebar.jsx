@@ -39,7 +39,7 @@ export const Sidebar = ({ onItemClick, isMobile = false }) => {
       } ${
         isMobile
           ? 'w-full p-4'
-          : `w-64 border-r p-4 min-h-[calc(100vh-4rem)] ${
+          : `w-64 border-r p-4 h-full overflow-y-auto ${
               isAdmin ? 'border-slate-800' : 'border-slate-200'
             }`
       }`}

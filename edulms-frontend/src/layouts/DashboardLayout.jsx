@@ -53,8 +53,8 @@ export const DashboardLayout = () => {
       />
 
       <div className="flex flex-1 min-w-0 relative">
-        {/* Sidebar cố định trên Desktop (md: trở lên) */}
-        <div className="hidden md:block shrink-0">
+        {/* Sidebar cố định (sticky) trên Desktop (md: trở lên) cho mọi vai trò */}
+        <div className="hidden md:block shrink-0 sticky top-16 h-[calc(100vh-4rem)] self-start">
           <Sidebar />
         </div>
 
