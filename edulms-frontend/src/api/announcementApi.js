@@ -22,6 +22,15 @@ export const announcementApi = {
 
   getRecipients: (id, params) =>
     axiosClient.get(`/v1/announcements/${id}/recipients`, { params }),
+
+  uploadAttachment: (file, onUploadProgress) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return axiosClient.post('/v1/upload/announcement', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
+    })
+  },
 }
 
 export default announcementApi

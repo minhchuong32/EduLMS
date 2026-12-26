@@ -204,6 +204,31 @@ const uploadLessonMaterial = createUploadMiddleware({
   categories: ["document", "spreadsheet", "presentation"],
 });
 
+/** Đính kèm thông báo: chỉ cho phép PDF và Word (.pdf, .doc, .docx) với dung lượng < 10MB */
+const ANNOUNCEMENT_MAX_BYTES = 10 * 1024 * 1024;
+const _uploadAnnouncementBase = createUploadMiddleware({
+  extensions: [".pdf", ".doc", ".docx"],
+});
+const uploadAnnouncementAttachment = (req, res, next) => {
+  _uploadAnnouncementBase(req, res, (err) => {
+    if (err) return next(err);
+    if (req.file && req.file.size >= ANNOUNCEMENT_MAX_BYTES) {
+      req.file.buffer = null;
+      req.file = undefined;
+      return next(
+        new UploadError(
+          "Dung lượng tệp đính kèm thông báo phải nhỏ hơn 10MB!",
+          413,
+          "FILE_TOO_LARGE",
+        ),
+      );
+    }
+    return next();
+  });
+};
+uploadAnnouncementAttachment.allowedExtensions = _uploadAnnouncementBase.allowedExtensions;
+uploadAnnouncementAttachment.maxFileSize = ANNOUNCEMENT_MAX_BYTES;
+
 module.exports = {
   FILE_TYPE_CATEGORIES,
   uploadFile,
@@ -214,6 +239,7 @@ module.exports = {
   uploadImage,
   uploadVideo,
   uploadLessonMaterial,
+  uploadAnnouncementAttachment,
   createUploadMiddleware,
   handleMulterError,
   uploadErrorHandler,

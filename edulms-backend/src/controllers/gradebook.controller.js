@@ -155,12 +155,76 @@ const bulkUpsertGradeRecords = async (req, res, next) => {
   }
 };
 
+/**
+ * [GET] /api/v1/gradebook/admin/overview
+ * Tra cứu sổ điểm toàn trường theo năm học / khối / lớp / môn / học kỳ (Chỉ Admin)
+ */
+const getAdminGradebookOverview = async (req, res, next) => {
+  try {
+    const result = await gradebookService.getAdminGradebookOverview(
+      req.query,
+      getRequestContext(req)
+    );
+    return successResponse(
+      res,
+      result,
+      "Lấy sổ điểm tổng hợp theo năm học thành công"
+    );
+  } catch (error) {
+    return handleServiceError(res, next, error);
+  }
+};
+
+/**
+ * [GET] /api/v1/gradebook/admin/students
+ * Danh sách học sinh toàn trường kèm điểm trung bình cả năm theo năm học (Chỉ Admin)
+ */
+const getAdminStudentGradebooks = async (req, res, next) => {
+  try {
+    const result = await gradebookService.getAdminStudentGradebooks(
+      req.query,
+      getRequestContext(req)
+    );
+    return successResponse(
+      res,
+      result,
+      "Lấy danh sách sổ điểm học sinh theo năm học thành công"
+    );
+  } catch (error) {
+    return handleServiceError(res, next, error);
+  }
+};
+
+/**
+ * [GET] /api/v1/gradebook/admin/students/:studentId
+ * Chi tiết bảng điểm tổng thể tất cả các môn của 1 học sinh trong năm học (Chỉ Admin)
+ */
+const getAdminStudentGradebookDetail = async (req, res, next) => {
+  try {
+    const result = await gradebookService.getAdminStudentGradebookDetail(
+      req.params.studentId,
+      req.query,
+      getRequestContext(req)
+    );
+    return successResponse(
+      res,
+      result,
+      "Lấy chi tiết bảng điểm tổng thể của học sinh thành công"
+    );
+  } catch (error) {
+    return handleServiceError(res, next, error);
+  }
+};
+
 module.exports = {
   createGradeRecord,
   updateGradeRecord,
   deleteGradeRecord,
   bulkUpsertGradeRecords,
   getGradeRecords,
+  getAdminGradebookOverview,
+  getAdminStudentGradebooks,
+  getAdminStudentGradebookDetail,
   getGradeWeightConfig,
   updateGradeWeightConfig,
 };

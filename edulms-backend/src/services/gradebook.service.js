@@ -3,6 +3,9 @@ const GradeRecord = require("../models/GradeRecord");
 const TeachingAssignment = require("../models/TeachingAssignment");
 const User = require("../models/User");
 const Class = require("../models/Class");
+const Grade = require("../models/Grade");
+const Subject = require("../models/Subject");
+const ClassHistory = require("../models/ClassHistory");
 const notificationService = require("./notification.service");
 const emailNotificationService = require("./emailNotification.service");
 
@@ -1153,15 +1156,22 @@ const getGradeRecords = async (query = {}, context = {}) => {
 
   // Thu thập danh sách năm học có dữ liệu điểm (hỗ trợ xem lại sổ điểm theo từng năm học)
   let availableAcademicYears = [];
-  if (filter.student && mongoose.connection?.readyState === 1) {
+  if (mongoose.connection?.readyState === 1) {
     try {
-      const studentTaIds = await GradeRecord.distinct("teachingAssignment", {
-        student: filter.student,
-        isDeleted: false,
-      });
-      if (studentTaIds.length > 0) {
+      if (filter.student) {
+        const studentTaIds = await GradeRecord.distinct("teachingAssignment", {
+          student: filter.student,
+          isDeleted: false,
+        });
+        if (studentTaIds.length > 0) {
+          const years = await TeachingAssignment.distinct("academicYear", {
+            _id: { $in: studentTaIds },
+            isDeleted: false,
+          });
+          availableAcademicYears = years.filter(Boolean).sort().reverse();
+        }
+      } else if (user?.role === "admin") {
         const years = await TeachingAssignment.distinct("academicYear", {
-          _id: { $in: studentTaIds },
           isDeleted: false,
         });
         availableAcademicYears = years.filter(Boolean).sort().reverse();
@@ -1187,6 +1197,804 @@ const getGradeRecords = async (query = {}, context = {}) => {
   };
 };
 
+/**
+ * [Admin] Tra cứu sổ điểm toàn trường theo năm học, khối, lớp, môn học, học kỳ và học sinh
+ */
+const getAdminGradebookOverview = async (query = {}, context = {}) => {
+  const { user } = context;
+  if (!user || user.role !== "admin") {
+    throw createAppError(
+      "Chỉ Quản trị viên (Admin) mới có quyền xem sổ điểm tổng hợp toàn trường!",
+      403
+    );
+  }
+
+  const {
+    academicYear,
+    gradeId,
+    classId,
+    subjectId,
+    semester,
+    search,
+    studentId,
+  } = query;
+
+  const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
+  const limitNum = Math.max(1, Math.min(50, parseInt(query.limit, 10) || 15));
+
+  // 1. Thu thập toàn bộ danh sách năm học thực tế từ TeachingAssignment, Class và ClassHistory
+  const [taYears, classYears, historyYears] = await Promise.all([
+    TeachingAssignment.distinct("academicYear", { isDeleted: false }),
+    Class.distinct("academicYear", { isDeleted: false }),
+    ClassHistory.distinct("academicYear", { isDeleted: false }),
+  ]);
+
+  const availableAcademicYears = Array.from(
+    new Set([...taYears, ...classYears, ...historyYears].filter(Boolean))
+  )
+    .map((y) => String(y).trim())
+    .filter(Boolean)
+    .sort()
+    .reverse();
+
+  const normalizedYear =
+    academicYear && String(academicYear).trim() && String(academicYear).trim() !== "ALL"
+      ? String(academicYear).trim()
+      : null;
+
+  if (semester && String(semester).trim() !== "ALL") {
+    const normalizedSem = String(semester).trim();
+    if (!SUPPORTED_SEMESTERS.includes(normalizedSem)) {
+      throw createAppError(
+        `Học kỳ '${semester}' không hợp lệ. Chỉ chấp nhận: ${SUPPORTED_SEMESTERS.join(", ")}`,
+        400
+      );
+    }
+  }
+
+  // 2. Lấy metadata bộ lọc (Khối, Lớp theo năm học, Môn học)
+  const classOptionFilter = { isDeleted: false };
+  if (normalizedYear) {
+    classOptionFilter.academicYear = normalizedYear;
+  }
+  const [grades, classes, subjects] = await Promise.all([
+    Grade.find({ isDeleted: false }).select("_id name level").sort({ level: 1 }).lean(),
+    Class.find(classOptionFilter)
+      .populate("grade", "name level")
+      .select("_id name academicYear grade")
+      .sort({ academicYear: -1, name: 1 })
+      .lean(),
+    Subject.find({ isDeleted: false }).select("_id name code").sort({ name: 1 }).lean(),
+  ]);
+
+  // 3. Lọc TeachingAssignment theo năm học / khối / lớp / môn
+  const taFilter = { isDeleted: false };
+  if (normalizedYear) {
+    taFilter.academicYear = normalizedYear;
+  }
+
+  if (classId && String(classId).trim() !== "ALL") {
+    if (!mongoose.Types.ObjectId.isValid(classId)) {
+      throw createAppError("Mã lớp học (classId) không hợp lệ", 400);
+    }
+    taFilter.class = classId;
+  } else if (gradeId && String(gradeId).trim() !== "ALL") {
+    if (!mongoose.Types.ObjectId.isValid(gradeId)) {
+      throw createAppError("Mã khối học (gradeId) không hợp lệ", 400);
+    }
+    const gradeClassFilter = { grade: gradeId, isDeleted: false };
+    if (normalizedYear) gradeClassFilter.academicYear = normalizedYear;
+    const gradeClasses = await Class.find(gradeClassFilter).select("_id").lean();
+    taFilter.class = { $in: gradeClasses.map((c) => c._id) };
+  }
+
+  if (subjectId && String(subjectId).trim() !== "ALL") {
+    if (!mongoose.Types.ObjectId.isValid(subjectId)) {
+      throw createAppError("Mã môn học (subjectId) không hợp lệ", 400);
+    }
+    taFilter.subject = subjectId;
+  }
+
+  const matchedAssignments = await TeachingAssignment.find(taFilter).select("_id").lean();
+  const taIds = matchedAssignments.map((ta) => ta._id);
+
+  // 4. Truy vấn GradeRecord (soft-delete isDeleted: false)
+  const recordFilter = {
+    isDeleted: false,
+    teachingAssignment: { $in: taIds },
+  };
+  if (semester && String(semester).trim() !== "ALL") {
+    recordFilter.semester = String(semester).trim();
+  }
+  if (studentId && String(studentId).trim() !== "ALL") {
+    if (!mongoose.Types.ObjectId.isValid(studentId)) {
+      throw createAppError("Mã học sinh (studentId) không hợp lệ", 400);
+    }
+    recordFilter.student = studentId;
+  }
+
+  const records =
+    taIds.length > 0
+      ? await GradeRecord.find(recordFilter)
+          .sort({ semester: 1, gradeType: 1, createdAt: 1 })
+          .populate("student", "fullName userCode email className")
+          .populate({
+            path: "teachingAssignment",
+            select: "class subject teacher academicYear semester",
+            populate: [
+              {
+                path: "class",
+                select: "name academicYear grade",
+                populate: { path: "grade", select: "name level" },
+              },
+              { path: "subject", select: "name code" },
+              { path: "teacher", select: "fullName userCode" },
+            ],
+          })
+          .lean()
+      : [];
+
+  // 5. Gom nhóm thành từng dòng sổ điểm theo (Học sinh - Lớp/Môn - Học kỳ)
+  const groupedMap = new Map();
+  for (const rec of records) {
+    if (!rec.student || !rec.teachingAssignment) continue;
+    const sId = (rec.student._id || rec.student).toString();
+    const taId = (rec.teachingAssignment._id || rec.teachingAssignment).toString();
+    const sem = rec.semester || "HK1";
+    const key = `${sId}_${taId}_${sem}`;
+
+    if (!groupedMap.has(key)) {
+      groupedMap.set(key, {
+        key,
+        student: rec.student,
+        teachingAssignment: rec.teachingAssignment,
+        academicYear:
+          rec.teachingAssignment.academicYear ||
+          rec.teachingAssignment.class?.academicYear ||
+          "",
+        semester: sem,
+        components: {
+          oral: [],
+          "15min": [],
+          regular: [],
+          "45min": [],
+          midterm: [],
+          final: [],
+        },
+        records: [],
+      });
+    }
+
+    const row = groupedMap.get(key);
+    row.records.push(rec);
+    if (Array.isArray(row.components[rec.gradeType])) {
+      row.components[rec.gradeType].push(rec.value);
+    }
+  }
+
+  let allRows = Array.from(groupedMap.values()).map((row) => {
+    const avg = calculateWeightedAverage(row.records);
+    return {
+      key: row.key,
+      student: row.student,
+      classInfo: row.teachingAssignment.class || null,
+      subject: row.teachingAssignment.subject || null,
+      teacher: row.teachingAssignment.teacher || null,
+      academicYear: row.academicYear,
+      semester: row.semester,
+      components: row.components,
+      recordCount: row.records.length,
+      average: avg,
+      academicPerformance: classifyAcademicPerformance(avg),
+    };
+  });
+
+  // Lọc theo từ khóa tên / mã học sinh / môn học / lớp
+  const trimmedSearch = search ? String(search).trim().toLowerCase() : "";
+  if (trimmedSearch) {
+    allRows = allRows.filter((row) => {
+      const hay = [
+        row.student?.fullName,
+        row.student?.userCode,
+        row.student?.email,
+        row.classInfo?.name,
+        row.subject?.name,
+        row.subject?.code,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(trimmedSearch);
+    });
+  }
+
+  // Sắp xếp ổn định theo Năm học (mới nhất) -> Lớp -> Tên học sinh -> Môn -> Học kỳ
+  allRows.sort((a, b) => {
+    const yCmp = String(b.academicYear || "").localeCompare(String(a.academicYear || ""));
+    if (yCmp !== 0) return yCmp;
+    const cCmp = String(a.classInfo?.name || "").localeCompare(String(b.classInfo?.name || ""), "vi");
+    if (cCmp !== 0) return cCmp;
+    const sCmp = String(a.student?.fullName || "").localeCompare(String(b.student?.fullName || ""), "vi");
+    if (sCmp !== 0) return sCmp;
+    const subCmp = String(a.subject?.name || "").localeCompare(String(b.subject?.name || ""), "vi");
+    if (subCmp !== 0) return subCmp;
+    return String(a.semester || "").localeCompare(String(b.semester || ""));
+  });
+
+  // 6. Thống kê tổng quan trên toàn tập đã lọc
+  const validAvgs = allRows.map((r) => r.average).filter((v) => v !== null && v !== undefined);
+  const overallAverage =
+    validAvgs.length > 0
+      ? Number((validAvgs.reduce((acc, v) => acc + v, 0) / validAvgs.length).toFixed(2))
+      : null;
+
+  let excellentCount = 0;
+  let goodCount = 0;
+  let averageCount = 0;
+  let belowAverageCount = 0;
+  for (const v of validAvgs) {
+    if (v >= 8.0) excellentCount += 1;
+    else if (v >= 6.5) goodCount += 1;
+    else if (v >= 5.0) averageCount += 1;
+    else belowAverageCount += 1;
+  }
+
+  const totalRows = allRows.length;
+  const totalPages = Math.max(1, Math.ceil(totalRows / limitNum));
+  const safePage = Math.min(pageNum, totalPages);
+  const start = (safePage - 1) * limitNum;
+  const paginatedRows = allRows.slice(start, start + limitNum);
+
+  return {
+    rows: paginatedRows,
+    stats: {
+      totalRows,
+      totalRecords: records.length,
+      overallAverage,
+      excellentCount,
+      goodCount,
+      averageCount,
+      belowAverageCount,
+    },
+    weightConfig: getGradeWeightConfig(),
+    availableAcademicYears,
+    filters: {
+      grades,
+      classes,
+      subjects,
+    },
+    pagination: {
+      page: safePage,
+      limit: limitNum,
+      total: totalRows,
+      totalPages,
+    },
+  };
+};
+
+/**
+ * Tính ĐTB cả năm cho 1 môn theo Thông tư 22/2021/TT-BGDĐT: (HK1 + 2 * HK2) / 3.
+ * Chỉ tính khi có đủ HK1 & HK2 (hoặc có điểm CaNam trực tiếp); ngược lại trả null (không suy diễn).
+ */
+const calculateSubjectYearAverage = (hk1Avg, hk2Avg, caNamAvg = null) => {
+  if (hk1Avg !== null && hk1Avg !== undefined && hk2Avg !== null && hk2Avg !== undefined) {
+    return Number(((hk1Avg + hk2Avg * 2) / 3).toFixed(2));
+  }
+  if (caNamAvg !== null && caNamAvg !== undefined) {
+    return Number(Number(caNamAvg).toFixed(2));
+  }
+  return null;
+};
+
+/**
+ * [Admin] Danh sách học sinh toàn trường kèm điểm trung bình cả năm theo năm học (1 hàng = 1 học sinh)
+ */
+const getAdminStudentGradebooks = async (query = {}, context = {}) => {
+  const { user } = context;
+  if (!user || user.role !== "admin") {
+    throw createAppError(
+      "Chỉ Quản trị viên (Admin) mới có quyền xem sổ điểm học sinh toàn trường!",
+      403
+    );
+  }
+
+  const { academicYear, gradeId, classId, search } = query;
+  const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
+  const limitNum = Math.max(1, Math.min(50, parseInt(query.limit, 10) || 15));
+
+  // 1. Danh sách năm học thực tế
+  const [taYears, classYears, historyYears] = await Promise.all([
+    TeachingAssignment.distinct("academicYear", { isDeleted: false }),
+    Class.distinct("academicYear", { isDeleted: false }),
+    ClassHistory.distinct("academicYear", { isDeleted: false }),
+  ]);
+
+  const availableAcademicYears = Array.from(
+    new Set([...taYears, ...classYears, ...historyYears].filter(Boolean))
+  )
+    .map((y) => String(y).trim())
+    .filter(Boolean)
+    .sort()
+    .reverse();
+
+  const selectedAcademicYear =
+    academicYear && String(academicYear).trim() && String(academicYear).trim() !== "ALL"
+      ? String(academicYear).trim()
+      : availableAcademicYears[0] || null;
+
+  // 2. Metadata bộ lọc Khối & Lớp theo năm học
+  const classOptionFilter = { isDeleted: false };
+  if (selectedAcademicYear) {
+    classOptionFilter.academicYear = selectedAcademicYear;
+  }
+  const [grades, allYearClasses] = await Promise.all([
+    Grade.find({ isDeleted: false }).select("_id name level").sort({ level: 1 }).lean(),
+    Class.find(classOptionFilter)
+      .populate("grade", "name level")
+      .select("_id name academicYear grade")
+      .sort({ academicYear: -1, name: 1 })
+      .lean(),
+  ]);
+
+  // 3. Lọc lớp mục tiêu theo gradeId / classId
+  let targetClasses = allYearClasses;
+  if (classId && String(classId).trim() !== "ALL") {
+    if (!mongoose.Types.ObjectId.isValid(classId)) {
+      throw createAppError("Mã lớp học (classId) không hợp lệ", 400);
+    }
+    targetClasses = allYearClasses.filter((c) => c._id.toString() === String(classId));
+  } else if (gradeId && String(gradeId).trim() !== "ALL") {
+    if (!mongoose.Types.ObjectId.isValid(gradeId)) {
+      throw createAppError("Mã khối học (gradeId) không hợp lệ", 400);
+    }
+    targetClasses = allYearClasses.filter(
+      (c) => String(c.grade?._id || c.grade) === String(gradeId)
+    );
+  }
+
+  const targetClassIds = targetClasses.map((c) => c._id);
+  const classMap = new Map(allYearClasses.map((c) => [c._id.toString(), c]));
+
+  // 4. Tìm các TeachingAssignment thuộc năm học & lớp mục tiêu
+  const taFilter = { isDeleted: false };
+  if (selectedAcademicYear) taFilter.academicYear = selectedAcademicYear;
+  if (classId && String(classId).trim() !== "ALL") {
+    taFilter.class = classId;
+  } else if (gradeId && String(gradeId).trim() !== "ALL") {
+    taFilter.class = { $in: targetClassIds };
+  }
+
+  const matchedAssignments = await TeachingAssignment.find(taFilter)
+    .populate("class", "name academicYear grade")
+    .populate("subject", "name code")
+    .select("_id class subject academicYear")
+    .lean();
+  const taIds = matchedAssignments.map((ta) => ta._id);
+  const taMap = new Map(matchedAssignments.map((ta) => [ta._id.toString(), ta]));
+
+  // 5. Thu thập tất cả học sinh trong phạm vi năm học / khối / lớp (từ User, ClassHistory và GradeRecord)
+  const [currentStudents, histories, gradeRecords] = await Promise.all([
+    targetClassIds.length > 0
+      ? User.find({
+          role: "student",
+          isDeleted: { $ne: true },
+          classRef: { $in: targetClassIds },
+        })
+          .select("_id fullName userCode email classRef className")
+          .lean()
+      : [],
+    selectedAcademicYear && targetClassIds.length > 0
+      ? ClassHistory.find({
+          academicYear: selectedAcademicYear,
+          classRef: { $in: targetClassIds },
+          isDeleted: { $ne: true },
+        })
+          .populate("student", "fullName userCode email classRef className")
+          .lean()
+      : [],
+    taIds.length > 0
+      ? GradeRecord.find({
+          isDeleted: false,
+          teachingAssignment: { $in: taIds },
+        })
+          .populate("student", "fullName userCode email classRef className")
+          .select("student teachingAssignment semester gradeType value weight")
+          .lean()
+      : [],
+  ]);
+
+  // Bản đồ học sinh: studentId -> { student, classInfo, academicYear, subjectMap }
+  const studentMap = new Map();
+
+  const ensureStudentEntry = (studentDoc, clsInfo) => {
+    if (!studentDoc || !studentDoc._id) return null;
+    const sId = studentDoc._id.toString();
+    if (!studentMap.has(sId)) {
+      studentMap.set(sId, {
+        student: {
+          _id: studentDoc._id,
+          fullName: studentDoc.fullName || "",
+          userCode: studentDoc.userCode || "",
+          email: studentDoc.email || "",
+        },
+        classInfo: clsInfo || null,
+        academicYear: selectedAcademicYear || clsInfo?.academicYear || "",
+        subjectMap: new Map(), // subjectId -> { hk1: [], hk2: [], CaNam: [] }
+      });
+    } else if (clsInfo && !studentMap.get(sId).classInfo) {
+      studentMap.get(sId).classInfo = clsInfo;
+    }
+    return studentMap.get(sId);
+  };
+
+  for (const st of currentStudents) {
+    const cls = st.classRef ? classMap.get(st.classRef.toString()) || null : null;
+    ensureStudentEntry(st, cls);
+  }
+
+  for (const h of histories) {
+    if (!h.student) continue;
+    const cls =
+      (h.classRef && classMap.get(h.classRef.toString())) ||
+      (h.className ? { _id: h.classRef, name: h.className, academicYear: h.academicYear } : null);
+    ensureStudentEntry(h.student, cls);
+  }
+
+  for (const rec of gradeRecords) {
+    if (!rec.student) continue;
+    const ta = taMap.get(rec.teachingAssignment?.toString());
+    if (!ta) continue;
+    const cls = ta.class || null;
+    const entry = ensureStudentEntry(rec.student, cls);
+    if (!entry) continue;
+
+    const subjectId = (ta.subject?._id || ta.subject || ta._id).toString();
+    if (!entry.subjectMap.has(subjectId)) {
+      entry.subjectMap.set(subjectId, { HK1: [], HK2: [], CaNam: [] });
+    }
+    const semBucket = entry.subjectMap.get(subjectId);
+    const sem = rec.semester || "HK1";
+    if (semBucket[sem]) {
+      semBucket[sem].push(rec);
+    }
+  }
+
+  // 6. Tính điểm HK1, HK2 và Điểm cả năm cho từng học sinh
+  let studentsList = Array.from(studentMap.values()).map((entry) => {
+    const hk1SubjectAvgs = [];
+    const hk2SubjectAvgs = [];
+    const yearSubjectAvgs = [];
+
+    for (const semBucket of entry.subjectMap.values()) {
+      const hk1Avg = calculateWeightedAverage(semBucket.HK1);
+      const hk2Avg = calculateWeightedAverage(semBucket.HK2);
+      const caNamAvg = calculateWeightedAverage(semBucket.CaNam);
+      if (hk1Avg !== null) hk1SubjectAvgs.push(hk1Avg);
+      if (hk2Avg !== null) hk2SubjectAvgs.push(hk2Avg);
+      const subYearAvg = calculateSubjectYearAverage(hk1Avg, hk2Avg, caNamAvg);
+      if (subYearAvg !== null) yearSubjectAvgs.push(subYearAvg);
+    }
+
+    const hk1Average =
+      hk1SubjectAvgs.length > 0
+        ? Number((hk1SubjectAvgs.reduce((a, b) => a + b, 0) / hk1SubjectAvgs.length).toFixed(2))
+        : null;
+    const hk2Average =
+      hk2SubjectAvgs.length > 0
+        ? Number((hk2SubjectAvgs.reduce((a, b) => a + b, 0) / hk2SubjectAvgs.length).toFixed(2))
+        : null;
+    const yearAverage =
+      yearSubjectAvgs.length > 0
+        ? Number((yearSubjectAvgs.reduce((a, b) => a + b, 0) / yearSubjectAvgs.length).toFixed(2))
+        : null;
+
+    return {
+      student: entry.student,
+      classInfo: entry.classInfo
+        ? {
+            _id: entry.classInfo._id,
+            name: entry.classInfo.name,
+            academicYear: entry.classInfo.academicYear || entry.academicYear,
+          }
+        : null,
+      academicYear: entry.academicYear,
+      subjectCount: entry.subjectMap.size,
+      hk1Average,
+      hk2Average,
+      yearAverage,
+      academicPerformance:
+        yearAverage !== null ? classifyAcademicPerformance(yearAverage) : null,
+    };
+  });
+
+  // Lọc theo từ khóa tìm kiếm (tên / mã HS / email / lớp)
+  const trimmedSearch = search ? String(search).trim().toLowerCase() : "";
+  if (trimmedSearch) {
+    studentsList = studentsList.filter((item) => {
+      const hay = [
+        item.student?.fullName,
+        item.student?.userCode,
+        item.student?.email,
+        item.classInfo?.name,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(trimmedSearch);
+    });
+  }
+
+  // Sắp xếp theo Lớp -> Họ tên học sinh
+  studentsList.sort((a, b) => {
+    const cCmp = String(a.classInfo?.name || "").localeCompare(String(b.classInfo?.name || ""), "vi");
+    if (cCmp !== 0) return cCmp;
+    return String(a.student?.fullName || "").localeCompare(String(b.student?.fullName || ""), "vi");
+  });
+
+  // 7. Thống kê tổng quan toàn trường
+  const validYearAvgs = studentsList
+    .map((s) => s.yearAverage)
+    .filter((v) => v !== null && v !== undefined);
+  const overallYearAverage =
+    validYearAvgs.length > 0
+      ? Number((validYearAvgs.reduce((a, b) => a + b, 0) / validYearAvgs.length).toFixed(2))
+      : null;
+
+  let excellentCount = 0;
+  let goodCount = 0;
+  let averageCount = 0;
+  let belowAverageCount = 0;
+  for (const v of validYearAvgs) {
+    if (v >= 8.0) excellentCount += 1;
+    else if (v >= 6.5) goodCount += 1;
+    else if (v >= 5.0) averageCount += 1;
+    else belowAverageCount += 1;
+  }
+
+  const total = studentsList.length;
+  const totalPages = Math.max(1, Math.ceil(total / limitNum));
+  const safePage = Math.min(pageNum, totalPages);
+  const start = (safePage - 1) * limitNum;
+  const paginatedStudents = studentsList.slice(start, start + limitNum);
+
+  return {
+    students: paginatedStudents,
+    selectedAcademicYear,
+    availableAcademicYears,
+    stats: {
+      totalStudents: total,
+      gradedStudents: validYearAvgs.length,
+      overallYearAverage,
+      excellentCount,
+      goodCount,
+      averageCount,
+      belowAverageCount,
+    },
+    filters: {
+      grades,
+      classes: allYearClasses,
+    },
+    pagination: {
+      page: safePage,
+      limit: limitNum,
+      total,
+      totalPages,
+    },
+  };
+};
+
+/**
+ * [Admin] Chi tiết bảng điểm tổng thể tất cả các môn của 1 học sinh trong năm học
+ */
+const getAdminStudentGradebookDetail = async (studentId, query = {}, context = {}) => {
+  const { user } = context;
+  if (!user || user.role !== "admin") {
+    throw createAppError(
+      "Chỉ Quản trị viên (Admin) mới có quyền xem bảng điểm chi tiết của học sinh!",
+      403
+    );
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(studentId)) {
+    throw createAppError("Mã học sinh không hợp lệ", 400);
+  }
+
+  const studentDoc = await User.findOne({
+    _id: studentId,
+    role: "student",
+    isDeleted: { $ne: true },
+  })
+    .select("_id fullName userCode email classRef className")
+    .populate("classRef", "name academicYear grade")
+    .lean();
+
+  if (!studentDoc) {
+    throw createAppError("Không tìm thấy học sinh!", 404);
+  }
+
+  const requestedYear =
+    query.academicYear && String(query.academicYear).trim() && String(query.academicYear).trim() !== "ALL"
+      ? String(query.academicYear).trim()
+      : null;
+
+  // Lấy toàn bộ bản ghi điểm chưa xóa của học sinh
+  const rawRecords = await GradeRecord.find({
+    student: studentDoc._id,
+    isDeleted: false,
+  })
+    .sort({ semester: 1, gradeType: 1, createdAt: 1 })
+    .populate({
+      path: "teachingAssignment",
+      select: "class subject teacher academicYear semester",
+      populate: [
+        { path: "class", select: "name academicYear grade" },
+        { path: "subject", select: "name code" },
+        { path: "teacher", select: "fullName userCode" },
+      ],
+    })
+    .lean();
+
+  const filteredRecords = rawRecords.filter((rec) => {
+    if (!rec.teachingAssignment) return false;
+    if (!requestedYear) return true;
+    const recYear =
+      rec.teachingAssignment.academicYear || rec.teachingAssignment.class?.academicYear || "";
+    return recYear === requestedYear;
+  });
+
+  // Lấy thông tin lớp theo ClassHistory của năm học (fallback sang classRef)
+  let classInfo = null;
+  if (requestedYear) {
+    const history = await ClassHistory.findOne({
+      student: studentDoc._id,
+      academicYear: requestedYear,
+      isDeleted: { $ne: true },
+    })
+      .populate("classRef", "name academicYear")
+      .lean();
+    if (history?.classRef) {
+      classInfo = {
+        _id: history.classRef._id,
+        name: history.classRef.name,
+        academicYear: history.academicYear,
+      };
+    } else if (history?.className) {
+      classInfo = {
+        _id: history.classRef || null,
+        name: history.className,
+        academicYear: history.academicYear,
+      };
+    }
+  }
+  if (!classInfo && filteredRecords[0]?.teachingAssignment?.class) {
+    const c = filteredRecords[0].teachingAssignment.class;
+    classInfo = { _id: c._id, name: c.name, academicYear: c.academicYear };
+  }
+  if (!classInfo && studentDoc.classRef) {
+    classInfo = {
+      _id: studentDoc.classRef._id,
+      name: studentDoc.classRef.name,
+      academicYear: studentDoc.classRef.academicYear,
+    };
+  }
+
+  const emptyComponents = () => ({
+    oral: [],
+    "15min": [],
+    regular: [],
+    "45min": [],
+    midterm: [],
+    final: [],
+  });
+
+  // Gom nhóm theo Môn học
+  const subjectMap = new Map();
+  for (const rec of filteredRecords) {
+    const ta = rec.teachingAssignment;
+    const subId = (ta.subject?._id || ta.subject || ta._id).toString();
+    if (!subjectMap.has(subId)) {
+      subjectMap.set(subId, {
+        subject: ta.subject || { _id: subId, name: "Môn học", code: "" },
+        teacher: ta.teacher || null,
+        hk1Records: [],
+        hk2Records: [],
+        caNamRecords: [],
+        hk1Components: emptyComponents(),
+        hk2Components: emptyComponents(),
+        caNamComponents: emptyComponents(),
+        allComponents: emptyComponents(),
+        notes: new Set(),
+      });
+    }
+
+    const bucket = subjectMap.get(subId);
+    const sem = rec.semester || "HK1";
+    if (sem === "HK1") {
+      bucket.hk1Records.push(rec);
+      if (bucket.hk1Components[rec.gradeType]) bucket.hk1Components[rec.gradeType].push(rec.value);
+    } else if (sem === "HK2") {
+      bucket.hk2Records.push(rec);
+      if (bucket.hk2Components[rec.gradeType]) bucket.hk2Components[rec.gradeType].push(rec.value);
+    } else {
+      bucket.caNamRecords.push(rec);
+      if (bucket.caNamComponents[rec.gradeType]) bucket.caNamComponents[rec.gradeType].push(rec.value);
+    }
+
+    if (bucket.allComponents[rec.gradeType]) {
+      bucket.allComponents[rec.gradeType].push(rec.value);
+    }
+    if (rec.note && String(rec.note).trim()) {
+      bucket.notes.add(String(rec.note).trim());
+    }
+  }
+
+  const subjects = Array.from(subjectMap.values())
+    .map((bucket) => {
+      const hk1Average = calculateWeightedAverage(bucket.hk1Records);
+      const hk2Average = calculateWeightedAverage(bucket.hk2Records);
+      const caNamAverage = calculateWeightedAverage(bucket.caNamRecords);
+      const yearAverage = calculateSubjectYearAverage(hk1Average, hk2Average, caNamAverage);
+
+      return {
+        subject: bucket.subject,
+        teacher: bucket.teacher,
+        components: {
+          HK1: bucket.hk1Components,
+          HK2: bucket.hk2Components,
+          CaNam: bucket.caNamComponents,
+          ALL: bucket.allComponents,
+        },
+        hk1Average,
+        hk2Average,
+        yearAverage,
+        academicPerformance:
+          yearAverage !== null ? classifyAcademicPerformance(yearAverage) : null,
+        notes: Array.from(bucket.notes),
+      };
+    })
+    .sort((a, b) =>
+      String(a.subject?.name || "").localeCompare(String(b.subject?.name || ""), "vi")
+    );
+
+  const hk1Avgs = subjects.map((s) => s.hk1Average).filter((v) => v !== null);
+  const hk2Avgs = subjects.map((s) => s.hk2Average).filter((v) => v !== null);
+  const yearAvgs = subjects.map((s) => s.yearAverage).filter((v) => v !== null);
+
+  const overallHk1 =
+    hk1Avgs.length > 0
+      ? Number((hk1Avgs.reduce((a, b) => a + b, 0) / hk1Avgs.length).toFixed(2))
+      : null;
+  const overallHk2 =
+    hk2Avgs.length > 0
+      ? Number((hk2Avgs.reduce((a, b) => a + b, 0) / hk2Avgs.length).toFixed(2))
+      : null;
+  const overallYear =
+    yearAvgs.length > 0
+      ? Number((yearAvgs.reduce((a, b) => a + b, 0) / yearAvgs.length).toFixed(2))
+      : null;
+
+  return {
+    student: {
+      _id: studentDoc._id,
+      fullName: studentDoc.fullName,
+      userCode: studentDoc.userCode,
+      email: studentDoc.email,
+    },
+    classInfo,
+    academicYear: requestedYear || classInfo?.academicYear || "",
+    summary: {
+      subjectCount: subjects.length,
+      hk1Average: overallHk1,
+      hk2Average: overallHk2,
+      yearAverage: overallYear,
+      academicPerformance:
+        overallYear !== null ? classifyAcademicPerformance(overallYear) : null,
+    },
+    subjects,
+    weightConfig: getGradeWeightConfig(),
+  };
+};
+
 module.exports = {
   DEFAULT_GRADE_WEIGHTS,
   SUPPORTED_GRADE_TYPES,
@@ -1206,4 +2014,7 @@ module.exports = {
   deleteGradeRecord,
   bulkUpsertGradeRecords,
   getGradeRecords,
+  getAdminGradebookOverview,
+  getAdminStudentGradebooks,
+  getAdminStudentGradebookDetail,
 };

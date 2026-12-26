@@ -43,6 +43,8 @@ const sanitizeAttachments = (attachments = []) => {
       return {
         name: sanitizeText(item.name).slice(0, 255),
         url: cleanUrl.slice(0, 1000),
+        publicId: sanitizeText(item.publicId || "").slice(0, 255),
+        format: sanitizeText(item.format || "").slice(0, 20),
         fileType: sanitizeText(item.fileType || "document").slice(0, 50),
         fileSize: Math.max(0, Number(item.fileSize) || 0),
       };

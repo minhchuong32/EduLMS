@@ -1106,6 +1106,19 @@ export const TeacherAssignmentPage = () => {
                     </div>
                   )
                 })}
+
+                {/* Nút thêm bài tập ngay dưới bài tập cuối cùng */}
+                {teachingAssignments.length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="bottom-add-assignment-btn"
+                    onClick={handleOpenCreateModal}
+                    className="w-full py-3.5 px-4 border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/40 hover:bg-blue-50 text-blue-700 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Thêm bài tập</span>
+                  </button>
+                )}
               </div>
             )}
           </div>

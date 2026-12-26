@@ -12,6 +12,7 @@ import AdminDashboard from '@/features/admin/AdminDashboard'
 import ImportUsersPage from '@/features/admin/ImportUsersPage'
 import UsersManagementPage from '@/features/admin/UsersManagementPage'
 import AdminReportsPage from '@/features/admin/AdminReportsPage'
+import AdminGradebookPage from '@/features/admin/AdminGradebookPage'
 import AcademicStructurePage from '@/features/admin/AcademicStructurePage'
 import ClassStudentsPage from '@/features/admin/ClassStudentsPage'
 import ClassPlacementPage from '@/features/admin/ClassPlacementPage'
@@ -78,6 +79,7 @@ export const AppRoutes = () => {
             <Route path="/admin/users" element={<UsersManagementPage />} />
             <Route path="/admin/import-users" element={<ImportUsersPage />} />
             <Route path="/admin/reports" element={<AdminReportsPage />} />
+            <Route path="/admin/gradebook" element={<AdminGradebookPage />} />
             <Route path="/admin/announcements" element={<AnnouncementsPage />} />
           </Route>
         </Route>

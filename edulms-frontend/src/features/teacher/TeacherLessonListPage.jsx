@@ -36,6 +36,11 @@ import {
   Filter,
   RefreshCw,
   Paperclip,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Eye,
 } from 'lucide-react'
 import { useAuth } from '@/context/useAuth'
 import lessonApi from '@/api/lessonApi'
@@ -43,6 +48,7 @@ import academicApi from '@/api/academicApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import FileUploadManager from '@/components/teacher/FileUploadManager'
 import YouTubeEmbedManager from '@/components/teacher/YouTubeEmbedManager'
+import { extractYouTubeVideoId, getYouTubeEmbedUrl } from '@/utils/youtubeUtils'
 
 // Danh sách các loại nội dung hỗ trợ
 const CONTENT_TYPE_CONFIG = {
@@ -87,7 +93,7 @@ const CONTENT_TYPE_CONFIG = {
 /**
  * Component hiển thị một hàng bài giảng có khả năng Sortable (Kéo - thả)
  */
-const SortableLessonItem = ({ lesson, onEdit, onDelete }) => {
+const SortableLessonItem = ({ lesson, isSelected, onSelect, onEdit, onDelete }) => {
   const {
     attributes,
     listeners,
@@ -116,11 +122,13 @@ const SortableLessonItem = ({ lesson, onEdit, onDelete }) => {
     <div
       ref={setNodeRef}
       style={style}
-      onClick={() => onEdit(lesson)}
-      title="Nhấp vào thẻ bài học để chỉnh sửa"
+      onClick={() => onSelect(lesson)}
+      title="Nhấp vào bài học để xem chi tiết"
       className={`group relative bg-white border rounded-2xl p-4 transition-all duration-200 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 ${isDragging
           ? 'shadow-xl border-blue-500 bg-blue-50/40 z-20 opacity-90 scale-[1.01]'
-          : 'border-slate-200 hover:border-blue-400 hover:shadow-md hover:bg-blue-50/20 active:scale-[0.998]'
+          : isSelected
+            ? 'border-blue-500 bg-blue-50/30 shadow-sm ring-1 ring-blue-500'
+            : 'border-slate-200 hover:border-blue-400 hover:shadow-md hover:bg-blue-50/20 active:scale-[0.998]'
         }`}
     >
       <div className="flex items-start md:items-center gap-3.5 min-w-0">
@@ -199,8 +207,8 @@ const SortableLessonItem = ({ lesson, onEdit, onDelete }) => {
               </a>
             )}
             <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
-              <Edit2 className="w-3 h-3" />
-              Nhấp để chỉnh sửa
+              <Eye className="w-3 h-3" />
+              Nhấp để xem chi tiết
             </span>
           </div>
         </div>
@@ -255,6 +263,7 @@ export const TeacherLessonListPage = () => {
 
   // Danh sách bài giảng thuộc phân công đang chọn
   const [lessons, setLessons] = useState([])
+  const [selectedLessonId, setSelectedLessonId] = useState(null)
   const [loadingLessons, setLoadingLessons] = useState(false)
   const [isReordering, setIsReordering] = useState(false)
 
@@ -803,6 +812,9 @@ export const TeacherLessonListPage = () => {
       setFormError(null)
 
       await lessonApi.deleteLesson(activeLesson._id)
+      if (selectedLessonId === activeLesson._id) {
+        setSelectedLessonId(null)
+      }
       setSuccessMsg(
         `Đã xóa bài giảng '${activeLesson.title}' và toàn bộ tệp đính kèm trên Cloudinary thành công!`
       )
@@ -838,7 +850,7 @@ export const TeacherLessonListPage = () => {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Thêm bài giảng mới</span>
+            <span>Bài giảng mới</span>
           </button>
         )}
       </div>
@@ -918,6 +930,7 @@ export const TeacherLessonListPage = () => {
                   onClick={() => {
                     if (assignment._id !== selectedAssignmentId) {
                       setLoadingLessons(true)
+                      setSelectedLessonId(null)
                       setSelectedAssignmentId(assignment._id)
                     }
                   }}
@@ -1015,6 +1028,265 @@ export const TeacherLessonListPage = () => {
             </div>
           </div>
 
+          {/* Xem chi tiết bài giảng inline 2 cột (không dùng modal) */}
+          {(() => {
+            const selectedIndex = selectedLessonId
+              ? filteredLessons.findIndex((l) => l._id === selectedLessonId)
+              : -1
+            const selectedLesson =
+              selectedIndex >= 0
+                ? filteredLessons[selectedIndex]
+                : lessons.find((l) => l._id === selectedLessonId) || null
+            if (!selectedLesson) return null
+
+            const detailTypeConfig =
+              CONTENT_TYPE_CONFIG[selectedLesson.contentType] || CONTENT_TYPE_CONFIG.document
+            const DetailIcon = detailTypeConfig.icon
+            const ytVideoId =
+              selectedLesson.videoId ||
+              extractYouTubeVideoId(selectedLesson.originalVideoUrl || selectedLesson.resourceUrl)
+            const ytEmbedUrl = ytVideoId ? getYouTubeEmbedUrl(ytVideoId) : null
+            const isDirectVideo =
+              selectedLesson.contentType === 'video' &&
+              !ytEmbedUrl &&
+              Boolean(selectedLesson.resourceUrl)
+            const detailAttachments =
+              Array.isArray(selectedLesson.attachments) && selectedLesson.attachments.length > 0
+                ? selectedLesson.attachments
+                : selectedLesson.resourceUrl &&
+                    selectedLesson.contentType !== 'video' &&
+                    selectedLesson.contentType !== 'text'
+                  ? [
+                      {
+                        name:
+                          decodeURIComponent(
+                            selectedLesson.resourceUrl.split('/').pop().split('?')[0] ||
+                              selectedLesson.title
+                          ) || 'Tài liệu đính kèm',
+                        url: selectedLesson.resourceUrl,
+                        fileType: selectedLesson.contentType,
+                      },
+                    ]
+                  : []
+
+            const prevLesson = selectedIndex > 0 ? filteredLessons[selectedIndex - 1] : null
+            const nextLesson =
+              selectedIndex >= 0 && selectedIndex < filteredLessons.length - 1
+                ? filteredLessons[selectedIndex + 1]
+                : null
+
+            return (
+              <div
+                data-testid="lesson-inline-detail"
+                className="border-b border-slate-200 bg-slate-50/70 p-5 space-y-4"
+              >
+                {/* Thanh điều hướng & hành động của khung chi tiết */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLessonId(null)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition-colors"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Thu gọn chi tiết</span>
+                    </button>
+
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={!prevLesson}
+                        onClick={() => prevLesson && setSelectedLessonId(prevLesson._id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 rounded-xl transition-colors"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        <span>Bài trước</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!nextLesson}
+                        onClick={() => nextLesson && setSelectedLessonId(nextLesson._id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 rounded-xl transition-colors"
+                      >
+                        <span>Bài tiếp</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditModal(selectedLesson)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-xl transition-colors"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Chỉnh sửa</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenDeleteModal(selectedLesson)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 rounded-xl transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xóa</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bố cục 2 cột kích thước lớn: Trái = Video/Preview | Phải = Tệp đính kèm & Nội dung */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  {/* Cột trái: Khung phát video hoặc preview nội dung */}
+                  <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                    {ytEmbedUrl ? (
+                      <div className="aspect-video w-full bg-black">
+                        <iframe
+                          src={ytEmbedUrl}
+                          title={selectedLesson.title}
+                          className="w-full h-full border-0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    ) : isDirectVideo ? (
+                      <div className="aspect-video w-full bg-black">
+                        <video
+                          controls
+                          src={selectedLesson.resourceUrl}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    ) : selectedLesson.contentType === 'pdf' && selectedLesson.resourceUrl ? (
+                      <div className="aspect-video w-full bg-slate-100 flex flex-col">
+                        <iframe
+                          src={selectedLesson.resourceUrl}
+                          title={selectedLesson.title}
+                          className="w-full flex-1 border-0"
+                        />
+                      </div>
+                    ) : (
+                      <div className="min-h-[300px] p-8 flex flex-col items-center justify-center text-center bg-gradient-to-br from-slate-50 to-blue-50/40 space-y-3">
+                        <div className={`p-4 rounded-2xl border ${detailTypeConfig.color}`}>
+                          <DetailIcon className="w-10 h-10" />
+                        </div>
+                        <div className="space-y-1 max-w-md">
+                          <span
+                            className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${detailTypeConfig.color}`}
+                          >
+                            {detailTypeConfig.label}
+                          </span>
+                          <h4 className="text-base font-bold text-slate-900">
+                            {selectedLesson.title}
+                          </h4>
+                          <p className="text-xs text-slate-500">
+                            Bài giảng này không có video trực tiếp. Xem nội dung và mở tài liệu đính kèm ở cột bên phải.
+                          </p>
+                        </div>
+                        {selectedLesson.resourceUrl && (
+                          <a
+                            href={selectedLesson.resourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl transition-colors"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                            <span>Mở tài nguyên gốc</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Cột phải: Tệp đính kèm + Nội dung / Mô tả bài giảng */}
+                  <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+                    <div className="space-y-1.5 border-b border-slate-100 pb-3.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold">
+                          Bài #{selectedLesson.order}
+                        </span>
+                        <span
+                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${detailTypeConfig.color}`}
+                        >
+                          {detailTypeConfig.label}
+                        </span>
+                        <span
+                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                            selectedLesson.isActive
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-slate-100 text-slate-500 border-slate-200'
+                          }`}
+                        >
+                          {selectedLesson.isActive ? 'Đang kích hoạt' : 'Tạm ẩn'}
+                        </span>
+                      </div>
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                        {selectedLesson.title}
+                      </h3>
+                      <p className="text-xs text-slate-400 flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>
+                          Ngày tạo:{' '}
+                          {selectedLesson.createdAt
+                            ? new Date(selectedLesson.createdAt).toLocaleDateString('vi-VN')
+                            : 'Mới tạo'}
+                        </span>
+                      </p>
+                    </div>
+
+                    {/* Danh sách tệp đính kèm */}
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <Paperclip className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Tệp đính kèm ({detailAttachments.length})</span>
+                      </h4>
+
+                      {detailAttachments.length === 0 ? (
+                        <p className="text-xs text-slate-400 italic">
+                          Không có tệp đính kèm cho bài giảng này.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {detailAttachments.map((att, idx) => (
+                            <a
+                              key={`${att.url}-${idx}`}
+                              href={att.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 transition-colors group"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+                                <span className="text-xs font-semibold text-slate-800 group-hover:text-blue-700 truncate">
+                                  {att.name || `Tài liệu ${idx + 1}`}
+                                </span>
+                              </div>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 shrink-0">
+                                <Download className="w-3.5 h-3.5" />
+                                <span>Mở / Tải</span>
+                              </span>
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Nội dung / Mô tả bài giảng */}
+                    <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                      <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                        Nội dung & Mô tả bài giảng
+                      </h4>
+                      <div className="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200 max-h-60 overflow-y-auto">
+                        {selectedLesson.description?.trim()
+                          ? selectedLesson.description
+                          : 'Chưa có mô tả chi tiết cho bài giảng này.'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
+
           {/* Vùng hiển thị danh sách bài giảng */}
           <div className="p-4">
             {loadingLessons ? (
@@ -1039,11 +1311,12 @@ export const TeacherLessonListPage = () => {
                 {(!searchKeyword && filterType === 'ALL' && filterActive === 'ALL') && (
                   <button
                     type="button"
+                    data-testid="bottom-add-lesson-btn"
                     onClick={handleOpenCreateModal}
                     className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Tạo bài giảng đầu tiên</span>
+                    <span>Thêm bài giảng mới</span>
                   </button>
                 )}
               </div>
@@ -1052,7 +1325,7 @@ export const TeacherLessonListPage = () => {
                 <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2 rounded-xl flex items-center gap-2">
                   <GripVertical className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>
-                    <strong>Mẹo:</strong> Kéo và thả biểu tượng 6 chấm ở mỗi bài giảng để thay đổi thứ tự hiển thị cho học sinh.
+                    <strong>Mẹo:</strong> Nhấp vào bất kỳ bài giảng nào để xem chi tiết trực tiếp 2 cột; kéo biểu tượng 6 chấm để sắp xếp lại thứ tự.
                   </span>
                 </div>
 
@@ -1070,6 +1343,8 @@ export const TeacherLessonListPage = () => {
                         <SortableLessonItem
                           key={lesson._id}
                           lesson={lesson}
+                          isSelected={lesson._id === selectedLessonId}
+                          onSelect={(item) => setSelectedLessonId(item._id)}
                           onEdit={handleOpenEditModal}
                           onDelete={handleOpenDeleteModal}
                         />
@@ -1077,6 +1352,17 @@ export const TeacherLessonListPage = () => {
                     </div>
                   </SortableContext>
                 </DndContext>
+
+                {/* Nút thêm bài giảng mới ngay dưới bài giảng cuối cùng */}
+                <button
+                  type="button"
+                  data-testid="bottom-add-lesson-btn"
+                  onClick={handleOpenCreateModal}
+                  className="w-full py-3.5 px-4 border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/40 hover:bg-blue-50 text-blue-700 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Thêm bài giảng mới</span>
+                </button>
               </div>
             )}
           </div>
