@@ -59,8 +59,26 @@ const ACADEMIC_YEAR = "2025-2026";
 const YOUTUBE_VIDEO_ID = "koL1_6OXjl0";
 const YOUTUBE_WATCH_URL = `https://www.youtube.com/watch?v=${YOUTUBE_VIDEO_ID}`;
 const YOUTUBE_EMBED_URL = formatYouTubeEmbedUrl(YOUTUBE_VIDEO_ID);
+const SAMPLE_DOC_FILES = new Set([
+  "De_bai_tap_Chuong_1_Toan_10.pdf",
+  "Phieu_bai_tap_Bat_phuong_trinh_Toan_10.pdf",
+  "Bai_tap_He_thuc_luong_Toan_10.pdf",
+  "Tong_hop_Chuong_1_Toan_10.pdf",
+  "De_nghi_luan_Dam_San_Van_10.pdf",
+  "Unit2_Writing_Prompt_English_10.pdf",
+  "Bai_tap_Dong_hoc_Vat_li_10.pdf",
+  "De_cuong_on_tap_Toan_10A1.pdf",
+  "Ke_hoach_kiem_tra_HK1_2025_2026.pdf",
+  "Bai_giang_Tai_lieu_Hoc_tap_THPT.pdf",
+  "Bai_lam_mau_Hoc_sinh_EduLMS.pdf",
+]);
 const VERIFIED_PDF_URL =
-  "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
+  "https://edulms-backend-709y.onrender.com/uploads/sample-docs/Bai_giang_Tai_lieu_Hoc_tap_THPT.pdf";
+
+function resolveSampleDocUrl(filename, baseUrl, fallbackFile = "Bai_giang_Tai_lieu_Hoc_tap_THPT.pdf") {
+  const chosen = SAMPLE_DOC_FILES.has(filename) ? filename : fallbackFile;
+  return `${baseUrl}/uploads/sample-docs/${chosen}`;
+}
 
 /* ============================================================================
    1. DANH MỤC KHỐI, MÔN HỌC, LỚP HỌC & NGƯỜI DÙNG
@@ -490,6 +508,13 @@ async function runMasterSeed(options = {}) {
     process.env.MONGO_URI ||
     process.env.MONGODB_URI ||
     "";
+  const docsBaseUrl = (
+    options.docsBaseUrl ||
+    process.env.SEED_DOCS_BASE_URL ||
+    (allowProductionOverride
+      ? "https://edulms-backend-709y.onrender.com"
+      : `http://localhost:${process.env.PORT || 5000}`)
+  ).replace(/\/+$/, "");
   const seedPassword =
     options.password ||
     (allowProductionOverride ? process.env.SEED_PROD_PASSWORD : "") ||
@@ -792,12 +817,14 @@ async function runMasterSeed(options = {}) {
       taMap.set(item.key, { doc, meta: item, cls, sub, teacher });
     }
 
-    // Lập lịch TKB 0 xung đột cho toàn bộ 7 lớp ở cả 3 học kỳ (CaNam — mặc định giao diện, HK1, HK2)
-    // Xếp theo thuật toán tham lam kiểm tra đồng thời lớp, giáo viên và phòng học trong từng học kỳ
+    // Lập lịch TKB 0 xung đột cho toàn bộ 7 lớp ở cả 3 học kỳ (CaNam, HK1, HK2)
+    // Phân bổ đầy đủ CẢ BUỔI SÁNG (Tiết 1–5) VÀ BUỔI CHIỀU (Tiết 6–9)
     await Timetable.deleteMany({ academicYear: ACADEMIC_YEAR });
 
     const timetableSemesters = ["CaNam", "HK1", "HK2"];
     const timetableDocs = [];
+    const morningPeriods = [1, 2, 3, 4, 5];
+    const afternoonPeriods = [6, 7, 8, 9];
 
     for (let semIdx = 0; semIdx < timetableSemesters.length; semIdx++) {
       const sem = timetableSemesters[semIdx];
@@ -805,25 +832,18 @@ async function runMasterSeed(options = {}) {
       const usedTeacherSlot = new Set();
       const usedRoomSlot = new Set();
 
-      // Xoay nhẹ thứ tự ngày bắt đầu giữa các học kỳ để TKB HK1/HK2/CaNam trông tự nhiên, trải đều cả tuần
       const dayOrder = [2, 3, 4, 5, 6, 7].map((d, i, arr) => arr[(i + semIdx) % arr.length]);
-      const periodOrder = [1, 2, 3, 4, 5, 6, 7, 8];
 
-      let taIndex = 0;
-      for (const [, entry] of taMap.entries()) {
-        const { doc: taDoc, cls, sub, teacher, meta } = entry;
-        const slotsNeeded = Math.min(Math.max(meta.periodsPerWeek || 2, 2), 4);
-        let placed = 0;
+      const tryPlaceSlots = (entry, targetCount, periods, labelPrefix, taIndex) => {
+        const { doc: taDoc, cls, sub, teacher } = entry;
         const room = cls.room || "P.101";
-
-        // Xoay ngày theo chỉ số phân công để các môn phân bố đều từ Thứ 2 đến Thứ 7
+        let placed = 0;
         const rotatedDays = dayOrder.map((_, i) => dayOrder[(i + taIndex) % dayOrder.length]);
-        taIndex++;
 
         for (const day of rotatedDays) {
-          if (placed >= slotsNeeded) break;
-          for (const period of periodOrder) {
-            if (placed >= slotsNeeded) break;
+          if (placed >= targetCount) break;
+          for (const period of periods) {
+            if (placed >= targetCount) break;
             const ck = `${cls._id}:${day}:${period}`;
             const tk = `${teacher._id}:${day}:${period}`;
             const rk = `${room}:${day}:${period}`;
@@ -843,14 +863,25 @@ async function runMasterSeed(options = {}) {
               academicYear: ACADEMIC_YEAR,
               semester: sem,
               room,
-              note: `Tiết ${period} môn ${sub.name} (${sem})`,
+              note: `${labelPrefix} — Tiết ${period} môn ${sub.name} (${sem})`,
               isActive: true,
               isDeleted: false,
             });
             placed++;
-            break; // Mỗi môn tối đa 1 tiết/ngày để TKB trải đều trong tuần
+            break; // Tối đa 1 tiết/buổi/ngày cho cùng môn
           }
         }
+      };
+
+      let taIndex = 0;
+      for (const [, entry] of taMap.entries()) {
+        const totalPerWeek = Math.max(entry.meta.periodsPerWeek || 2, 2);
+        const morningTarget = Math.min(totalPerWeek, 3);
+        const afternoonTarget = totalPerWeek >= 3 ? 2 : 1;
+
+        tryPlaceSlots(entry, morningTarget, morningPeriods, "Buổi sáng", taIndex);
+        tryPlaceSlots(entry, afternoonTarget, afternoonPeriods, "Buổi chiều (Thực hành / Ôn tập)", taIndex + 2);
+        taIndex++;
       }
     }
 
@@ -858,8 +889,10 @@ async function runMasterSeed(options = {}) {
       await Timetable.insertMany(timetableDocs);
     }
     const timetableCount = timetableDocs.length;
+    const morningCount = timetableDocs.filter((t) => t.period <= 5).length;
+    const afternoonCount = timetableDocs.filter((t) => t.period >= 6).length;
     console.log(
-      `  ✓ Đã đồng bộ ${taMap.size} Phân công giảng dạy và ${timetableCount} tiết Thời khóa biểu (đủ CaNam, HK1, HK2 — 0 xung đột).`
+      `  ✓ Đã đồng bộ ${taMap.size} Phân công giảng dạy và ${timetableCount} tiết Thời khóa biểu (Sáng: ${morningCount}, Chiều: ${afternoonCount} — đủ CaNam, HK1, HK2, 0 xung đột).`
     );
 
     /* ------------------------------------------------------------------------
@@ -871,11 +904,32 @@ async function runMasterSeed(options = {}) {
       const taEntry = taMap.get(taKey);
       if (!taEntry) continue;
       for (const l of lessons) {
+        const lessonDocUrl = resolveSampleDocUrl(
+          l.attachments?.[0]?.name || "",
+          docsBaseUrl,
+          "Bai_giang_Tai_lieu_Hoc_tap_THPT.pdf"
+        );
+        const mappedResourceUrl =
+          l.contentType === "video" || l.contentType === "text" || l.contentType === "link"
+            ? l.resourceUrl
+            : lessonDocUrl;
+        const mappedAttachments = Array.isArray(l.attachments)
+          ? l.attachments.map((att) => ({
+              ...att,
+              url: resolveSampleDocUrl(
+                att.name,
+                docsBaseUrl,
+                "Bai_giang_Tai_lieu_Hoc_tap_THPT.pdf"
+              ),
+            }))
+          : [];
         await LessonContent.findOneAndUpdate(
           { teachingAssignment: taEntry.doc._id, title: l.title },
           {
             $set: {
               ...l,
+              resourceUrl: mappedResourceUrl,
+              attachments: mappedAttachments,
               teachingAssignment: taEntry.doc._id,
               isDeleted: false,
             },
@@ -892,6 +946,11 @@ async function runMasterSeed(options = {}) {
       const subCode = taEntry.sub?.code || fallbackSub || "MON";
       const subName = taEntry.sub?.name || subCode;
       const clsName = taEntry.cls?.name || fallbackCls || "LOP";
+      const fallbackPdfUrl = resolveSampleDocUrl(
+        `De_cuong_${subCode}_${clsName}.pdf`,
+        docsBaseUrl,
+        "Bai_giang_Tai_lieu_Hoc_tap_THPT.pdf"
+      );
       const fallbackLessons = [
         {
           title: `Bài 1: Tổng quan kiến thức trọng tâm ${subName} — Lớp ${clsName}`,
@@ -911,11 +970,11 @@ async function runMasterSeed(options = {}) {
           contentType: "pdf",
           order: 2,
           isActive: true,
-          resourceUrl: VERIFIED_PDF_URL,
+          resourceUrl: fallbackPdfUrl,
           attachments: [
             {
               name: `De_cuong_${subCode}_${clsName}.pdf`,
-              url: VERIFIED_PDF_URL,
+              url: fallbackPdfUrl,
               publicId: `edulms/lessons/de_cuong_${subCode.toLowerCase()}_${clsName.toLowerCase()}`,
               resourceType: "raw",
               fileType: "pdf",
@@ -964,6 +1023,11 @@ async function runMasterSeed(options = {}) {
     for (const a of assignmentSpecs) {
       const taEntry = taMap.get(a.taKey);
       const dueDate = new Date(now + a.dueOffsetDays * DAY);
+      const assignDocUrl = resolveSampleDocUrl(
+        a.file,
+        docsBaseUrl,
+        "De_bai_tap_Chuong_1_Toan_10.pdf"
+      );
       const doc = await Assignment.findOneAndUpdate(
         { teachingAssignment: taEntry.doc._id, title: a.title },
         {
@@ -972,11 +1036,11 @@ async function runMasterSeed(options = {}) {
             title: a.title,
             description: a.description,
             dueDate,
-            attachmentUrl: VERIFIED_PDF_URL,
+            attachmentUrl: assignDocUrl,
             attachments: [
               {
                 name: a.file,
-                url: VERIFIED_PDF_URL,
+                url: assignDocUrl,
                 publicId: `edulms/assignments/${a.file.replace(/\.[^.]+$/, "")}`,
                 resourceType: "raw",
                 fileType: "pdf",
@@ -1032,17 +1096,23 @@ async function runMasterSeed(options = {}) {
       const isLate = submittedAt.getTime() > aEntry.doc.dueDate.getTime();
       const fileName = `Bai_nop_${s.stCode}_${s.aKey}.pdf`;
 
+      const submissionDocUrl = resolveSampleDocUrl(
+        "Bai_lam_mau_Hoc_sinh_EduLMS.pdf",
+        docsBaseUrl,
+        "Bai_lam_mau_Hoc_sinh_EduLMS.pdf"
+      );
+
       await Submission.findOneAndUpdate(
         { assignment: aEntry.doc._id, student: st._id },
         {
           $set: {
             assignment: aEntry.doc._id,
             student: st._id,
-            fileUrl: VERIFIED_PDF_URL,
+            fileUrl: submissionDocUrl,
             attachments: [
               {
                 name: fileName,
-                url: VERIFIED_PDF_URL,
+                url: submissionDocUrl,
                 publicId: `edulms/submissions/${s.stCode}_${s.aKey}`,
                 resourceType: "raw",
                 fileType: "pdf",
@@ -1582,7 +1652,7 @@ async function runMasterSeed(options = {}) {
         attachments: [
           {
             name: "Ke_hoach_kiem_tra_HK1_2025_2026.pdf",
-            url: VERIFIED_PDF_URL,
+            url: resolveSampleDocUrl("Ke_hoach_kiem_tra_HK1_2025_2026.pdf", docsBaseUrl),
             publicId: "edulms/announcements/ke_hoach_hk1",
             format: "pdf",
             fileType: "document",
@@ -1679,7 +1749,7 @@ async function runMasterSeed(options = {}) {
         attachments: [
           {
             name: "De_cuong_on_tap_Toan_10A1.pdf",
-            url: VERIFIED_PDF_URL,
+            url: resolveSampleDocUrl("De_cuong_on_tap_Toan_10A1.pdf", docsBaseUrl),
             publicId: "edulms/announcements/on_tap_toan_10a1",
             format: "pdf",
             fileType: "document",
