@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import Header from '@/components/common/Header'
 import Sidebar from '@/components/common/Sidebar'
+import { useAuth } from '@/context/useAuth'
 import { GraduationCap, X } from 'lucide-react'
 
 /**
@@ -12,6 +13,8 @@ import { GraduationCap, X } from 'lucide-react'
  * - Tự động đóng Drawer khi click chọn menu, click backdrop, hoặc nhấn phím Escape.
  */
 export const DashboardLayout = () => {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
 
   // Lắng nghe phím Escape để đóng Drawer
@@ -37,7 +40,12 @@ export const DashboardLayout = () => {
   }, [isMobileSidebarOpen])
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 overflow-x-clip">
+    <div
+      data-role={user?.role || 'guest'}
+      className={`min-h-screen flex flex-col overflow-x-clip ${
+        isAdmin ? 'admin-shell bg-slate-200/90' : 'bg-slate-100'
+      }`}
+    >
       {/* Top Header kèm nút Hamburger cho thiết bị di động */}
       <Header
         onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
@@ -45,8 +53,8 @@ export const DashboardLayout = () => {
       />
 
       <div className="flex flex-1 min-w-0 relative">
-        {/* Sidebar cố định trên Desktop (md: trở lên) */}
-        <div className="hidden md:block shrink-0">
+        {/* Sidebar cố định (sticky) trên Desktop (md: trở lên) cho mọi vai trò */}
+        <div className="hidden md:block shrink-0 sticky top-16 h-[calc(100vh-4rem)] self-start">
           <Sidebar />
         </div>
 
@@ -62,7 +70,9 @@ export const DashboardLayout = () => {
 
         {/* Mobile Drawer */}
         <div
-          className={`fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white z-50 shadow-2xl flex flex-col md:hidden transform transition-transform duration-300 ease-in-out ${
+          className={`fixed inset-y-0 left-0 w-72 max-w-[85vw] z-50 shadow-2xl flex flex-col md:hidden transform transition-transform duration-300 ease-in-out ${
+            isAdmin ? 'bg-slate-900 text-slate-100' : 'bg-white'
+          } ${
             isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
           role="dialog"
@@ -70,13 +80,25 @@ export const DashboardLayout = () => {
           aria-label="Menu điều hướng di động"
         >
           {/* Drawer Header */}
-          <div className="flex items-center justify-between p-4 border-b border-slate-200">
-            <div className="flex items-center gap-2 text-blue-600 font-bold text-lg">
-              <div className="bg-blue-600 text-white p-1.5 rounded-xl shadow-md">
+          <div
+            className={`flex items-center justify-between p-4 border-b ${
+              isAdmin ? 'border-slate-800' : 'border-slate-200'
+            }`}
+          >
+            <div
+              className={`flex items-center gap-2 font-bold text-lg ${
+                isAdmin ? 'text-indigo-400' : 'text-blue-600'
+              }`}
+            >
+              <div
+                className={`text-white p-1.5 rounded-xl shadow-md ${
+                  isAdmin ? 'bg-indigo-600' : 'bg-blue-600'
+                }`}
+              >
                 <GraduationCap className="w-5 h-5" />
               </div>
               <span>
-                Edu<span className="text-slate-800">LMS</span>
+                Edu<span className={isAdmin ? 'text-white' : 'text-slate-800'}>LMS</span>
               </span>
             </div>
 
@@ -84,7 +106,11 @@ export const DashboardLayout = () => {
               type="button"
               onClick={() => setIsMobileSidebarOpen(false)}
               data-testid="close-drawer-button"
-              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors focus:outline-hidden"
+              className={`p-2 rounded-lg transition-colors focus:outline-hidden ${
+                isAdmin
+                  ? 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+              }`}
               aria-label="Đóng menu"
               title="Đóng menu"
             >
@@ -103,7 +129,13 @@ export const DashboardLayout = () => {
 
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 overflow-y-auto w-full">
-          <Outlet />
+          {isAdmin ? (
+            <div className="max-w-7xl mx-auto w-full">
+              <Outlet />
+            </div>
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
     </div>

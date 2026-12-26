@@ -10,8 +10,17 @@ const classHistorySchema = new mongoose.Schema(
     action: {
       type: String,
       enum: {
-        values: ["ASSIGN", "TRANSFER", "REMOVE"],
-        message: "Hành động '{VALUE}' không hợp lệ (hỗ trợ: ASSIGN, TRANSFER, REMOVE)",
+        values: [
+          "ASSIGN",
+          "TRANSFER",
+          "REMOVE",
+          "initial",
+          "promoted",
+          "retained",
+          "graduated",
+        ],
+        message:
+          "Hành động '{VALUE}' không hợp lệ (hỗ trợ: ASSIGN, TRANSFER, REMOVE, initial, promoted, retained, graduated)",
       },
       required: [true, "Hành động là bắt buộc"],
     },
@@ -23,6 +32,20 @@ const classHistorySchema = new mongoose.Schema(
     toClass: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Class",
+      default: null,
+    },
+    classRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Class",
+      default: null,
+    },
+    className: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    grade: {
+      type: Number,
       default: null,
     },
     academicYear: {

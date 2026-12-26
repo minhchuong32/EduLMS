@@ -199,6 +199,7 @@ router.get("/classes/:id/students", studentAssignmentController.getStudentsByCla
 router.post("/classes/:id/students", authorize("admin"), studentAssignmentController.addStudentsToClass);
 router.delete("/classes/:id/students/:studentId", authorize("admin"), studentAssignmentController.removeStudentFromClass);
 router.post("/classes/transfer-student", authorize("admin"), studentAssignmentController.transferStudent);
+router.post("/classes/promote", authorize("admin"), studentAssignmentController.promoteClasses);
 router.get("/classes/:id/history", authorize("admin"), studentAssignmentController.getClassHistoryByClassId);
 
 /* ==========================================

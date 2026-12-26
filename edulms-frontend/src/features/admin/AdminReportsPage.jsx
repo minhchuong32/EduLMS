@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import adminApi from '@/api/adminApi'
 import { useToast } from '@/context/ToastContext'
+import AdminPagination from '@/components/admin/AdminPagination'
 
 const AdminReportsPage = () => {
   const toast = useToast()
@@ -20,6 +21,9 @@ const AdminReportsPage = () => {
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
+  const [subjectPage, setSubjectPage] = useState(1)
+  const [classPage, setClassPage] = useState(1)
+  const [classPageSize, setClassPageSize] = useState(10)
 
   const loadReports = useCallback(async () => {
     setLoading(true)
@@ -254,36 +258,49 @@ const AdminReportsPage = () => {
               {subjectPerformance.length === 0 ? (
                 <p className="text-sm text-slate-500 py-6 text-center">Chưa có dữ liệu điểm môn học.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead>
-                      <tr className="border-b border-slate-100 text-xs uppercase text-slate-500">
-                        <th className="py-2.5 pr-4">Môn học</th>
-                        <th className="py-2.5 px-4 text-right">Đầu điểm</th>
-                        <th className="py-2.5 px-4 text-right">Điểm TB</th>
-                        <th className="py-2.5 pl-4 text-right">Tỷ lệ đạt (≥5)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {subjectPerformance.map((sub, idx) => (
-                        <tr key={sub.subjectId || idx}>
-                          <td className="py-2.5 pr-4 font-medium text-slate-900">
-                            {sub.subjectName}
-                          </td>
-                          <td className="py-2.5 px-4 text-right text-slate-600">
-                            {sub.recordCount}
-                          </td>
-                          <td className="py-2.5 px-4 text-right font-semibold text-slate-900">
-                            {sub.averageScore ?? '—'}
-                          </td>
-                          <td className="py-2.5 pl-4 text-right text-emerald-700 font-medium">
-                            {sub.passRate}%
-                          </td>
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead>
+                        <tr className="border-b border-slate-100 text-xs uppercase text-slate-500">
+                          <th className="py-2.5 pr-4">Môn học</th>
+                          <th className="py-2.5 px-4 text-right">Đầu điểm</th>
+                          <th className="py-2.5 px-4 text-right">Điểm TB</th>
+                          <th className="py-2.5 pl-4 text-right">Tỷ lệ đạt (≥5)</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {subjectPerformance
+                          .slice((subjectPage - 1) * 10, subjectPage * 10)
+                          .map((sub, idx) => (
+                            <tr key={sub.subjectId || idx}>
+                              <td className="py-2.5 pr-4 font-medium text-slate-900">
+                                {sub.subjectName}
+                              </td>
+                              <td className="py-2.5 px-4 text-right text-slate-600">
+                                {sub.recordCount}
+                              </td>
+                              <td className="py-2.5 px-4 text-right font-semibold text-slate-900">
+                                {sub.averageScore ?? '—'}
+                              </td>
+                              <td className="py-2.5 pl-4 text-right text-emerald-700 font-medium">
+                                {sub.passRate}%
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="-mx-6 -mb-6 mt-4">
+                    <AdminPagination
+                      page={subjectPage}
+                      total={subjectPerformance.length}
+                      pageSize={10}
+                      onPageChange={setSubjectPage}
+                      itemLabel="môn học"
+                    />
+                  </div>
+                </>
               )}
             </div>
           </div>
@@ -296,38 +313,55 @@ const AdminReportsPage = () => {
             {classReports.length === 0 ? (
               <p className="text-sm text-slate-500 py-8 text-center">Chưa có lớp học nào.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-xs uppercase text-slate-500">
-                      <th className="py-3 px-3">Lớp</th>
-                      <th className="py-3 px-3">Khối</th>
-                      <th className="py-3 px-3">GVCN</th>
-                      <th className="py-3 px-3 text-right">Sĩ số</th>
-                      <th className="py-3 px-3 text-right">Điểm TB</th>
-                      <th className="py-3 px-3 text-right">Tỷ lệ đạt</th>
-                      <th className="py-3 px-3">Xếp loại</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {classReports.map((cls) => (
-                      <tr key={cls.classId} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-3 font-semibold text-slate-900">{cls.className}</td>
-                        <td className="py-3 px-3 text-slate-600">{cls.gradeName}</td>
-                        <td className="py-3 px-3 text-slate-600">{cls.homeroomTeacherName}</td>
-                        <td className="py-3 px-3 text-right">{cls.studentCount}</td>
-                        <td className="py-3 px-3 text-right font-bold text-slate-900">
-                          {cls.averageScore ?? '—'}
-                        </td>
-                        <td className="py-3 px-3 text-right">
-                          {cls.passRate !== null ? `${cls.passRate}%` : '—'}
-                        </td>
-                        <td className="py-3 px-3">{cls.academicPerformance}</td>
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-xs uppercase text-slate-500">
+                        <th className="py-3 px-3">Lớp</th>
+                        <th className="py-3 px-3">Khối</th>
+                        <th className="py-3 px-3">GVCN</th>
+                        <th className="py-3 px-3 text-right">Sĩ số</th>
+                        <th className="py-3 px-3 text-right">Điểm TB</th>
+                        <th className="py-3 px-3 text-right">Tỷ lệ đạt</th>
+                        <th className="py-3 px-3">Xếp loại</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {classReports
+                        .slice((classPage - 1) * classPageSize, classPage * classPageSize)
+                        .map((cls) => (
+                          <tr key={cls.classId} className="hover:bg-slate-50/70">
+                            <td className="py-3 px-3 font-semibold text-slate-900">{cls.className}</td>
+                            <td className="py-3 px-3 text-slate-600">{cls.gradeName}</td>
+                            <td className="py-3 px-3 text-slate-600">{cls.homeroomTeacherName}</td>
+                            <td className="py-3 px-3 text-right">{cls.studentCount}</td>
+                            <td className="py-3 px-3 text-right font-bold text-slate-900">
+                              {cls.averageScore ?? '—'}
+                            </td>
+                            <td className="py-3 px-3 text-right">
+                              {cls.passRate !== null ? `${cls.passRate}%` : '—'}
+                            </td>
+                            <td className="py-3 px-3">{cls.academicPerformance}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="-mx-6 -mb-6 mt-4">
+                  <AdminPagination
+                    page={classPage}
+                    total={classReports.length}
+                    pageSize={classPageSize}
+                    onPageChange={setClassPage}
+                    onPageSizeChange={(size) => {
+                      setClassPageSize(size)
+                      setClassPage(1)
+                    }}
+                    itemLabel="lớp học"
+                  />
+                </div>
+              </>
             )}
           </div>
         </>

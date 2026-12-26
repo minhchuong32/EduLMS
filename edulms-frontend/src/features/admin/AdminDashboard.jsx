@@ -22,6 +22,7 @@ import {
 } from 'chart.js'
 import { Bar } from 'react-chartjs-2'
 import academicApi from '@/api/academicApi'
+import AdminPagination from '@/components/admin/AdminPagination'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 
@@ -37,6 +38,8 @@ export const AdminDashboard = () => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [rankingPage, setRankingPage] = useState(1)
+  const [rankingPageSize, setRankingPageSize] = useState(10)
 
   const fetchDashboardStats = useCallback(async () => {
     setLoading(true)
@@ -366,57 +369,72 @@ export const AdminDashboard = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-4">Hạng</th>
-                  <th className="py-3 px-4">Lớp</th>
-                  <th className="py-3 px-4">Khối</th>
-                  <th className="py-3 px-4">GVCN</th>
-                  <th className="py-3 px-4 text-right">Sĩ số</th>
-                  <th className="py-3 px-4 text-right">Điểm TB</th>
-                  <th className="py-3 px-4">Xếp loại</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {classRankings.map((item) => {
-                  const badgeClass =
-                    PERFORMANCE_BADGE[item.academicPerformance] ||
-                    'bg-slate-100 text-slate-600 border-slate-200'
-                  return (
-                    <tr key={item.classId || item.className} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-4 font-bold text-slate-800">
-                        #{item.rank}
-                      </td>
-                      <td className="py-3 px-4 font-semibold text-slate-900">
-                        {item.className}
-                      </td>
-                      <td className="py-3 px-4 text-slate-600">{item.gradeName}</td>
-                      <td className="py-3 px-4 text-slate-600">
-                        {item.homeroomTeacherName}
-                      </td>
-                      <td className="py-3 px-4 text-right text-slate-700">
-                        {item.studentCount}
-                      </td>
-                      <td className="py-3 px-4 text-right font-bold text-blue-700">
-                        {item.averageScore !== null && item.averageScore !== undefined
-                          ? item.averageScore
-                          : '—'}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${badgeClass}`}
-                        >
-                          {item.academicPerformance}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4">Hạng</th>
+                    <th className="py-3 px-4">Lớp</th>
+                    <th className="py-3 px-4">Khối</th>
+                    <th className="py-3 px-4">GVCN</th>
+                    <th className="py-3 px-4 text-right">Sĩ số</th>
+                    <th className="py-3 px-4 text-right">Điểm TB</th>
+                    <th className="py-3 px-4">Xếp loại</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {classRankings
+                    .slice((rankingPage - 1) * rankingPageSize, rankingPage * rankingPageSize)
+                    .map((item) => {
+                      const badgeClass =
+                        PERFORMANCE_BADGE[item.academicPerformance] ||
+                        'bg-slate-100 text-slate-600 border-slate-200'
+                      return (
+                        <tr key={item.classId || item.className} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-4 font-bold text-slate-800">
+                            #{item.rank}
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-slate-900">
+                            {item.className}
+                          </td>
+                          <td className="py-3 px-4 text-slate-600">{item.gradeName}</td>
+                          <td className="py-3 px-4 text-slate-600">
+                            {item.homeroomTeacherName}
+                          </td>
+                          <td className="py-3 px-4 text-right text-slate-700">
+                            {item.studentCount}
+                          </td>
+                          <td className="py-3 px-4 text-right font-bold text-blue-700">
+                            {item.averageScore !== null && item.averageScore !== undefined
+                              ? item.averageScore
+                              : '—'}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${badgeClass}`}
+                            >
+                              {item.academicPerformance}
+                            </span>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                </tbody>
+              </table>
+            </div>
+            <AdminPagination
+              page={rankingPage}
+              total={classRankings.length}
+              pageSize={rankingPageSize}
+              onPageChange={setRankingPage}
+              onPageSizeChange={(size) => {
+                setRankingPageSize(size)
+                setRankingPage(1)
+              }}
+              itemLabel="lớp học"
+            />
+          </>
         )}
       </section>
     </div>

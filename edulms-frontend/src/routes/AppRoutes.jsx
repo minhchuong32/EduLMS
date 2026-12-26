@@ -14,6 +14,7 @@ import UsersManagementPage from '@/features/admin/UsersManagementPage'
 import AdminReportsPage from '@/features/admin/AdminReportsPage'
 import AcademicStructurePage from '@/features/admin/AcademicStructurePage'
 import ClassStudentsPage from '@/features/admin/ClassStudentsPage'
+import ClassPlacementPage from '@/features/admin/ClassPlacementPage'
 import TeacherDashboard from '@/features/teacher/TeacherDashboard'
 import TeacherClassesPage from '@/features/teacher/TeacherClassesPage'
 import TeacherLessonListPage from '@/features/teacher/TeacherLessonListPage'
@@ -70,6 +71,7 @@ export const AppRoutes = () => {
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
             <Route path="/admin/academic-structure" element={<AcademicStructurePage />} />
             <Route path="/admin/class-students" element={<ClassStudentsPage />} />
+            <Route path="/admin/class-placements" element={<ClassPlacementPage />} />
             <Route path="/admin/classes/:classId/students" element={<ClassStudentsPage />} />
             <Route path="/admin/timetable" element={<WeeklyTimetablePage />} />
             <Route path="/admin/users" element={<UsersManagementPage />} />

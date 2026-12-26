@@ -59,6 +59,16 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    enrollmentStatus: {
+      type: String,
+      enum: ["active", "graduated", "transferred"],
+      default: "active",
+    },
+    graduatedYear: {
+      type: String,
+      trim: true,
+      default: null,
+    },
     isDeleted: {
       type: Boolean,
       default: false,

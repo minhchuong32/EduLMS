@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { ROLE_LABELS, ROLE_BADGE_CLASSES } from '@/constants/roles'
 import NotificationBell from '@/components/common/NotificationBell'
+import LogoutConfirmModal from '@/components/common/LogoutConfirmModal'
 import siteConfig from '@/config/siteConfig'
 
 export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
@@ -21,6 +22,8 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
   const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   const isDashboardHeader = typeof onToggleSidebar === 'function'
 
@@ -53,9 +56,19 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
     }
   }, [isMobileMenuOpen])
 
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login', { replace: true })
+  const handleRequestLogout = () => {
+    setIsLogoutModalOpen(true)
+  }
+
+  const handleConfirmLogout = async () => {
+    try {
+      setLoggingOut(true)
+      await logout()
+      setIsLogoutModalOpen(false)
+      navigate('/login', { replace: true })
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
   const getDashboardPath = () => {
@@ -84,8 +97,16 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
 
   // Header dành cho Dashboard (khi đã đăng nhập vào không gian làm việc)
   if (isDashboardHeader) {
+    const isAdminHeader = userRole === 'admin'
     return (
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+      <>
+      <header
+        className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-xs ${
+          isAdminHeader
+            ? 'bg-slate-900/95 border-slate-800 text-slate-100'
+            : 'bg-white/95 border-slate-200'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 gap-3">
             <div className="flex items-center gap-2 sm:gap-3">
@@ -93,7 +114,11 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
                 type="button"
                 onClick={onToggleSidebar}
                 data-testid="hamburger-button"
-                className="p-2 -ml-2 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors md:hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600"
+                className={`p-2 -ml-2 rounded-lg transition-colors md:hidden focus:outline-hidden focus-visible:ring-2 ${
+                  isAdminHeader
+                    ? 'text-slate-300 hover:text-white hover:bg-slate-800 focus-visible:ring-indigo-400'
+                    : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100 focus-visible:ring-blue-600'
+                }`}
                 aria-label="Mở menu điều hướng"
                 aria-expanded={isSidebarOpen}
                 title="Menu điều hướng"
@@ -103,14 +128,22 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
 
               <Link
                 to="/"
-                className="flex items-center gap-2 text-blue-600 font-bold text-lg sm:text-xl tracking-tight focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg"
+                className={`flex items-center gap-2 font-bold text-lg sm:text-xl tracking-tight focus:outline-hidden focus-visible:ring-2 rounded-lg ${
+                  isAdminHeader
+                    ? 'text-indigo-400 focus-visible:ring-indigo-400'
+                    : 'text-blue-600 focus-visible:ring-blue-600'
+                }`}
                 aria-label="Về trang chủ EduLMS"
               >
-                <div className="bg-blue-600 text-white p-1.5 sm:p-2 rounded-xl shadow-md">
+                <div
+                  className={`text-white p-1.5 sm:p-2 rounded-xl shadow-md ${
+                    isAdminHeader ? 'bg-indigo-600' : 'bg-blue-600'
+                  }`}
+                >
                   <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
                 <span>
-                  Edu<span className="text-slate-800">LMS</span>
+                  Edu<span className={isAdminHeader ? 'text-white' : 'text-slate-800'}>LMS</span>
                 </span>
               </Link>
             </div>
@@ -119,20 +152,36 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
               {isAuthenticated && (
                 <div className="flex items-center gap-2 sm:gap-3">
                   <NotificationBell />
-                  <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-slate-200">
+                  <div
+                    className={`flex items-center gap-2 pl-2 sm:pl-3 border-l ${
+                      isAdminHeader ? 'border-slate-700' : 'border-slate-200'
+                    }`}
+                  >
                     <div
-                      className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0"
+                      className={`w-9 h-9 rounded-full text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0 ${
+                        isAdminHeader
+                          ? 'bg-gradient-to-tr from-indigo-500 to-slate-700 ring-1 ring-indigo-400/40'
+                          : 'bg-gradient-to-tr from-blue-600 to-indigo-600'
+                      }`}
                       title={user?.fullName || 'Người dùng'}
                     >
                       {userInitial}
                     </div>
 
                     <div className="hidden sm:block text-left">
-                      <p className="text-xs font-semibold text-slate-800 leading-tight truncate max-w-[130px]">
+                      <p
+                        className={`text-xs font-semibold leading-tight truncate max-w-[130px] ${
+                          isAdminHeader ? 'text-slate-100' : 'text-slate-800'
+                        }`}
+                      >
                         {user?.fullName || 'Người dùng'}
                       </p>
                       <span
-                        className={`inline-block text-[10px] font-medium border px-1.5 py-0.2 rounded mt-0.5 ${badgeClass}`}
+                        className={`inline-block text-[10px] font-medium border px-1.5 py-0.2 rounded mt-0.5 ${
+                          isAdminHeader
+                            ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
+                            : badgeClass
+                        }`}
                       >
                         {roleLabel}
                       </span>
@@ -140,9 +189,13 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
 
                     <button
                       type="button"
-                      onClick={handleLogout}
+                      onClick={handleRequestLogout}
                       title="Đăng xuất"
-                      className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors ml-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
+                      className={`p-2 rounded-lg transition-colors ml-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500 ${
+                        isAdminHeader
+                          ? 'text-slate-300 hover:text-rose-300 hover:bg-slate-800'
+                          : 'text-slate-500 hover:text-red-600 hover:bg-red-50'
+                      }`}
                       aria-label="Đăng xuất"
                     >
                       <LogOut className="w-4 h-4" />
@@ -154,6 +207,14 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
           </div>
         </div>
       </header>
+      <LogoutConfirmModal
+        open={isLogoutModalOpen}
+        loading={loggingOut}
+        userName={user?.fullName || ''}
+        onCancel={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleConfirmLogout}
+      />
+      </>
     )
   }
 
@@ -280,7 +341,7 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
                     </div>
                     <button
                       type="button"
-                      onClick={handleLogout}
+                      onClick={handleRequestLogout}
                       title="Đăng xuất"
                       className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
                       aria-label="Đăng xuất"
@@ -394,6 +455,13 @@ export const Header = ({ onToggleSidebar, isSidebarOpen = false }) => {
           </nav>
         </div>
       </header>
+      <LogoutConfirmModal
+        open={isLogoutModalOpen}
+        loading={loggingOut}
+        userName={user?.fullName || ''}
+        onCancel={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleConfirmLogout}
+      />
     </>
   )
 }
