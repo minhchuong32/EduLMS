@@ -1,0 +1,39 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+6 0 obj << /Length 1388 >> stream
+0.06 0.14 0.35 rg 40 760 515 52 re f
+1 1 1 rg BT /F2 13 Tf 54 790 Td (BAI NOP HOC SINH - BAI TAP CHUONG 1 TOAN 10) Tj ET
+0.85 0.90 0.98 rg BT /F1 10 Tf 54 772 Td (Hoc sinh: Nguyen Van An \(HS001 - Lop 10A1\) | Nop dung han) Tj ET
+0.12 0.16 0.22 rg
+0.10 0.24 0.55 rg BT /F2 11 Tf 46 726 Td (BAI LAM CHI TIET) Tj ET
+0.12 0.16 0.22 rg
+BT /F1 10 Tf 46 708 Td (Cau 1:) Tj ET
+BT /F1 10 Tf 46 693 Td (  a\) Menh de P dung vi voi moi n thuoc N, n\(n - 1\) >= 0 => n^2 >= n.) Tj ET
+BT /F1 10 Tf 46 678 Td (     Phu dinh: Ton tai n thuoc N sao cho n^2 < n.) Tj ET
+BT /F1 10 Tf 46 663 Td (  b\) Menh de Q sai vi sqrt\(2\) la so vo ti. Phu dinh: Moi x thuoc Q deu co x^2 != 2.) Tj ET
+BT /F1 10 Tf 46 638 Td (Cau 2:) Tj ET
+BT /F1 10 Tf 46 623 Td (  A giao B = \(1; 5\) | A hop B = [-2; +vo cung\) | A \\ B = [-2; 1].) Tj ET
+BT /F1 10 Tf 46 598 Td (Cau 3:) Tj ET
+BT /F1 10 Tf 46 583 Td (  So hoc sinh thich it nhat 1 mon: 25 + 20 - 10 = 35 \(em\).) Tj ET
+BT /F1 10 Tf 46 568 Td (  So hoc sinh khong thich ca hai mon: 40 - 35 = 5 \(em\).) Tj ET
+BT /F1 10 Tf 46 543 Td (Cau 4: Cac tap con 2 phan tu cua X: {0,1}, {0,2}, {0,3}, {1,2}, {1,3}, {2,3}.) Tj ET
+BT /F1 10 Tf 46 528 Td (Cau 5: Gia su n khong chia het cho 3 => n = 3k +- 1 => n^2 = 3\(3k^2 +- 2k\) + 1 \(vo li\).) Tj ET
+0.5 0.55 0.62 rg BT /F1 8 Tf 46 34 Td (He thong Quan ly Hoc tap Edu-LMS - Tai lieu hoc tap chinh thuc nam hoc 2025-2026) Tj ET
+endstream endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer << /Size 7 /Root 1 0 R >>
+startxref
+1836
+%%EOF
