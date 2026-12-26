@@ -50,6 +50,10 @@ const ExamAttempt = require("../models/ExamAttempt");
 const GradeRecord = require("../models/GradeRecord");
 const Notification = require("../models/Notification");
 const EmailLog = require("../models/EmailLog");
+const Announcement = require("../models/Announcement");
+const AnnouncementRecipient = require("../models/AnnouncementRecipient");
+const PlacementBatch = require("../models/PlacementBatch");
+const PlacementDetail = require("../models/PlacementDetail");
 
 const ACADEMIC_YEAR = "2025-2026";
 const YOUTUBE_VIDEO_ID = "koL1_6OXjl0";
@@ -455,11 +459,13 @@ function buildSubjectScores(tier, subjectCode, semester, offset = 0) {
       { gradeType: "final", value: clamp(base + 0.25), note: "Kiểm tra cuối học kỳ 1" },
     ];
   }
-  // HK2: Có TX + giữa kỳ, chưa nhập cuối kỳ
+  // HK2: Đủ các cột điểm (oral, 15min, 45min, midterm, final) để tính ĐTB cả năm theo Thông tư 22
   return [
     { gradeType: "oral", value: clamp(base + 0.25), note: "Kiểm tra miệng HK2" },
     { gradeType: "15min", value: clamp(base), note: "Kiểm tra 15 phút HK2" },
+    { gradeType: "45min", value: clamp(base + 0.25), note: "Kiểm tra 1 tiết HK2" },
     { gradeType: "midterm", value: clamp(base + 0.25), note: "Kiểm tra giữa học kỳ 2" },
+    { gradeType: "final", value: clamp(base + 0.25), note: "Kiểm tra cuối học kỳ 2" },
   ];
 }
 
@@ -471,16 +477,54 @@ async function runMasterSeed(options = {}) {
   const isDryRun = Boolean(options.dryRun || args.includes("--dry-run"));
   const isReset = Boolean(options.reset || args.includes("--reset"));
   const isForce = Boolean(options.force || args.includes("--force"));
-  const allowProductionOverride = options.allowProductionOverride === true;
+  const hasProdFlag =
+    args.includes("--confirm-prod-demo") || args.includes("--prod");
+  const hasProdEnv = process.env.ALLOW_PROD_DEMO_SEED === "YES";
+  const hasConfirmReset = args.includes("--confirm-reset");
+  const allowProductionOverride =
+    options.allowProductionOverride === true || hasProdFlag;
 
-  const uri = options.uri || process.env.MONGO_URI || process.env.MONGODB_URI;
+  const uri =
+    options.uri ||
+    (allowProductionOverride ? process.env.SEED_PROD_MONGO_URI : "") ||
+    process.env.MONGO_URI ||
+    process.env.MONGODB_URI ||
+    "";
   const seedPassword =
     options.password ||
+    (allowProductionOverride ? process.env.SEED_PROD_PASSWORD : "") ||
     process.env.SEED_PASSWORD ||
     (isDryRun ? "DryRunOnly@123456" : "");
 
   if (!isDryRun) {
-    if (!allowProductionOverride) {
+    if (allowProductionOverride) {
+      // Bảo vệ 2 lớp bắt buộc khi nạp dữ liệu mẫu lên MongoDB Production/Atlas
+      if (options.allowProductionOverride !== true && (!hasProdFlag || !hasProdEnv)) {
+        throw new Error(
+          "TỪ CHỐI CHẠY: Cần xác nhận 2 lớp để seed lên MongoDB Production/Atlas:\n" +
+            "  1) Đặt biến môi trường ALLOW_PROD_DEMO_SEED=YES\n" +
+            "  2) Truyền cờ --confirm-prod-demo (hoặc --prod)"
+        );
+      }
+      if (!uri.trim()) {
+        throw new Error("Thiếu biến môi trường MONGO_URI.");
+      }
+      const targetDb = getDatabaseName(uri);
+      if (!targetDb) {
+        throw new Error("MONGO_URI không chứa tên database hợp lệ.");
+      }
+      if (seedPassword.length < 8) {
+        throw new Error(
+          "SEED_PASSWORD cho môi trường Production/Atlas phải có ít nhất 8 ký tự."
+        );
+      }
+      if (isReset && options.allowProductionOverride !== true && !hasConfirmReset) {
+        throw new Error(
+          "Cờ --reset trên Production/Atlas yêu cầu truyền kèm --confirm-reset để tránh xóa nhầm dữ liệu."
+        );
+      }
+      console.log(`[PROD-DEMO SEED] Mục tiêu database: "${targetDb}"`);
+    } else {
       assertSeedAllowed(uri, process.env);
     }
     assertSeedPasswordValid(seedPassword);
@@ -526,6 +570,10 @@ async function runMasterSeed(options = {}) {
     if (isReset) {
       console.log("--- [0/10] Dọn sạch các collection trước khi nạp lại (--reset) ---");
       await Promise.all([
+        AnnouncementRecipient.deleteMany({}),
+        Announcement.deleteMany({}),
+        PlacementDetail.deleteMany({}),
+        PlacementBatch.deleteMany({}),
         EmailLog.deleteMany({}),
         Notification.deleteMany({}),
         GradeRecord.deleteMany({}),
@@ -744,55 +792,75 @@ async function runMasterSeed(options = {}) {
       taMap.set(item.key, { doc, meta: item, cls, sub, teacher });
     }
 
-    // Lập lịch TKB 0 xung đột cho toàn bộ 7 lớp (Thứ 2 -> Thứ 7, Tiết 1..9)
-    // Xếp theo thuật toán tham lam kiểm tra đồng thời lớp, giáo viên và phòng học
-    const usedClassSlot = new Set();
-    const usedTeacherSlot = new Set();
-    const usedRoomSlot = new Set();
-    let timetableCount = 0;
-
-    // Xóa các slot cũ của năm học này để đảm bảo không còn slot rác xung đột khi chạy lại
+    // Lập lịch TKB 0 xung đột cho toàn bộ 7 lớp ở cả 3 học kỳ (CaNam — mặc định giao diện, HK1, HK2)
+    // Xếp theo thuật toán tham lam kiểm tra đồng thời lớp, giáo viên và phòng học trong từng học kỳ
     await Timetable.deleteMany({ academicYear: ACADEMIC_YEAR });
 
-    for (const [, entry] of taMap.entries()) {
-      const { doc: taDoc, cls, sub, teacher, meta } = entry;
-      const slotsNeeded = Math.min(meta.periodsPerWeek || 2, 3);
-      let placed = 0;
-      const room = cls.room || "P.101";
+    const timetableSemesters = ["CaNam", "HK1", "HK2"];
+    const timetableDocs = [];
 
-      for (let day = 2; day <= 7 && placed < slotsNeeded; day++) {
-        for (const period of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    for (let semIdx = 0; semIdx < timetableSemesters.length; semIdx++) {
+      const sem = timetableSemesters[semIdx];
+      const usedClassSlot = new Set();
+      const usedTeacherSlot = new Set();
+      const usedRoomSlot = new Set();
+
+      // Xoay nhẹ thứ tự ngày bắt đầu giữa các học kỳ để TKB HK1/HK2/CaNam trông tự nhiên, trải đều cả tuần
+      const dayOrder = [2, 3, 4, 5, 6, 7].map((d, i, arr) => arr[(i + semIdx) % arr.length]);
+      const periodOrder = [1, 2, 3, 4, 5, 6, 7, 8];
+
+      let taIndex = 0;
+      for (const [, entry] of taMap.entries()) {
+        const { doc: taDoc, cls, sub, teacher, meta } = entry;
+        const slotsNeeded = Math.min(Math.max(meta.periodsPerWeek || 2, 2), 4);
+        let placed = 0;
+        const room = cls.room || "P.101";
+
+        // Xoay ngày theo chỉ số phân công để các môn phân bố đều từ Thứ 2 đến Thứ 7
+        const rotatedDays = dayOrder.map((_, i) => dayOrder[(i + taIndex) % dayOrder.length]);
+        taIndex++;
+
+        for (const day of rotatedDays) {
           if (placed >= slotsNeeded) break;
-          const ck = `${cls._id}:${day}:${period}`;
-          const tk = `${teacher._id}:${day}:${period}`;
-          const rk = `${room}:${day}:${period}`;
-          if (usedClassSlot.has(ck) || usedTeacherSlot.has(tk) || usedRoomSlot.has(rk)) continue;
+          for (const period of periodOrder) {
+            if (placed >= slotsNeeded) break;
+            const ck = `${cls._id}:${day}:${period}`;
+            const tk = `${teacher._id}:${day}:${period}`;
+            const rk = `${room}:${day}:${period}`;
+            if (usedClassSlot.has(ck) || usedTeacherSlot.has(tk) || usedRoomSlot.has(rk)) continue;
 
-          usedClassSlot.add(ck);
-          usedTeacherSlot.add(tk);
-          usedRoomSlot.add(rk);
+            usedClassSlot.add(ck);
+            usedTeacherSlot.add(tk);
+            usedRoomSlot.add(rk);
 
-          await Timetable.create({
-            class: cls._id,
-            subject: sub._id,
-            teacher: teacher._id,
-            teachingAssignment: taDoc._id,
-            dayOfWeek: day,
-            period,
-            academicYear: ACADEMIC_YEAR,
-            semester: "HK1",
-            room,
-            note: `Tiết ${period} môn ${sub.name}`,
-            isActive: true,
-            isDeleted: false,
-          });
-          timetableCount++;
-          placed++;
-          break; // Mỗi môn tối đa 1 tiết/ngày để TKB trải đều trong tuần
+            timetableDocs.push({
+              class: cls._id,
+              subject: sub._id,
+              teacher: teacher._id,
+              teachingAssignment: taDoc._id,
+              dayOfWeek: day,
+              period,
+              academicYear: ACADEMIC_YEAR,
+              semester: sem,
+              room,
+              note: `Tiết ${period} môn ${sub.name} (${sem})`,
+              isActive: true,
+              isDeleted: false,
+            });
+            placed++;
+            break; // Mỗi môn tối đa 1 tiết/ngày để TKB trải đều trong tuần
+          }
         }
       }
     }
-    console.log(`  ✓ Đã đồng bộ ${taMap.size} Phân công giảng dạy và ${timetableCount} tiết Thời khóa biểu (0 xung đột).`);
+
+    if (timetableDocs.length > 0) {
+      await Timetable.insertMany(timetableDocs);
+    }
+    const timetableCount = timetableDocs.length;
+    console.log(
+      `  ✓ Đã đồng bộ ${taMap.size} Phân công giảng dạy và ${timetableCount} tiết Thời khóa biểu (đủ CaNam, HK1, HK2 — 0 xung đột).`
+    );
 
     /* ------------------------------------------------------------------------
        [5/10] SEED NỘI DUNG BÀI GIẢNG (100% YOUTUBE CHUẨN + TÀI LIỆU PDF HỢP LỆ)
@@ -817,7 +885,56 @@ async function runMasterSeed(options = {}) {
         lessonCount++;
       }
     }
-    console.log(`  ✓ Đã đồng bộ ${lessonCount} Bài giảng (100% video YouTube ${YOUTUBE_VIDEO_ID}, đủ video/pdf/slide/document/text).`);
+    // Trải đều bài giảng cho tất cả các TeachingAssignment còn lại để không có lớp/môn nào bị trống bài giảng
+    for (const [taKey, taEntry] of taMap.entries()) {
+      if (SAMPLE_LESSONS_BY_TA[taKey]) continue;
+      const [fallbackCls, fallbackSub] = taKey.split("_");
+      const subCode = taEntry.sub?.code || fallbackSub || "MON";
+      const subName = taEntry.sub?.name || subCode;
+      const clsName = taEntry.cls?.name || fallbackCls || "LOP";
+      const fallbackLessons = [
+        {
+          title: `Bài 1: Tổng quan kiến thức trọng tâm ${subName} — Lớp ${clsName}`,
+          description: `Video bài giảng hướng dẫn lý thuyết trọng tâm và phương pháp học tập môn ${subName} cho lớp ${clsName}.`,
+          contentType: "video",
+          order: 1,
+          isActive: true,
+          videoProvider: "youtube",
+          videoId: YOUTUBE_VIDEO_ID,
+          originalVideoUrl: YOUTUBE_WATCH_URL,
+          resourceUrl: YOUTUBE_EMBED_URL,
+          attachments: [],
+        },
+        {
+          title: `Bài 2: Đề cương & Phiếu bài tập thực hành ${subName} — Lớp ${clsName}`,
+          description: `Tài liệu PDF tổng hợp kiến thức và bài tập tự luyện môn ${subName} theo chương trình GDPT 2018.`,
+          contentType: "pdf",
+          order: 2,
+          isActive: true,
+          resourceUrl: VERIFIED_PDF_URL,
+          attachments: [
+            {
+              name: `De_cuong_${subCode}_${clsName}.pdf`,
+              url: VERIFIED_PDF_URL,
+              publicId: `edulms/lessons/de_cuong_${subCode.toLowerCase()}_${clsName.toLowerCase()}`,
+              resourceType: "raw",
+              fileType: "pdf",
+              fileSize: 286400,
+              format: "pdf",
+            },
+          ],
+        },
+      ];
+      for (const l of fallbackLessons) {
+        await LessonContent.findOneAndUpdate(
+          { teachingAssignment: taEntry.doc._id, title: l.title },
+          { $set: { ...l, teachingAssignment: taEntry.doc._id, isDeleted: false } },
+          { upsert: true, returnDocument: "after", runValidators: true }
+        );
+        lessonCount++;
+      }
+    }
+    console.log(`  ✓ Đã đồng bộ ${lessonCount} Bài giảng (trải đều mọi phân công, 100% video YouTube ${YOUTUBE_VIDEO_ID}).`);
 
     /* ------------------------------------------------------------------------
        [6/10] SEED BÀI TẬP (14 BÀI ĐỦ 3 TRẠNG THÁI) & BÀI NỘP (ĐÚNG HẠN, TRỄ, CHỜ CHẤM)
@@ -1102,8 +1219,8 @@ async function runMasterSeed(options = {}) {
         const offset = ((sIdx + tIdx) % 3 - 1) * 0.25; // Dao động nhẹ -0.25, 0, +0.25 giữa các môn
 
         for (const semester of ["HK1", "HK2"]) {
-          // HK2 chỉ seed cho lớp 10A1, 10A2, 11A1 để giữ DB gọn mà vẫn đủ demo chuyển HK1 <-> HK2
-          if (semester === "HK2" && !["10A1", "10A2", "11A1"].includes(stMeta.className)) continue;
+          // Trải đều HK1 & HK2 cho tất cả các lớp để có ĐTB cả năm; giữ riêng HS005 chưa có HK2 để demo trạng thái '—'
+          if (semester === "HK2" && stMeta.userCode === "HS005") continue;
 
           const cols = buildSubjectScores(stMeta.tier, taEntry.sub.code, semester, offset);
           cols.forEach((col, cIdx) => {
@@ -1312,6 +1429,459 @@ async function runMasterSeed(options = {}) {
     console.log(`  ✓ Đã sinh ${emailLogs.length} bản ghi EmailLog (khớp động 100% với GradeRecord).`);
 
     /* ------------------------------------------------------------------------
+       [11/13] SEED DỮ LIỆU NĂM HỌC TRƯỚC (2024-2025) ĐỂ DEMO LỌC ĐA NĂM HỌC
+    ------------------------------------------------------------------------ */
+    console.log("--- [11/13] Seed Dữ liệu lịch sử năm học 2024-2025 (Đa năm học) ---");
+    const PREV_ACADEMIC_YEAR = "2024-2025";
+    const prevClassSpecs = [
+      { name: "10A1", gradeLevel: 10, room: "P.101", homeroomCode: "GV001", studentCodes: ["HS015", "HS016", "HS017"] },
+      { name: "11A1", gradeLevel: 11, room: "P.201", homeroomCode: "GV003", studentCodes: ["HS023", "HS024"] },
+    ];
+    let prevGradeCount = 0;
+    for (const pc of prevClassSpecs) {
+      const prevClass = await Class.findOneAndUpdate(
+        { name: pc.name, academicYear: PREV_ACADEMIC_YEAR },
+        {
+          $set: {
+            name: pc.name,
+            grade: gradeMap.get(pc.gradeLevel)._id,
+            academicYear: PREV_ACADEMIC_YEAR,
+            room: pc.room,
+            capacity: 40,
+            currentStudents: pc.studentCodes.length,
+            homeroomTeacher: userMap.get(pc.homeroomCode)._id,
+            description: `Lớp ${pc.name} năm học ${PREV_ACADEMIC_YEAR} (đã hoàn thành lên lớp)`,
+            isDeleted: false,
+          },
+        },
+        { upsert: true, returnDocument: "after", runValidators: true }
+      );
+
+      const prevSubSpecs = [
+        { subCode: "TOAN", teacherCode: "GV001" },
+        { subCode: "VAN", teacherCode: "GV002" },
+        { subCode: "ANH", teacherCode: "GV003" },
+      ];
+      const prevTaDocs = [];
+      for (const ps of prevSubSpecs) {
+        const subDoc = subjectMap.get(ps.subCode);
+        const teacherDoc = userMap.get(ps.teacherCode);
+        const taDoc = await TeachingAssignment.findOneAndUpdate(
+          { class: prevClass._id, subject: subDoc._id, academicYear: PREV_ACADEMIC_YEAR },
+          {
+            $set: {
+              class: prevClass._id,
+              subject: subDoc._id,
+              teacher: teacherDoc._id,
+              academicYear: PREV_ACADEMIC_YEAR,
+              semester: "CaNam",
+              isDeleted: false,
+            },
+          },
+          { upsert: true, returnDocument: "after", runValidators: true }
+        );
+        prevTaDocs.push({ taDoc, subCode: ps.subCode, teacherId: teacherDoc._id });
+      }
+
+      const prevGradeDocs = [];
+      for (const stCode of pc.studentCodes) {
+        const stDoc = userMap.get(stCode);
+        if (!stDoc) continue;
+        await ClassHistory.findOneAndUpdate(
+          { student: stDoc._id, academicYear: PREV_ACADEMIC_YEAR, toClass: prevClass._id },
+          {
+            $set: {
+              student: stDoc._id,
+              fromClass: null,
+              toClass: prevClass._id,
+              classRef: prevClass._id,
+              className: prevClass.name,
+              academicYear: PREV_ACADEMIC_YEAR,
+              action: "promoted",
+              reason: `Hoàn thành năm học ${PREV_ACADEMIC_YEAR} và lên lớp năm học ${ACADEMIC_YEAR}`,
+              changedBy: adminUser._id,
+              changedAt: new Date("2025-05-30T08:00:00Z"),
+            },
+          },
+          { upsert: true, returnDocument: "after" }
+        );
+
+        const stSpec = SAMPLE_USERS.find((x) => x.userCode === stCode);
+        const tier = stSpec?.tier || "kha";
+        for (const { taDoc, subCode, teacherId } of prevTaDocs) {
+          for (const sem of ["HK1", "HK2"]) {
+            const scores = buildSubjectScores(tier, subCode, sem, -0.25);
+            for (const sc of scores) {
+              prevGradeDocs.push({
+                student: stDoc._id,
+                teachingAssignment: taDoc._id,
+                semester: sem,
+                gradeType: sc.gradeType,
+                value: sc.value,
+                weight: GradeRecord.DEFAULT_GRADE_WEIGHTS[sc.gradeType] || 1,
+                note: `${sc.note} (${PREV_ACADEMIC_YEAR})`,
+                createdBy: teacherId,
+                updatedBy: teacherId,
+                isDeleted: false,
+              });
+            }
+          }
+        }
+      }
+      if (prevGradeDocs.length > 0) {
+        await GradeRecord.deleteMany({
+          teachingAssignment: { $in: prevTaDocs.map((x) => x.taDoc._id) },
+        });
+        await GradeRecord.insertMany(prevGradeDocs);
+        prevGradeCount += prevGradeDocs.length;
+      }
+    }
+    console.log(`  ✓ Đã sinh dữ liệu năm học ${PREV_ACADEMIC_YEAR} (${prevGradeCount} đầu điểm HK1 & HK2 cho 5 học sinh khối 11–12).`);
+
+    /* ------------------------------------------------------------------------
+       [12/13] SEED THÔNG BÁO 1 CHIỀU (ANNOUNCEMENTS + RECIPIENTS + BELL BADGE)
+    ------------------------------------------------------------------------ */
+    console.log("--- [12/13] Seed Thông báo 1 chiều (Announcements & AnnouncementRecipients) ---");
+    await AnnouncementRecipient.deleteMany({});
+    await Announcement.deleteMany({});
+    await Notification.deleteMany({ type: "announcement" });
+
+    const allActiveUsers = Array.from(userMap.values()).filter((u) => !u.isDeleted);
+    const allTeachers = allActiveUsers.filter((u) => u.role === "teacher");
+    const allParents = allActiveUsers.filter((u) => u.role === "parent");
+    const class10A1Doc = classMap.get("10A1");
+    const students10A1 = allActiveUsers.filter(
+      (u) => u.role === "student" && String(u.classRef) === String(class10A1Doc._id)
+    );
+    const parents10A1 = allParents.filter((p) =>
+      (p.childrenRefs || []).some((cid) =>
+        students10A1.some((s) => String(s._id) === String(cid))
+      )
+    );
+    const grade10ClassIds = ["10A1", "10A2", "10A3"].map((n) => String(classMap.get(n)._id));
+    const studentsGrade10 = allActiveUsers.filter(
+      (u) => u.role === "student" && grade10ClassIds.includes(String(u.classRef))
+    );
+    const parentsGrade10 = allParents.filter((p) =>
+      (p.childrenRefs || []).some((cid) =>
+        studentsGrade10.some((s) => String(s._id) === String(cid))
+      )
+    );
+
+    const announcementSpecs = [
+      {
+        sender: adminUser._id,
+        senderRole: "admin",
+        title: "Kế hoạch kiểm tra cuối học kỳ I năm học 2025-2026 toàn trường",
+        content:
+          "Nhà trường thông báo lịch kiểm tra cuối học kỳ I áp dụng cho toàn thể học sinh khối 10, 11, 12.\nCác lớp chủ động ôn tập theo đề cương giáo viên bộ môn đã đăng tải trên EduLMS và có mặt đúng giờ quy định.",
+        priority: "important",
+        isPinned: true,
+        status: "sent",
+        targetScope: "system",
+        attachments: [
+          {
+            name: "Ke_hoach_kiem_tra_HK1_2025_2026.pdf",
+            url: VERIFIED_PDF_URL,
+            publicId: "edulms/announcements/ke_hoach_hk1",
+            format: "pdf",
+            fileType: "document",
+            fileSize: 312400,
+          },
+        ],
+        sentAt: new Date(now - 36 * 3600 * 1000),
+        recipients: allActiveUsers.filter((u) => String(u._id) !== String(adminUser._id)),
+        readCountSample: 12,
+      },
+      {
+        sender: adminUser._id,
+        senderRole: "admin",
+        title: "Lịch họp phụ huynh sơ kết Học kỳ I và trao đổi định hướng học tập",
+        content:
+          "Kính mời quý Phụ huynh và Giáo viên chủ nhiệm tham dự buổi họp sơ kết Học kỳ I vào lúc 08:00 Chủ nhật tuần tới tại phòng học của từng lớp.",
+        priority: "important",
+        isPinned: false,
+        status: "sent",
+        targetScope: "roles",
+        targetRoles: ["teacher", "parent"],
+        sentAt: new Date(now - 24 * 3600 * 1000),
+        recipients: [...allTeachers, ...allParents],
+        readCountSample: 6,
+      },
+      {
+        sender: adminUser._id,
+        senderRole: "admin",
+        title: "Thông báo đăng ký câu lạc bộ học thuật Khối 10",
+        content:
+          "Học sinh Khối 10 đăng ký tham gia các câu lạc bộ Toán học, Tiếng Anh và Tin học ứng dụng trước thứ Sáu tuần này.",
+        priority: "normal",
+        isPinned: false,
+        status: "sent",
+        targetScope: "grade",
+        gradeLevel: 10,
+        editedAt: new Date(now - 12 * 3600 * 1000),
+        sentAt: new Date(now - 18 * 3600 * 1000),
+        recipients: [...studentsGrade10, ...parentsGrade10],
+        readCountSample: 5,
+      },
+      {
+        sender: adminUser._id,
+        senderRole: "admin",
+        title: "Thông báo kiểm tra cơ sở vật chất phòng học 10A1",
+        content:
+          "Phòng Quản trị thiết bị sẽ bảo trì máy chiếu và hệ thống âm thanh phòng P.101 vào chiều thứ Năm sau giờ học.",
+        priority: "normal",
+        isPinned: false,
+        status: "sent",
+        targetScope: "class",
+        classId: class10A1Doc._id,
+        sentAt: new Date(now - 10 * 3600 * 1000),
+        recipients: [...students10A1, ...parents10A1],
+        readCountSample: 3,
+      },
+      {
+        sender: adminUser._id,
+        senderRole: "admin",
+        title: "[Bản nháp] Dự thảo lịch nghỉ lễ và hoạt động ngoại khóa học kỳ II",
+        content:
+          "Nội dung dự thảo kế hoạch ngoại khóa học kỳ II đang chờ Ban Giám hiệu duyệt trước khi phát hành chính thức.",
+        priority: "normal",
+        isPinned: false,
+        status: "draft",
+        targetScope: "system",
+        recipients: [],
+      },
+      {
+        sender: adminUser._id,
+        senderRole: "admin",
+        title: "Nhắc lịch tổng kết điểm thi đua cuối học kỳ II",
+        content:
+          "Các thầy cô chủ nhiệm và bộ môn hoàn tất nhập điểm và nhận xét sổ điểm trước ngày 20/05.",
+        priority: "normal",
+        isPinned: false,
+        status: "scheduled",
+        targetScope: "roles",
+        targetRoles: ["teacher"],
+        scheduledAt: new Date(now + 14 * 24 * 3600 * 1000),
+        recipients: [],
+      },
+      {
+        sender: userMap.get("GV001")._id,
+        senderRole: "teacher",
+        title: "Hướng dẫn ôn tập kiểm tra 1 tiết Toán lớp 10A1",
+        content:
+          "Các em lớp 10A1 tải phiếu ôn tập đính kèm và hoàn thành trước buổi học thứ Tư. Quý phụ huynh vui lòng nhắc nhở các em sắp xếp thời gian ôn bài.",
+        priority: "important",
+        isPinned: true,
+        status: "sent",
+        targetScope: "class_both",
+        classId: class10A1Doc._id,
+        attachments: [
+          {
+            name: "De_cuong_on_tap_Toan_10A1.pdf",
+            url: VERIFIED_PDF_URL,
+            publicId: "edulms/announcements/on_tap_toan_10a1",
+            format: "pdf",
+            fileType: "document",
+            fileSize: 245120,
+          },
+        ],
+        sentAt: new Date(now - 6 * 3600 * 1000),
+        recipients: [...students10A1, ...parents10A1],
+        readCountSample: 2,
+      },
+      {
+        sender: userMap.get("GV001")._id,
+        senderRole: "teacher",
+        title: "Nhắc nộp bài tập Chương 1 môn Toán (Lớp 10A1)",
+        content:
+          "Hạn chót nộp bài tập Chương 1 còn 5 ngày. Các em nộp bài trực tiếp trên mục Bài tập của EduLMS.",
+        priority: "normal",
+        isPinned: false,
+        status: "sent",
+        targetScope: "class_students",
+        classId: class10A1Doc._id,
+        sentAt: new Date(now - 3 * 3600 * 1000),
+        recipients: students10A1,
+        readCountSample: 1,
+      },
+      {
+        sender: userMap.get("GV001")._id,
+        senderRole: "teacher",
+        title: "Trao đổi riêng về kế hoạch bồi dưỡng học sinh giỏi Toán 10A1",
+        content:
+          "Kính gửi Phụ huynh và em Nguyễn Văn An, em có kết quả rất tốt ở các bài kiểm tra vừa qua và được mời tham gia nhóm bồi dưỡng Toán vào chiều thứ Bảy.",
+        priority: "normal",
+        isPinned: false,
+        status: "sent",
+        targetScope: "individuals",
+        classId: class10A1Doc._id,
+        targetRecipientIds: [userMap.get("HS001")._id, userMap.get("PH001")._id],
+        sentAt: new Date(now - 1 * 3600 * 1000),
+        recipients: [userMap.get("HS001"), userMap.get("PH001")],
+        readCountSample: 0,
+      },
+    ];
+
+    let annRecipientCount = 0;
+    const annNotifDocs = [];
+    for (const spec of announcementSpecs) {
+      const { recipients, readCountSample = 0, ...docFields } = spec;
+      const annDoc = await Announcement.create(docFields);
+      if (annDoc.status === "sent" && recipients.length > 0) {
+        const uniqueRecipients = Array.from(
+          new Map(recipients.map((u) => [String(u._id), u])).values()
+        );
+        const recRows = uniqueRecipients.map((u, idx) => {
+          const keepUnread = ["HS001", "PH001", "GV001"].includes(u.userCode) && idx >= 1;
+          const isRead = !keepUnread && idx < readCountSample;
+          const readAt = isRead ? new Date(now - 30 * 60 * 1000) : null;
+          annNotifDocs.push({
+            recipient: u._id,
+            sender: annDoc.sender,
+            type: "announcement",
+            title: annDoc.title.slice(0, 250),
+            content: annDoc.content.slice(0, 2000),
+            message: annDoc.content.slice(0, 2000),
+            link: `/${u.role}/announcements?tab=inbox&announcementId=${annDoc._id}`,
+            metadata: {
+              isSeedData: true,
+              announcementId: annDoc._id,
+              priority: annDoc.priority,
+              targetScope: annDoc.targetScope,
+            },
+            isRead,
+            readAt,
+            isDeleted: false,
+          });
+          return {
+            announcementId: annDoc._id,
+            recipientId: u._id,
+            readAt,
+          };
+        });
+        await AnnouncementRecipient.insertMany(recRows);
+        annRecipientCount += recRows.length;
+      }
+    }
+    if (annNotifDocs.length > 0) {
+      await Notification.insertMany(annNotifDocs);
+    }
+    console.log(
+      `  ✓ Đã sinh ${announcementSpecs.length} Thông báo 1 chiều, ${annRecipientCount} lượt người nhận và đồng bộ ${annNotifDocs.length} badge chuông.`
+    );
+
+    /* ------------------------------------------------------------------------
+       [13/13] SEED ĐỢT XẾP LỚP KHỐI 10 (PLACEMENTBATCH & PLACEMENTDETAIL)
+    ------------------------------------------------------------------------ */
+    console.log("--- [13/13] Seed Đợt xếp lớp Khối 10 (PlacementBatches & PlacementDetails) ---");
+    await PlacementDetail.deleteMany({});
+    await PlacementBatch.deleteMany({});
+
+    const appliedBatch = await PlacementBatch.create({
+      name: "Đợt xếp lớp Khối 10 chính thức năm học 2025-2026",
+      academicYear: ACADEMIC_YEAR,
+      gradeLevel: 10,
+      status: "applied",
+      seed: 202510,
+      scoreScale: { min: 0, max: 30 },
+      plannedClasses: [
+        { name: "10A1", combination: "KHTN", capacity: 40, homeroomTeacher: userMap.get("GV001")._id, room: "P.101" },
+        { name: "10A2", combination: "KHXH", capacity: 40, homeroomTeacher: userMap.get("GV002")._id, room: "P.102" },
+        { name: "10A3", combination: "COBAN", capacity: 40, homeroomTeacher: userMap.get("GV005")._id, room: "P.103" },
+      ],
+      createdBy: adminUser._id,
+      appliedBy: adminUser._id,
+      appliedAt: new Date("2025-08-20T09:00:00Z"),
+    });
+
+    const arrangedBatch = await PlacementBatch.create({
+      name: "Đợt xếp lớp Khối 10 dự kiến năm học 2026-2027",
+      academicYear: "2026-2027",
+      gradeLevel: 10,
+      status: "arranged",
+      seed: 202610,
+      scoreScale: { min: 0, max: 30 },
+      plannedClasses: [
+        { name: "10A1", combination: "KHTN", capacity: 6, homeroomTeacher: userMap.get("GV001")._id, room: "P.101" },
+        { name: "10A2", combination: "KHXH", capacity: 6, homeroomTeacher: userMap.get("GV002")._id, room: "P.102" },
+        { name: "10A3", combination: "COBAN", capacity: 6, homeroomTeacher: userMap.get("GV005")._id, room: "P.103" },
+      ],
+      createdBy: adminUser._id,
+    });
+
+    const arrangedCandidates = [
+      { examCode: "260001", fullName: "Nguyễn Minh Khang", gender: "male", totalScore: 27.75, wish1: "KHTN", wish2: "COBAN", assignedClassName: "10A1", matchedWish: 1, isLocked: true, assignmentSource: "manual", note: "Học sinh đạt giải Nhì Toán cấp tỉnh" },
+      { examCode: "260002", fullName: "Trần Ngọc Mai", gender: "female", totalScore: 27.25, wish1: "KHTN", wish2: "KHXH", assignedClassName: "10A1", matchedWish: 1 },
+      { examCode: "260003", fullName: "Lê Hoàng Phúc", gender: "male", totalScore: 26.5, wish1: "KHTN", wish2: "COBAN", assignedClassName: "10A1", matchedWish: 1 },
+      { examCode: "260004", fullName: "Phạm Thảo Vy", gender: "female", totalScore: 26.0, wish1: "KHTN", wish2: "KHXH", assignedClassName: "10A1", matchedWish: 1 },
+      { examCode: "260005", fullName: "Vũ Gia Huy", gender: "male", totalScore: 25.5, wish1: "KHTN", wish2: "COBAN", assignedClassName: "10A1", matchedWish: 1 },
+      { examCode: "260006", fullName: "Đặng Khánh Linh", gender: "female", totalScore: 25.0, wish1: "KHTN", wish2: "COBAN", assignedClassName: "10A1", matchedWish: 1 },
+      { examCode: "260007", fullName: "Bùi Thanh Trúc", gender: "female", totalScore: 26.75, wish1: "KHXH", wish2: "COBAN", assignedClassName: "10A2", matchedWish: 1 },
+      { examCode: "260008", fullName: "Đỗ Quốc Việt", gender: "male", totalScore: 25.75, wish1: "KHXH", wish2: "COBAN", assignedClassName: "10A2", matchedWish: 1 },
+      { examCode: "260009", fullName: "Hoàng Bảo Ngọc", gender: "female", totalScore: 25.25, wish1: "KHXH", wish2: "COBAN", assignedClassName: "10A2", matchedWish: 1 },
+      { examCode: "260010", fullName: "Ngô Tấn Tài", gender: "male", totalScore: 24.5, wish1: "KHXH", wish2: "COBAN", assignedClassName: "10A2", matchedWish: 1 },
+      { examCode: "260011", fullName: "Dương Phương Anh", gender: "female", totalScore: 24.0, wish1: "KHXH", wish2: "COBAN", assignedClassName: "10A2", matchedWish: 1 },
+      { examCode: "260012", fullName: "Lý Đức Mạnh", gender: "male", totalScore: 23.75, wish1: "COBAN", wish2: "KHXH", assignedClassName: "10A3", matchedWish: 1 },
+      { examCode: "260013", fullName: "Phan Minh Thư", gender: "female", totalScore: 23.25, wish1: "COBAN", wish2: "KHXH", assignedClassName: "10A3", matchedWish: 1 },
+      { examCode: "260014", fullName: "Trịnh Nhật Hào", gender: "male", totalScore: 22.5, wish1: "KHTN", wish2: "COBAN", assignedClassName: "10A3", matchedWish: 2, note: "Chuyển sang NV2 do lớp 10A1 đã đủ chỉ tiêu" },
+      { examCode: "260015", fullName: "Mai Quỳnh Như", gender: "female", totalScore: 22.0, wish1: "COBAN", wish2: "", assignedClassName: "10A3", matchedWish: 1 },
+      { examCode: "260016", fullName: "Cao Tiến Đạt", gender: "male", totalScore: 21.25, wish1: "KHTN", wish2: "", assignedClassName: null, matchedWish: null, unassignedReason: "Tổ hợp KHTN đã đủ sĩ số tối đa và học sinh không đăng ký NV2/NV3" },
+    ];
+
+    const detailDocs = [
+      ...["HS001", "HS002", "HS003", "HS007", "HS008", "HS011"].map((code, idx) => {
+        const u = userMap.get(code);
+        const combo = u.className === "10A1" ? "KHTN" : u.className === "10A2" ? "KHXH" : "COBAN";
+        return {
+          batchId: appliedBatch._id,
+          examCode: `25000${idx + 1}`,
+          fullName: u.fullName,
+          dateOfBirth: new Date("2010-06-15"),
+          gender: idx % 2 === 0 ? "male" : "female",
+          totalScore: 26.5 - idx * 0.5,
+          subjectScores: { math: 9, literature: 8.5, english: 9 - idx * 0.5 },
+          wish1: combo,
+          wish2: "COBAN",
+          email: u.email,
+          phone: u.phone,
+          assignedClassName: u.className,
+          matchedWish: 1,
+          isLocked: false,
+          assignmentSource: "auto",
+          applyStatus: "applied",
+        };
+      }),
+      ...arrangedCandidates.map((c, idx) => ({
+        batchId: arrangedBatch._id,
+        examCode: c.examCode,
+        fullName: c.fullName,
+        dateOfBirth: new Date(`2011-0${(idx % 9) + 1}-12`),
+        gender: c.gender,
+        totalScore: c.totalScore,
+        subjectScores: {
+          math: round1(c.totalScore / 3 + 0.2),
+          literature: round1(c.totalScore / 3 - 0.1),
+          english: round1(c.totalScore / 3 - 0.1),
+        },
+        wish1: c.wish1,
+        wish2: c.wish2 || "",
+        wish3: "",
+        email: `ts.${c.examCode}@edulms.test`,
+        phone: `098765${String(1000 + idx)}`,
+        assignedClassName: c.assignedClassName,
+        matchedWish: c.matchedWish,
+        unassignedReason: c.unassignedReason || "",
+        isLocked: Boolean(c.isLocked),
+        assignmentSource: c.assignmentSource || "auto",
+        note: c.note || "",
+        applyStatus: "pending",
+      })),
+    ];
+    await PlacementDetail.insertMany(detailDocs);
+    console.log(`  ✓ Đã sinh 2 Đợt xếp lớp (1 applied 2025-2026, 1 arranged 2026-2027) và ${detailDocs.length} hồ sơ thí sinh.`);
+
+    /* ------------------------------------------------------------------------
        BÁO CÁO TỰ ĐỘNG KIỂM CHỨNG SAU SEED (VERIFICATION SUMMARY)
     ------------------------------------------------------------------------ */
     await printVerificationSummary(seedPassword, studentStatsHK1);
@@ -1343,6 +1913,10 @@ async function printVerificationSummary(seedPassword, studentStatsHK1) {
     GradeRecords: await GradeRecord.countDocuments({ isDeleted: { $ne: true } }),
     Notifications: await Notification.countDocuments({ isDeleted: { $ne: true } }),
     EmailLogs: await EmailLog.countDocuments(),
+    Announcements: await Announcement.countDocuments({ deletedAt: null }),
+    AnnouncementRecipients: await AnnouncementRecipient.countDocuments(),
+    PlacementBatches: await PlacementBatch.countDocuments({ isDeleted: { $ne: true } }),
+    PlacementDetails: await PlacementDetail.countDocuments(),
   };
   for (const [k, v] of Object.entries(counts)) {
     console.log(`- ${k.padEnd(22)}: ${v}`);

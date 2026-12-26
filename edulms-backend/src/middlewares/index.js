@@ -29,6 +29,7 @@ module.exports = {
   uploadImage: uploadMiddleware.uploadImage,
   uploadVideo: uploadMiddleware.uploadVideo,
   uploadLessonMaterial: uploadMiddleware.uploadLessonMaterial,
+  uploadAnnouncementAttachment: uploadMiddleware.uploadAnnouncementAttachment,
   createUploadMiddleware: uploadMiddleware.createUploadMiddleware,
   uploadErrorHandler: uploadMiddleware.uploadErrorHandler,
 };

@@ -63,6 +63,11 @@ export const ROLE_NAVIGATION_MENU = {
       icon: BarChart3,
     },
     {
+      label: 'Sổ điểm năm học',
+      path: '/admin/gradebook',
+      icon: ClipboardList,
+    },
+    {
       label: 'Thông báo',
       path: '/admin/announcements',
       icon: Megaphone,
