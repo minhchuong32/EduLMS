@@ -623,7 +623,10 @@ export const TeacherQuestionExamPage = () => {
       setIsPreviewModalOpen(true)
     } catch (err) {
       console.error('Lỗi khi sinh đề:', err)
-      showAlert(err.response?.data?.message || 'Lỗi khi tạo đề ngẫu nhiên', 'error')
+      showAlert(
+        err?.message || err?.response?.data?.message || 'Lỗi khi tạo đề ngẫu nhiên',
+        'error'
+      )
     } finally {
       setGeneratingPreview(false)
     }
