@@ -145,30 +145,18 @@ describe('TeacherQuestionExamPage Component Tests', () => {
 
     fireEvent.click(screen.getByText(/Thêm câu hỏi mới/i))
 
-    expect(
-      screen.getByRole('heading', { name: /Tạo mới câu hỏi trắc nghiệm/i })
-    ).toBeInTheDocument()
-
-    const contentInput = screen.getByPlaceholderText(
-      /Nhập nội dung câu hỏi trắc nghiệm.../i
-    )
-    fireEvent.change(contentInput, {
-      target: { value: 'Nội dung câu hỏi kiểm tra tự động?' },
+    fireEvent.change(screen.getByPlaceholderText('Nhập đề bài câu hỏi...'), {
+      target: { value: 'Câu hỏi kiểm tra tự động?' },
     })
-
-    // Điền đầy đủ 4 phương án A, B, C, D
-    const optionA = screen.getByPlaceholderText(/Nội dung phương án A.../i)
-    const optionB = screen.getByPlaceholderText(/Nội dung phương án B.../i)
-    const optionC = screen.getByPlaceholderText(/Nội dung phương án C.../i)
-    const optionD = screen.getByPlaceholderText(/Nội dung phương án D.../i)
-    fireEvent.change(optionA, { target: { value: 'Đáp án A' } })
-    fireEvent.change(optionB, { target: { value: 'Đáp án B' } })
-    fireEvent.change(optionC, { target: { value: 'Đáp án C' } })
-    fireEvent.change(optionD, { target: { value: 'Đáp án D' } })
-
-    const submitBtn = screen.getByRole('button', { name: /^Tạo câu hỏi$/i })
-    fireEvent.click(submitBtn)
-
+    fireEvent.change(screen.getByPlaceholderText('VD: Chương 1 - Hàm số'), {
+      target: { value: 'Chương 1' },
+    })
+    for (const letter of ['A', 'B', 'C', 'D']) {
+      fireEvent.change(screen.getByPlaceholderText(`Phương án ${letter}`), {
+        target: { value: letter },
+      })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu câu hỏi' }))
     await waitFor(() => {
       expect(questionApi.createQuestion).toHaveBeenCalled()
     })

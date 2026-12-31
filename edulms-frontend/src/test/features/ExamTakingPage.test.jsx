@@ -77,6 +77,26 @@ describe('Exam Component Unit Tests', () => {
 })
 
 describe('ExamTakingPage Integration Tests', () => {
+  it('warns and submits when the configured tab limit is reached', async () => {
+    examApi.getExamById.mockResolvedValue({ data: { ...mockExam, antiCheat: {
+      enableTabSwitchWarning: true, maxTabSwitches: 2, autoSubmitOnViolation: true,
+    } } })
+    examApi.getServerTime.mockResolvedValue({ data: { serverTime: Date.now() } })
+    examApi.submitExam.mockResolvedValue({ data: mockSubmitResult })
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    try {
+      render(<MemoryRouter initialEntries={['/student/exams/exam_full_1/take']}>
+        <Routes><Route path="/student/exams/:examId/take" element={<ExamTakingPage />} /></Routes>
+      </MemoryRouter>)
+      await screen.findByText('Công thức hóa học của nước là gì?')
+      fireEvent(document, new Event('visibilitychange'))
+      expect(await screen.findByRole('alert')).toHaveTextContent('1/2')
+      fireEvent(document, new Event('visibilitychange'))
+      await waitFor(() => expect(examApi.submitExam).toHaveBeenCalledWith(
+        'exam_full_1', expect.objectContaining({ tabSwitchCount: 2 })
+      ))
+    } finally { hidden.mockRestore() }
+  })
   const mockExam = {
     _id: 'exam_full_1',
     title: 'Kiểm tra 45 phút - Hóa học',
