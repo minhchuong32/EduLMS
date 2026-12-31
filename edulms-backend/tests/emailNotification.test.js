@@ -16,6 +16,11 @@ const {
   retryFailedEmails,
   sendPeriodicAcademicReportsJob,
 } = require("../src/services/emailNotification.service");
+jest.mock("../src/services/gradeLock.service", () => ({
+  checkGradeLocked: jest.fn().mockResolvedValue({ locked: false, lock: null }),
+  getLockContext: jest.fn().mockResolvedValue({}),
+}));
+
 const gradebookService = require("../src/services/gradebook.service");
 
 /**
