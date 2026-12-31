@@ -1,6 +1,14 @@
 import axiosClient from './axiosClient'
 
 export const examApi = {
+  getReviewPolicy: () => axiosClient.get('/v1/exams/review-policy'),
+  saveReviewPolicy: data => axiosClient.put('/v1/exams/review-policy', data),
+  getAppeals: () => axiosClient.get('/v1/exams/review-appeals'),
+  getMyAttempts: exam => axiosClient.get(`/v1/exams/${exam}/my-attempts`),
+  getAttempt: (exam, id) => axiosClient.get(`/v1/exams/${exam}/attempts/${id}`),
+  gradeAttempt: (exam, id, data) => axiosClient.put(`/v1/exams/${exam}/attempts/${id}/grade`, data),
+  requestAppeal: (exam, id, reason) => axiosClient.post(`/v1/exams/${exam}/attempts/${id}/appeal`, { reason }),
+  resolveAppeal: (exam, id, data) => axiosClient.put(`/v1/exams/${exam}/attempts/${id}/appeal`, data),
   /**
    * Lấy danh sách đề kiểm tra
    * @param {Object} params - { teachingAssignment, status, search, page, limit }
@@ -69,6 +77,14 @@ export const examApi = {
    * @param {string} id
    */
   publishExam: (id) => axiosClient.patch(`/v1/exams/${id}/publish`),
+
+  /**
+   * Đồng bộ điểm từ kết quả thi trực tuyến sang sổ điểm (có kiểm tra khóa điểm từ Admin)
+   * @param {string} id - examId
+   * @param {Object} data - { semester, gradeType, studentIds, overwrite }
+   */
+  syncExamGrades: (id, data = {}) =>
+    axiosClient.post(`/v1/exams/${id}/sync-grades`, data),
 
   /**
    * Xóa mềm đề kiểm tra

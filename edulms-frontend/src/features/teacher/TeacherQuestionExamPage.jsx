@@ -27,6 +27,8 @@ import examApi from '@/api/examApi'
 import academicApi from '@/api/academicApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import QuestionImportModal from './QuestionImportModal'
+import DynamicQuestionForm from './DynamicQuestionForm'
+import ExamPreviewEditor from './ExamPreviewEditor'
 
 // Danh sách cấp độ độ khó chuẩn hóa
 const DIFFICULTY_OPTIONS = [
@@ -113,6 +115,16 @@ export const TeacherQuestionExamPage = () => {
     description: '',
     duration: 45,
     scoreWeight: 10,
+    assessmentType: 'regular',
+    semester: 'HK1',
+    examMode: 'official',
+    maxAttempts: 1,
+    shuffleQuestions: false,
+    shuffleOptions: false,
+    enableTabSwitchWarning: false,
+    showExplanationAfterSubmit: true,
+    startTime: '',
+    endTime: '',
   })
 
   // Chọn thủ công
@@ -120,6 +132,8 @@ export const TeacherQuestionExamPage = () => {
   const [selectedQuestionIds, setSelectedQuestionIds] = useState([])
   const [manualFilterChapter, setManualFilterChapter] = useState('')
   const [manualFilterDifficulty, setManualFilterDifficulty] = useState('')
+  const [manualSearchQuery, setManualSearchQuery] = useState('')
+  const [manualSortChapter] = useState('asc') // 'asc' | 'desc'
   const [loadingManualQuestions, setLoadingManualQuestions] = useState(false)
 
   // Tạo ngẫu nhiên
@@ -330,6 +344,36 @@ export const TeacherQuestionExamPage = () => {
     return Array.from(map.values())
   }, [user?.role, subjects, teachingAssignments])
 
+  const displayedManualQuestions = useMemo(() => {
+    const q = manualSearchQuery.trim().toLowerCase()
+    const filtered = q
+      ? manualSubjectQuestions.filter((item) => {
+          const haystack = [
+            item.content,
+            item.chapter,
+            item.difficulty,
+            item.type,
+            item.explanation,
+            ...(Array.isArray(item.options) ? item.options : []),
+            ...(Array.isArray(item.shortAnswers) ? item.shortAnswers : []),
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()
+          return haystack.includes(q)
+        })
+      : [...manualSubjectQuestions]
+
+    return filtered.sort((a, b) => {
+      const cmp = String(a.chapter || '').localeCompare(
+        String(b.chapter || ''),
+        'vi',
+        { numeric: true, sensitivity: 'base' }
+      )
+      return manualSortChapter === 'desc' ? -cmp : cmp
+    })
+  }, [manualSubjectQuestions, manualSearchQuery, manualSortChapter])
+
   const handleQuestionsImported = (count, importedSubjectId) => {
     showAlert(`Đã import ${count} câu hỏi vào ngân hàng!`)
     if (importedSubjectId && importedSubjectId !== filterSubject) {
@@ -364,10 +408,15 @@ export const TeacherQuestionExamPage = () => {
           difficulty: manualFilterDifficulty || undefined,
           limit: 50,
         }
-        const res = await questionApi.getQuestions(params)
-        if (!ignore && res?.data) {
-          setManualSubjectQuestions(res.data.questions || [])
-        }
+        const collected = [];
+        let page = 1, totalPages = 1;
+        do {
+          const res = await questionApi.getQuestions({ ...params, page });
+          collected.push(...(res?.data?.questions || []));
+          totalPages = res?.data?.pagination?.totalPages || 1;
+          page++;
+        } while (!ignore && page <= totalPages);
+        if (!ignore) setManualSubjectQuestions(collected);
       } catch (err) {
         if (!ignore) {
           console.error('Lỗi tải câu hỏi tạo đề thủ công:', err)
@@ -644,6 +693,12 @@ export const TeacherQuestionExamPage = () => {
         description: previewExamData.description.trim(),
         duration: Number(previewExamData.duration),
         scoreWeight: Number(previewExamData.scoreWeight),
+        maxAttempts: Number(previewExamData.maxAttempts) || 1,
+        startTime: previewExamData.startTime ? new Date(previewExamData.startTime).toISOString() : null,
+        endTime: previewExamData.endTime ? new Date(previewExamData.endTime).toISOString() : null,
+        antiCheat: previewExamData.antiCheat || { enableTabSwitchWarning: Boolean(previewExamData.enableTabSwitchWarning) },
+        shuffleQuestions: Boolean(previewExamData.shuffleQuestions),
+        shuffleOptions: Boolean(previewExamData.shuffleOptions),
         questionIds: previewExamData.questionIds,
       }
 
@@ -679,6 +734,108 @@ export const TeacherQuestionExamPage = () => {
       setRefreshExamsKey((k) => k + 1)
     } catch (err) {
       showAlert(err.response?.data?.message || 'Không thể phát hành đề', 'error')
+    }
+  }
+
+  const [editingExamData, setEditingExamData] = useState(null)
+  const [attemptsModal, setAttemptsModal] = useState(null)
+
+  const handleOpenAttemptsModal = async (exam) => {
+    setAttemptsModal({
+      exam,
+      attempts: [],
+      loading: true,
+      syncing: false,
+      overwrite: false,
+      preview: [],
+      previewLoading: true,
+      previewError: '',
+      selectedStudentIds: [],
+    })
+    try {
+      const res = await examApi.getExamAttempts(exam._id)
+      const list = res?.data?.attempts || res?.data?.data || []
+      setAttemptsModal((prev) =>
+        prev?.exam?._id === exam._id ? { ...prev, attempts: list, loading: false } : prev
+      )
+      try {
+        const preview = await examApi.syncExamGrades(exam._id, { dryRun: true })
+        setAttemptsModal((prev) => prev?.exam?._id === exam._id
+          ? { ...prev, preview: preview?.data?.data?.preview || [], previewLoading: false } : prev)
+      } catch (err) {
+        setAttemptsModal((prev) => prev?.exam?._id === exam._id
+          ? { ...prev, previewLoading: false, previewError: err.response?.data?.message || 'Không tải được bản xem trước.' } : prev)
+      }
+    } catch (err) {
+      showAlert(err.response?.data?.message || 'Không tải được danh sách điểm', 'error')
+      setAttemptsModal(null)
+    }
+  }
+
+  const handleSyncGradesFromModal = async (syncAll) => {
+    if (!attemptsModal?.exam?._id) return
+    const { exam, selectedStudentIds } = attemptsModal
+    if (!syncAll && selectedStudentIds.length === 0) {
+      showAlert('Vui lòng tích chọn ít nhất 1 học sinh để đồng bộ', 'error')
+      return
+    }
+    setAttemptsModal((prev) => (prev ? { ...prev, syncing: true } : null))
+    try {
+      const res = await examApi.syncExamGrades(exam._id, {
+        semester: exam.semester || 'HK1',
+        gradeType:
+          exam.assessmentType && exam.assessmentType !== 'practice'
+            ? exam.assessmentType
+            : 'regular',
+        studentIds: syncAll ? undefined : selectedStudentIds,
+        overwrite: attemptsModal.overwrite,
+      })
+      const result = res?.data?.data
+      showAlert(result
+        ? `Đã đồng bộ ${result.syncedCount} điểm, bỏ qua ${result.skippedCount} điểm.`
+        : res?.data?.message || 'Đồng bộ điểm sang Sổ điểm thành công!')
+      setAttemptsModal(null)
+      setRefreshExamsKey((k) => k + 1)
+    } catch (err) {
+      showAlert(err.response?.data?.message || 'Không thể đồng bộ điểm', 'error')
+      setAttemptsModal((prev) => (prev ? { ...prev, syncing: false } : null))
+    }
+  }
+
+  const handleOpenEditExam = async (examId) => {
+    try {
+      const res = await examApi.getExamById(examId)
+      const exam = res?.data?.exam || res?.data?.data || res?.data
+      if (!exam) {
+        showAlert('Không tải được thông tin đề kiểm tra', 'error')
+        return
+      }
+      setEditingExamData({
+        exam,
+        questions: exam.questionIds || exam.questions || [],
+      })
+    } catch (err) {
+      showAlert(err.response?.data?.message || 'Không thể mở chỉnh sửa đề', 'error')
+    }
+  }
+
+  const handleSaveEditedExam = async (payload, targetStatus) => {
+    if (!editingExamData?.exam?._id) return
+    try {
+      const examId = editingExamData.exam._id
+      await examApi.updateExam(examId, {
+        ...payload,
+        ...(editingExamData.exam.status === 'published' ? { questionIds: undefined } : {}),
+        status: targetStatus || editingExamData.exam.status,
+      })
+      if (targetStatus === 'published' && editingExamData.exam.status !== 'published') {
+        await examApi.publishExam(examId)
+      }
+      showAlert('Cập nhật đề kiểm tra thành công!')
+      setEditingExamData(null)
+      setRefreshExamsKey((k) => k + 1)
+    } catch (err) {
+      showAlert(err.response?.data?.message || 'Không thể cập nhật đề kiểm tra', 'error')
     }
   }
 
@@ -1172,6 +1329,179 @@ export const TeacherQuestionExamPage = () => {
               </div>
 
               {/* Mô tả / Ghi chú */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Hình thức kiểm tra
+                  </label>
+                  <select
+                    value={examFormData.assessmentType}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        assessmentType: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  >
+                    <option value="regular">KT thường xuyên</option>
+                    <option value="oral">Kiểm tra miệng</option>
+                    <option value="15min">KT 15 phút</option>
+                    <option value="45min">KT 1 tiết (45p)</option>
+                    <option value="midterm">Thi giữa kỳ</option>
+                    <option value="final">Thi cuối kỳ</option>
+                    <option value="practice">Luyện tập</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Học kỳ
+                  </label>
+                  <select
+                    value={examFormData.semester}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        semester: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  >
+                    <option value="HK1">Học kỳ 1</option>
+                    <option value="HK2">Học kỳ 2</option>
+                    <option value="CaNam">Cả năm</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Chế độ thi
+                  </label>
+                  <select
+                    value={examFormData.examMode}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        examMode: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  >
+                    <option value="official">Kiểm tra chính thức</option>
+                    <option value="practice">Luyện tập (xem giải thích)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Số lần làm tối đa
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="20"
+                    value={examFormData.maxAttempts}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        maxAttempts: Math.max(1, parseInt(e.target.value, 10) || 1),
+                      }))
+                    }
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={examFormData.shuffleQuestions}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        shuffleQuestions: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>Trộn thứ tự câu hỏi</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={examFormData.shuffleOptions}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        shuffleOptions: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>Trộn thứ tự đáp án</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={examFormData.enableTabSwitchWarning}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        enableTabSwitchWarning: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>Cảnh báo khi học sinh chuyển tab</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={examFormData.showExplanationAfterSubmit}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        showExplanationAfterSubmit: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>Cho phép học sinh xem đáp án & giải thích sau khi nộp</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Thời gian mở đề
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={examFormData.startTime}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        startTime: e.target.value,
+                      }))
+                    }
+                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Thời gian đóng đề
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={examFormData.endTime}
+                    onChange={(e) =>
+                      setExamFormData((prev) => ({
+                        ...prev,
+                        endTime: e.target.value,
+                      }))
+                    }
+                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Mô tả / Hướng dẫn học sinh
@@ -1272,7 +1602,14 @@ export const TeacherQuestionExamPage = () => {
                 </div>
 
                 {/* Bộ lọc nhanh trong danh sách thủ công */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    placeholder="Tìm kiếm bất kỳ nội dung, đáp án, chương..."
+                    value={manualSearchQuery}
+                    onChange={(e) => setManualSearchQuery(e.target.value)}
+                    className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden"
+                  />
                   <input
                     type="text"
                     placeholder="Lọc theo chương..."
@@ -1305,7 +1642,7 @@ export const TeacherQuestionExamPage = () => {
                   </div>
                 ) : (
                   <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
-                    {manualSubjectQuestions.map((q) => {
+                    {displayedManualQuestions.map((q) => {
                       const isSelected = selectedQuestionIds.includes(q._id)
                       const badge = getDifficultyBadge(q.difficulty)
                       return (
@@ -1633,6 +1970,24 @@ export const TeacherQuestionExamPage = () => {
                       </button>
 
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAttemptsModal(exam)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold transition-colors"
+                          title="Xem điểm & Đồng bộ vào Sổ điểm"
+                        >
+                          <Award className="w-3.5 h-3.5" />
+                          <span>Điểm & Đồng bộ</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditExam(exam._id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-lg text-xs font-semibold transition-colors"
+                          title="Chỉnh sửa đề kiểm tra"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                          <span>Sửa</span>
+                        </button>
                         {!isPublished && (
                           <button
                             type="button"
@@ -1663,6 +2018,168 @@ export const TeacherQuestionExamPage = () => {
       )}
 
       {/* MODAL IMPORT CÂU HỎI TỪ EXCEL */}
+      {attemptsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-slate-50">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Kết quả & Đồng bộ điểm: {attemptsModal.exam?.title}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tích chọn từng học sinh hoặc bấm Đồng bộ cả lớp sang Sổ điểm
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAttemptsModal(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto flex-1">
+              {attemptsModal.loading ? (
+                <div className="py-10 flex justify-center">
+                  <LoadingSpinner text="Đang tải danh sách bài làm..." />
+                </div>
+              ) : attemptsModal.attempts.length === 0 ? (
+                <div className="py-10 text-center text-sm text-slate-500">
+                  Chưa có học sinh nào nộp bài cho đề kiểm tra này.
+                </div>
+              ) : (
+                <table className="w-full text-sm text-left border border-slate-200 rounded-xl overflow-hidden">
+                  <thead className="bg-slate-50 text-slate-600 text-xs">
+                    <tr>
+                      <th className="px-3 py-2.5 w-10">Chọn</th>
+                      <th className="px-3 py-2.5">Học sinh</th>
+                      <th className="px-3 py-2.5">Điểm</th>
+                      <th className="px-3 py-2.5">Quy đổi / 10</th>
+                      <th className="px-3 py-2.5">Trạng thái</th>
+                      <th className="px-3 py-2.5">Sổ điểm</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {attemptsModal.attempts.map((att) => {
+                      const sid = att.student?._id || att.student
+                      const checked = attemptsModal.selectedStudentIds.includes(sid)
+                      return (
+                        <tr key={att._id} className="hover:bg-slate-50">
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="checkbox"
+                              disabled={att.status !== 'completed'}
+                              checked={checked}
+                              onChange={(e) => {
+                                setAttemptsModal((prev) => {
+                                  if (!prev) return null
+                                  const next = e.target.checked
+                                    ? [...new Set([...prev.selectedStudentIds, sid])]
+                                    : prev.selectedStudentIds.filter((x) => x !== sid)
+                                  return { ...prev, selectedStudentIds: next }
+                                })
+                              }}
+                            />
+                          </td>
+                          <td className="px-3 py-2.5 font-medium text-slate-800">
+                            {att.student?.fullName || att.student?.email || sid}
+                          </td>
+                          <td className="px-3 py-2.5 font-bold text-blue-700">
+                            {att.score}/{att.scoreWeight || 10}
+                          </td>
+                          <td className="px-3 py-2.5 text-slate-600">
+                            {att.status === 'completed'
+                              ? (Number(att.score) / Number(att.scoreWeight || 10) * 10).toFixed(2)
+                              : '—'}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs">
+                            {att.status === 'pending_grading'
+                              ? 'Chờ chấm tự luận'
+                              : att.status === 'completed' ? 'Đã chấm' : 'Chưa hoàn tất'}
+                            <a className="block text-blue-700 underline" href={`/teacher/exams/${attemptsModal.exam._id}/grade/${att._id}`}>
+                              Chấm / chấm lại
+                            </a>
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-slate-600">
+                            {att.status !== 'completed' ? 'Chưa đủ điều kiện' :
+                              attemptsModal.preview.find((p) => String(p.studentId) === String(sid))?.exists
+                                ? 'Đã có điểm' : 'Chưa đồng bộ'}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-end gap-2">
+              <div className="w-full text-xs text-slate-600">
+                Học kỳ {attemptsModal.exam?.semester || 'HK1'} · Loại điểm {attemptsModal.exam?.assessmentType === 'practice' ? 'regular' : attemptsModal.exam?.assessmentType || 'regular'} · Lấy lần có tỷ lệ điểm cao nhất.
+              </div>
+              <div className="w-full text-xs text-slate-600">
+                {attemptsModal.previewLoading ? 'Đang xem trước...' :
+                  `Sẽ tạo ${attemptsModal.preview.filter((p) => !p.exists).length} điểm mới · ${attemptsModal.preview.filter((p) => p.exists).length} điểm đã có.`}
+              </div>
+              {attemptsModal.previewError && (
+                <div role="alert" className="w-full text-xs text-amber-800">{attemptsModal.previewError}</div>
+              )}
+              <label className="mr-auto flex items-center gap-2 text-xs text-slate-700">
+                <input type="checkbox" checked={attemptsModal.overwrite}
+                  onChange={(e) => setAttemptsModal((prev) => ({ ...prev, overwrite: e.target.checked }))} />
+                Ghi đè điểm đã đồng bộ
+              </label>
+              <button
+                type="button"
+                disabled={attemptsModal.syncing || attemptsModal.previewLoading || Boolean(attemptsModal.previewError) || attemptsModal.selectedStudentIds.length === 0}
+                onClick={() => handleSyncGradesFromModal(false)}
+                className="px-4 py-2 rounded-xl border border-blue-600 text-blue-700 text-xs font-semibold hover:bg-blue-50 disabled:opacity-50"
+              >
+                Đồng bộ đã chọn ({attemptsModal.selectedStudentIds.length})
+              </button>
+              <button
+                type="button"
+                disabled={attemptsModal.syncing || attemptsModal.previewLoading || Boolean(attemptsModal.previewError) || !attemptsModal.preview.length}
+                onClick={() => handleSyncGradesFromModal(true)}
+                className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50"
+              >
+                {attemptsModal.syncing ? 'Đang đồng bộ...' : 'Đồng bộ cả lớp'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingExamData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="bg-slate-50 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
+              <h2 className="text-lg font-bold text-slate-900">
+                Chỉnh sửa đề kiểm tra: {editingExamData.exam?.title}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditingExamData(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <ExamPreviewEditor
+              initialExam={editingExamData.exam}
+              initialQuestions={editingExamData.questions}
+              classOptions={teachingAssignments.map((ta) => ({
+                value: ta._id,
+                label: `${ta.class?.name || 'Lớp'} - ${ta.subject?.name || 'Môn'}`,
+              }))}
+              onSaveDraft={(payload) => handleSaveEditedExam(payload, 'draft')}
+              onPublish={(payload) => handleSaveEditedExam(payload, 'published')}
+            />
+          </div>
+        </div>
+      )}
+
       <QuestionImportModal
         open={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
@@ -1676,6 +2193,67 @@ export const TeacherQuestionExamPage = () => {
          ======================================================== */}
       {isQuestionModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+            <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-slate-50">
+              <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
+                <HelpCircle className="w-5 h-5 text-blue-600" />
+                {editingQuestion ? 'Chỉnh sửa câu hỏi' : 'Tạo mới câu hỏi đa dạng'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsQuestionModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Môn học (thuộc phân công của bạn) <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={questionFormData.subject || importableSubjects[0]?._id || ''}
+                  onChange={(e) =>
+                    setQuestionFormData((prev) => ({ ...prev, subject: e.target.value }))
+                  }
+                  className="w-full sm:w-80 px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                >
+                  {importableSubjects.map((s) => (
+                    <option key={s._id} value={s._id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <DynamicQuestionForm
+                initialValue={editingQuestion || undefined}
+                subjectId={questionFormData.subject || importableSubjects[0]?._id}
+                onCancel={() => setIsQuestionModalOpen(false)}
+                onSave={async (payload) => {
+                  try {
+                    if (editingQuestion?._id) {
+                      await questionApi.updateQuestion(editingQuestion._id, payload)
+                      showAlert('Cập nhật câu hỏi thành công!')
+                    } else {
+                      await questionApi.createQuestion(payload)
+                      showAlert('Thêm câu hỏi mới thành công!')
+                    }
+                    setIsQuestionModalOpen(false)
+                    setRefreshQuestionsKey((k) => k + 1)
+                  } catch (err) {
+                    showAlert(
+                      err.response?.data?.message || 'Không thể lưu câu hỏi',
+                      'error'
+                    )
+                  }
+                }}
+              />
+            </div>
+          </div>
+          {/* eslint-disable-next-line no-constant-binary-expression */}
+          {false && (
           <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
             <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-slate-50">
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -1715,7 +2293,7 @@ export const TeacherQuestionExamPage = () => {
                     }
                     className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
                   >
-                    {subjects.map((s) => (
+                    {importableSubjects.map((s) => (
                       <option key={s._id} value={s._id}>
                         {s.name}
                       </option>
@@ -1905,6 +2483,7 @@ export const TeacherQuestionExamPage = () => {
               </div>
             </form>
           </div>
+          )}
         </div>
       )}
 

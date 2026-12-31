@@ -16,6 +16,9 @@ import AdminGradebookPage from '@/features/admin/AdminGradebookPage'
 import AcademicStructurePage from '@/features/admin/AcademicStructurePage'
 import ClassStudentsPage from '@/features/admin/ClassStudentsPage'
 import ClassPlacementPage from '@/features/admin/ClassPlacementPage'
+import GradeLockSettingsPage from '@/features/admin/GradeLockSettingsPage'
+import ExamReviewSettingsPage from '@/features/admin/ExamReviewSettingsPage'
+import ExamAttemptGradingPage from '@/features/teacher/ExamAttemptGradingPage'
 import TeacherDashboard from '@/features/teacher/TeacherDashboard'
 import TeacherClassesPage from '@/features/teacher/TeacherClassesPage'
 import TeacherLessonListPage from '@/features/teacher/TeacherLessonListPage'
@@ -81,6 +84,9 @@ export const AppRoutes = () => {
             <Route path="/admin/reports" element={<AdminReportsPage />} />
             <Route path="/admin/gradebook" element={<AdminGradebookPage />} />
             <Route path="/admin/announcements" element={<AnnouncementsPage />} />
+            <Route path="/admin/grade-locks" element={<GradeLockSettingsPage />} />
+            <Route path="/admin/exam-review" element={<ExamReviewSettingsPage />} />
+            <Route path="/admin/exams/:examId/grade/:attemptId" element={<ExamAttemptGradingPage />} />
           </Route>
         </Route>
 
@@ -94,6 +100,7 @@ export const AppRoutes = () => {
             <Route path="/teacher/assignments" element={<TeacherAssignmentPage />} />
             <Route path="/teacher/questions" element={<TeacherQuestionExamPage />} />
             <Route path="/teacher/exams" element={<TeacherQuestionExamPage />} />
+            <Route path="/teacher/exams/:examId/grade/:attemptId" element={<ExamAttemptGradingPage />} />
             <Route path="/teacher/gradebook" element={<TeacherGradebookPage />} />
             <Route path="/teacher/announcements" element={<AnnouncementsPage />} />
           </Route>

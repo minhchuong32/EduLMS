@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import examApi from '@/api/examApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
+import ExamQuestion from './exam/ExamQuestion'
 
 // Helper lưu trữ và khôi phục bài thi từ localStorage (định nghĩa ngoài component để tuân thủ purity)
 const getStoredAttempt = (examId, durationMinutes) => {
@@ -137,6 +138,10 @@ export const StudentExamListPage = () => {
   const handleRefresh = () => {
     setRefreshTrigger((prev) => prev + 1)
   }
+  useEffect(() => {
+    const timer = setInterval(() => setRefreshTrigger(n => n + 1), 15000)
+    return () => clearInterval(timer)
+  }, [])
 
   // Xem lại kết quả bài đã nộp (kèm đáp án đúng từ Backend)
   const handleViewResult = async (examId) => {
@@ -157,7 +162,15 @@ export const StudentExamListPage = () => {
   }
 
   // Khởi động hoặc khôi phục phiên làm bài (hỗ trợ lưu local storage khi reload trang)
+  // eslint-disable-next-line no-unused-vars
   const handleStartExam = async (examId) => {
+    if (
+      !window.confirm(
+        'Bạn có chắc chắn muốn bắt đầu làm bài kiểm tra này? Khi vào phòng thi, đồng hồ đếm ngược sẽ bắt đầu tính giờ.'
+      )
+    ) {
+      return
+    }
     try {
       setLoadingResult(true)
       const res = await examApi.getExamById(examId)
@@ -294,7 +307,21 @@ export const StudentExamListPage = () => {
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
   }
 
-  const answeredCount = Object.keys(studentAnswers).filter(
+  const answeredCount = Object.values(studentAnswers).filter((val) => {
+    if (typeof val === 'number') return true
+    if (!val || typeof val !== 'object') return false
+    return (
+      (Array.isArray(val.selectedOptions) && val.selectedOptions.length > 0) ||
+      typeof val.trueFalseAnswer === 'boolean' ||
+      (Array.isArray(val.trueFalseAnswers) &&
+        val.trueFalseAnswers.some((x) => typeof x === 'boolean')) ||
+      String(val.textAnswer || '').trim().length > 0 ||
+      (Array.isArray(val.matchingAnswers) && val.matchingAnswers.length > 0) ||
+      (Array.isArray(val.orderingAnswers) && val.orderingAnswers.length > 0)
+    )
+  }).length
+  // eslint-disable-next-line no-unused-vars
+  const _unusedAnsweredCount = Object.keys(studentAnswers).filter(
     (k) => studentAnswers[k] !== null && studentAnswers[k] !== undefined
   ).length
   const totalQuestions = activeExam?.questionIds?.length || 0
@@ -384,6 +411,16 @@ export const StudentExamListPage = () => {
                     </div>
                   </div>
 
+                  <div className="rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800">
+                    {(exam.maxAttempts || 1) > 1 ? "Được thi nhiều lần" : "Thi một lần"} · Đã thi {exam.attemptCount || 0}/{exam.maxAttempts || 1} lần
+                    {typeof exam.remainingAttempts === "number" && ` · Còn ${exam.remainingAttempts} lượt`}
+                  </div>
+                  <div className="text-xs text-slate-600 space-y-1">
+                    {exam.startTime && <p>Mở đề: {new Date(exam.startTime).toLocaleString('vi-VN')}</p>}
+                    {exam.endTime && <p>Đóng đề: {new Date(exam.endTime).toLocaleString('vi-VN')}</p>}
+                    <p className="font-semibold">{exam.availability === 'upcoming' ? 'Chưa mở đề' :
+                      exam.availability === 'closed' ? 'Đã đóng đề' : 'Đang mở đề'}</p>
+                  </div>
                   {hasSubmitted && (
                     <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-semibold text-emerald-800">
                       <span className="flex items-center gap-1.5">
@@ -400,43 +437,29 @@ export const StudentExamListPage = () => {
                 </div>
 
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-end">
-                  {hasSubmitted ? (
+                  {hasSubmitted || (exam.availability && exam.availability !== 'open') ? (
                     <div className="flex gap-2 w-full">
-                      <button
+                      {exam.attemptCount > 0 || hasSubmitted ? <button
                         type="button"
                         onClick={() => navigate(`/student/exams/${exam._id}/result`)}
-                        className="flex-1 py-2.5 px-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1"
-                      >
-                        <Award className="w-3.5 h-3.5" />
-                        <span>Xem chi tiết</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleViewResult(exam._id)}
                         className="flex-1 py-2.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>Xem kết quả & Đáp án</span>
-                      </button>
+                        <span>Lịch sử bài làm</span>
+                      </button> : <span className="text-xs text-slate-500">Chưa có bài làm</span>}
                     </div>
                   ) : (
                     <div className="flex gap-2 w-full">
                       <button
                         type="button"
                         onClick={() => navigate(`/student/exams/${exam._id}/take`)}
-                        className="flex-1 py-2.5 px-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                        <span>Phòng thi</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStartExam(exam._id)}
                         className="flex-1 py-2.5 px-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>Xem đề & Làm bài</span>
+                        <span>{exam.attemptCount > 0 ? "Thi lại" : "Làm bài"}</span>
                       </button>
+                      {exam.attemptCount > 0 && <button type="button" onClick={() => navigate(`/student/exams/${exam._id}/result`)}
+                        className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">Lịch sử bài thi</button>}
                     </div>
                   )}
                 </div>
@@ -506,7 +529,29 @@ export const StudentExamListPage = () => {
 
                         {/* Danh sách các lựa chọn trắc nghiệm */}
                         <div className="space-y-2.5 pt-2">
-                          {currentQ.options?.map((opt, oIdx) => {
+                          <ExamQuestion
+                            question={currentQ}
+                            questionIndex={activeQuestionIndex}
+                            totalQuestions={activeExam.questions?.length || 0}
+                            selectedOption={
+                              typeof selectedChoice === 'number'
+                                ? selectedChoice
+                                : null
+                            }
+                            onSelect={(oIdx) =>
+                              handleSelectOption(activeQuestionIndex, oIdx)
+                            }
+                            answer={
+                              selectedChoice && typeof selectedChoice === 'object'
+                                ? selectedChoice
+                                : {}
+                            }
+                            onAnswerChange={(val) =>
+                              handleSelectOption(activeQuestionIndex, val)
+                            }
+                          />
+                          {/* eslint-disable-next-line no-constant-binary-expression */}
+                          {false && currentQ.options?.map((opt, oIdx) => {
                             const isSelected = selectedChoice === oIdx
                             return (
                               <label

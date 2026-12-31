@@ -29,7 +29,7 @@ const buildXlsx = async (rows) => {
 const row = (chapter, difficulty, content, options, answer, explanation = "") => {
   const opts = [...options];
   while (opts.length < 6) opts.push("");
-  return [chapter, difficulty, content, ...opts, answer, explanation];
+  return ["single_choice", 1, chapter, difficulty, content, ...opts, answer, explanation];
 };
 
 describe("Question Import - validateQuestionRow (unit)", () => {

@@ -17,6 +17,11 @@ const SUPPORTED_SEMESTERS = Object.freeze(["HK1", "HK2", "CaNam"]);
 
 const gradeRecordSchema = new mongoose.Schema(
   {
+    sourceExam: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Exam",
+      default: null,
+    },
     student: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

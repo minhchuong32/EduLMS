@@ -308,11 +308,12 @@ describe("Exam Service - Submit and Security Tests", () => {
         .mockResolvedValue({ studentClass: { _id: dummyClassId } });
 
       // Giả lập đã có attempt trước đó
-      jest.spyOn(ExamAttempt, "findOne").mockResolvedValue({
+      jest.spyOn(ExamAttempt, "countDocuments").mockResolvedValue(1);
+      jest.spyOn(ExamAttempt, "findOne").mockReturnValue(createMockQuery({
         _id: new mongoose.Types.ObjectId(),
         score: 10,
         status: "completed",
-      });
+      }));
 
       await expect(
         examService.submitExam(
@@ -331,7 +332,8 @@ describe("Exam Service - Submit and Security Tests", () => {
       jest
         .spyOn(lessonPermission, "getStudentEnrolledClass")
         .mockResolvedValue({ studentClass: { _id: dummyClassId } });
-      jest.spyOn(ExamAttempt, "findOne").mockResolvedValue(null);
+      jest.spyOn(ExamAttempt, "countDocuments").mockResolvedValue(0);
+      jest.spyOn(ExamAttempt, "findOne").mockReturnValue(createMockQuery(null));
       jest.spyOn(Question, "find").mockResolvedValue([mockQuestion]);
 
       // Mock ExamAttempt save & findById populate
@@ -424,12 +426,13 @@ describe("Exam Service - Submit and Security Tests", () => {
   describe("getExamById with submission status", () => {
     it("gắn cờ hasSubmitted = true và attemptId nếu học sinh đã nộp bài", async () => {
       jest.spyOn(Exam, "findOne").mockReturnValue(createMockQuery(mockExam));
-      jest.spyOn(ExamAttempt, "findOne").mockResolvedValue({
+      jest.spyOn(ExamAttempt, "countDocuments").mockResolvedValue(1);
+      jest.spyOn(ExamAttempt, "findOne").mockReturnValue(createMockQuery({
         _id: new mongoose.Types.ObjectId(),
         score: 10,
         scoreWeight: 10,
         status: "completed",
-      });
+      }));
 
       const exam = await examService.getExamById(dummyExamId.toString(), {
         userId: dummyStudentId,
@@ -443,7 +446,8 @@ describe("Exam Service - Submit and Security Tests", () => {
 
     it("gắn cờ hasSubmitted = false nếu học sinh chưa nộp bài", async () => {
       jest.spyOn(Exam, "findOne").mockReturnValue(createMockQuery(mockExam));
-      jest.spyOn(ExamAttempt, "findOne").mockResolvedValue(null);
+      jest.spyOn(ExamAttempt, "countDocuments").mockResolvedValue(0);
+      jest.spyOn(ExamAttempt, "findOne").mockReturnValue(createMockQuery(null));
 
       const exam = await examService.getExamById(dummyExamId.toString(), {
         userId: dummyStudentId,

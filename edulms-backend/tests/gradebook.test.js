@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const GradeRecord = require("../src/models/GradeRecord");
 const TeachingAssignment = require("../src/models/TeachingAssignment");
+const ClassModel = require("../src/models/Class");
 const User = require("../src/models/User");
 const {
   calculateSubjectGPA,
@@ -318,6 +319,10 @@ describe("GradeRecord Permission Middleware & Controller API Tests", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
     resetGradeWeightConfig();
+    jest.spyOn(TeachingAssignment, "findById").mockReturnValue(createMockQuery(mockTeachingAssignment));
+    jest.spyOn(ClassModel, "findById").mockReturnValue(createMockQuery({
+      _id: class10A1Id, grade: { level: 10 },
+    }));
   });
 
   it("canManageGradeRecord: cho phép giáo viên phụ trách TeachingAssignment nhập điểm và chặn (403) giáo viên không phụ trách hoặc học sinh", async () => {

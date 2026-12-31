@@ -8,6 +8,7 @@ import examApi from '@/api/examApi'
 vi.mock('@/api/examApi', () => ({
   default: {
     getExamResult: vi.fn(),
+    getMyAttempts: vi.fn().mockResolvedValue({ data: { data: [] } }),
   },
 }))
 

@@ -7,6 +7,11 @@ const GradeRecord = require("../src/models/GradeRecord");
 const notificationController = require("../src/controllers/notification.controller");
 const assignmentService = require("../src/services/assignment.service");
 const submissionService = require("../src/services/submission.service");
+jest.mock("../src/services/gradeLock.service", () => ({
+  checkGradeLocked: jest.fn().mockResolvedValue({ locked: false, lock: null }),
+  getLockContext: jest.fn().mockResolvedValue({}),
+}));
+
 const gradebookService = require("../src/services/gradebook.service");
 const { protect, authorize } = require("../src/middlewares");
 const { generateAccessToken } = require("../src/utils/jwt");

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -66,6 +66,9 @@ export default function ExamTakingPage() {
   const [showConfirm, setShowConfirm] = useState(false)
   const [result, setResult] = useState(null) // kết quả sau khi nộp
   const [retryCount, setRetryCount] = useState(0)
+  const [, setTabSwitchCount] = useState(0)
+  const tabSwitchRef = useRef(Number(localStorage.getItem(`exam_tab_switches_${examId}`)) || 0)
+  const [antiCheatWarning, setAntiCheatWarning] = useState('')
 
   const handleRetry = useCallback(() => {
     setLoading(true)
@@ -80,7 +83,7 @@ export default function ExamTakingPage() {
   }, [])
 
   const { timeLeft, answers, selectAnswer, handleSubmit, isSubmitting, submitError } =
-    useExamSession(examId, exam, handleSubmitDone)
+    useExamSession(examId, exam, handleSubmitDone, tabSwitchRef)
 
   // Fetch đề kiểm tra
   useEffect(() => {
@@ -98,7 +101,7 @@ export default function ExamTakingPage() {
         }
         // Nếu đã nộp trước đó, load kết quả luôn
         if (data?.hasSubmitted && data?.attempt) {
-          setResult(data.attempt)
+          navigate('/student/exams/' + examId + '/result', { replace: true })
         }
         setExam(data)
       })
@@ -113,10 +116,31 @@ export default function ExamTakingPage() {
     return () => {
       isMounted = false
     }
-  }, [examId, retryCount])
+  }, [examId, retryCount, navigate])
 
-  const questions = exam?.questions ?? []
+  const questions = exam?.questions ?? exam?.questionIds ?? []
   const currentQuestion = questions[currentIndex] ?? null
+
+  // Giám sát chuyển tab (chống gian lận) khi cấu hình đề bật enableTabSwitchWarning
+  useEffect(() => {
+    if (!exam?.antiCheat?.enableTabSwitchWarning || result) return
+    const maxAllowed = exam.antiCheat.maxTabSwitches ?? 3
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        const next = ++tabSwitchRef.current
+        localStorage.setItem(`exam_tab_switches_${examId}`, String(next))
+        setTabSwitchCount(next)
+        setAntiCheatWarning(`Cảnh báo: Bạn đã rời khỏi màn hình thi ${next}/${maxAllowed} lần.`)
+        if (exam.antiCheat.autoSubmitOnViolation && next >= maxAllowed) handleSubmit()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [exam, examId, result, handleSubmit])
   const durationSec = (exam?.duration ?? 60) * 60
 
   // Nộp bài — khi đã xác nhận
@@ -225,6 +249,7 @@ export default function ExamTakingPage() {
             <h1 className="text-base font-bold text-gray-800 truncate">{exam?.title}</h1>
           </div>
           <ExamCountdown timeLeft={timeLeft} duration={durationSec} />
+          {antiCheatWarning && <p role="alert" className="bg-amber-50 text-amber-800 p-3 rounded-lg">{antiCheatWarning}</p>}
         </header>
 
         {/* Nội dung */}
@@ -239,6 +264,16 @@ export default function ExamTakingPage() {
                 selectedOption={
                   currentQuestion ? (answers[currentQuestion._id] ?? null) : null
                 }
+                answer={
+                  currentQuestion &&
+                  answers[currentQuestion._id] &&
+                  typeof answers[currentQuestion._id] === 'object'
+                    ? answers[currentQuestion._id]
+                    : {}
+                }
+                onAnswerChange={(val) => {
+                  if (currentQuestion) selectAnswer(currentQuestion._id, val)
+                }}
                 onSelect={(optIdx) => {
                   if (currentQuestion) selectAnswer(currentQuestion._id, optIdx)
                 }}
