@@ -16,6 +16,27 @@ import {
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E', 'F']
 
+function formatTypedAnswer(type, value = {}, question = {}, correct = false) {
+  const v = value || {}
+  if (type === 'multiple_choice') {
+    const indices = correct ? v.correctIndices : v.selectedOptions
+    return (indices || []).map(i => question?.options?.[i] ?? OPTION_LABELS[i] ?? i + 1).join(', ') || 'Chưa trả lời'
+  }
+  if (type === 'true_false') {
+    const statements = question?.trueFalseStatements || []
+    if (statements.length) return statements.map((s, i) =>
+      `${s.text} · ${(correct ? s.isTrue : v.trueFalseAnswers?.[i]) === true ? 'Đúng' : (correct ? s.isTrue : v.trueFalseAnswers?.[i]) === false ? 'Sai' : 'Chưa trả lời'}`
+    ).join(' ; ')
+    const answer = correct ? v.trueFalseAnswer : v.trueFalseAnswer
+    return typeof answer === 'boolean' ? (answer ? 'Đúng' : 'Sai') : 'Chưa trả lời'
+  }
+  if (type === 'short_answer') return (correct ? v.shortAnswers?.join(' | ') : v.textAnswer) || 'Chưa trả lời'
+  if (type === 'essay') return (correct ? v.sampleAnswer : v.textAnswer) || 'Chưa có'
+  if (type === 'matching') return (correct ? v.matchingPairs : v.matchingAnswers)?.map(p => `${p.left} → ${p.right}`).join(' ; ') || 'Chưa trả lời'
+  if (type === 'ordering') return (correct ? v.orderingItems : v.orderingAnswers)?.join(' → ') || 'Chưa trả lời'
+  return ''
+}
+
 /**
  * Format số giây thành định dạng đọc được (ví dụ: "15 phút 30 giây")
  */
@@ -45,7 +66,11 @@ function normalizeQuestions(attempt, exam) {
       const correctIndex = ans.correctIndex ?? q?.correctIndex ?? examQ?.correctIndex ?? null
       const selectedOption = ans.selectedOption ?? null
       const isCorrect = Boolean(ans.isCorrect)
-      const isUnanswered = selectedOption === null || selectedOption === undefined
+      const type = q?.type || 'single_choice'
+      const isUnanswered = type === 'single_choice' ? selectedOption == null :
+        !(ans.selectedOptions?.length || ans.trueFalseAnswers?.some(v => typeof v === 'boolean') ||
+          typeof ans.trueFalseAnswer === 'boolean' || ans.textAnswer?.trim() ||
+          ans.matchingAnswers?.length || ans.orderingAnswers?.length)
       const explanation = q?.explanation || examQ?.explanation || ans.explanation || ''
       const chapter = q?.chapter || examQ?.chapter || ''
 
@@ -60,6 +85,9 @@ function normalizeQuestions(attempt, exam) {
         isUnanswered,
         explanation,
         chapter,
+        type,
+        question: q,
+        answer: ans,
       }
     })
   }
@@ -391,7 +419,12 @@ export default function ExamResultReview({
             let statusText = 'Chưa làm'
             let StatusIcon = HelpCircle
 
-            if (item.isCorrect) {
+            if (item.answer?.isGraded === false && !item.isUnanswered) {
+              badgeColor = 'bg-amber-50 text-amber-700 border-amber-300'
+              borderColor = 'border-amber-300'
+              statusText = 'Chờ chấm'
+              StatusIcon = Clock
+            } else if (item.isCorrect) {
               badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-300'
               borderColor = 'border-emerald-300'
               statusText = 'Đúng'
@@ -454,7 +487,15 @@ export default function ExamResultReview({
                     </div>
 
                     {/* Danh sách các phương án lựa chọn */}
-                    <div className="flex flex-col gap-2.5">
+                    {item.type !== 'single_choice' && (
+                      <div className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+                        <p><strong>Bạn trả lời </strong>{formatTypedAnswer(item.type, item.answer, item.question)}</p>
+                        {item.answer?.isGraded === false
+                          ? <p>Đang chờ giáo viên chấm.</p>
+                          : <p><strong>Đáp án </strong>{formatTypedAnswer(item.type, item.question, item.question, true)}</p>}
+                      </div>
+                    )}
+                    {item.type === 'single_choice' && <div className="flex flex-col gap-2.5">
                       {item.options.map((opt, optIdx) => {
                         const optText =
                           typeof opt === 'string'
@@ -523,7 +564,7 @@ export default function ExamResultReview({
                           </div>
                         )
                       })}
-                    </div>
+                    </div>}
 
                     {/* Lời giải chi tiết (chỉ hiển thị khi có dữ liệu) */}
                     {item.explanation && (

@@ -44,7 +44,7 @@ function clearSession(examId) {
  * @param {Object}   exam         Dữ liệu đề (questions, duration, startAt/endAt)
  * @param {Function} onSubmitDone (result) => void  — callback khi nộp xong
  */
-export default function useExamSession(examId, exam, onSubmitDone) {
+export default function useExamSession(examId, exam, onSubmitDone, tabSwitchRef) {
   const [serverOffset, setServerOffset] = useState(0)
   const [startedAt, setStartedAt] = useState(() => {
     const saved = loadSession(examId)
@@ -129,7 +129,7 @@ export default function useExamSession(examId, exam, onSubmitDone) {
     const answersArray = Object.entries(answers).map(
       ([questionId, selectedOption]) => ({
         questionId,
-        selectedOption,
+        ...(typeof selectedOption === "object" && selectedOption !== null ? selectedOption : { selectedOption }),
       })
     )
 
@@ -137,9 +137,11 @@ export default function useExamSession(examId, exam, onSubmitDone) {
       const res = await examApi.submitExam(examId, {
         answers: answersArray,
         durationSpent,
+        tabSwitchCount: tabSwitchRef?.current || 0,
         startedAt: startedAt ? new Date(startedAt).toISOString() : undefined,
       })
       clearSession(examId)
+      localStorage.removeItem(`exam_tab_switches_${examId}`)
       if (onSubmitDone) onSubmitDone(res?.data?.data ?? res?.data)
     } catch (err) {
       const msg =
@@ -148,7 +150,7 @@ export default function useExamSession(examId, exam, onSubmitDone) {
     } finally {
       setIsSubmitting(false)
     }
-  }, [answers, examId, isSubmitting, onSubmitDone, startedAt, serverOffset])
+  }, [answers, examId, isSubmitting, onSubmitDone, startedAt, serverOffset, tabSwitchRef])
 
   // Cập nhật submitRef trong effect để dùng trong auto-submit
   useEffect(() => {
@@ -164,7 +166,8 @@ export default function useExamSession(examId, exam, onSubmitDone) {
     const updateTimer = () => {
       const serverNow = Date.now() + serverOffset
       const elapsed = Math.floor((serverNow - startedAt) / 1000)
-      const remaining = Math.max(0, durationSec - elapsed)
+      const untilClose = exam.endTime ? Math.ceil((new Date(exam.endTime).getTime() - serverNow) / 1000) : Infinity
+      const remaining = Math.max(0, Math.min(durationSec - elapsed, untilClose))
       setTimeLeft(remaining)
 
       if (remaining <= 0 && !hasAutoSubmitted.current) {

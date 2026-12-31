@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ArrowLeft } from 'lucide-react'
 import examApi from '../../../api/examApi'
 import ExamResultReview from './ExamResultReview'
@@ -7,11 +7,24 @@ import ExamResultReview from './ExamResultReview'
 export default function ExamResultReviewPage() {
   const { examId } = useParams()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const selectedAttempt = params.get('attemptId')
+  const [attempts, setAttempts] = useState([])
 
   const [attempt, setAttempt] = useState(null)
   const [exam, setExam] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [reason, setReason] = useState('')
+  const [appealMessage, setAppealMessage] = useState('')
+  const submitAppeal = async e => {
+    e.preventDefault()
+    try {
+      await examApi.requestAppeal(examId, attempt._id, reason)
+      setAttempt(prev => ({ ...prev, appeal: { status: 'pending', reason } }))
+      setAppealMessage('Đã gửi yêu cầu phúc khảo.')
+    } catch (err) { setAppealMessage(err.message || 'Không gửi được yêu cầu.') }
+  }
 
   useEffect(() => {
     if (!examId) return
@@ -20,7 +33,7 @@ export default function ExamResultReviewPage() {
     const fetchResult = async () => {
       try {
         // Gọi song song hoặc lấy kết quả bài làm chi tiết
-        const res = await examApi.getExamResult(examId)
+        const res = await examApi.getExamResult(examId, selectedAttempt ? { attemptId: selectedAttempt } : undefined)
         if (!isMounted) return
 
         const attemptData = res?.data?.data || res?.data
@@ -46,6 +59,12 @@ export default function ExamResultReviewPage() {
     return () => {
       isMounted = false
     }
+  }, [examId, selectedAttempt])
+
+  useEffect(() => {
+    let active = true
+    examApi.getMyAttempts(examId).then(r => { if (active) setAttempts(r.data || []) }).catch(() => {})
+    return () => { active = false }
   }, [examId])
 
   if (loading) {
@@ -80,11 +99,30 @@ export default function ExamResultReviewPage() {
   }
 
   return (
+    <>
     <ExamResultReview
       attempt={attempt}
       exam={exam}
       onBack={() => navigate('/student/exams')}
       backButtonLabel="Quay lại lớp học"
     />
+    <section className="max-w-4xl mx-auto p-4 space-y-3">
+      {attempts.length > 1 && <label className="block">Lượt thi
+        <select className="border rounded p-2 ml-2" value={attempt?._id || ''}
+          onChange={e => navigate(`/student/exams/${examId}/result?attemptId=${e.target.value}`)}>
+          {attempts.map((a, i) => <option key={a._id} value={a._id}>Lượt {attempts.length - i} · {a.score}/{a.scoreWeight}</option>)}
+        </select>
+      </label>}
+      {attempt?.status === 'completed' && (!attempt.appeal?.status || attempt.appeal.status === 'none') && (
+        <form onSubmit={submitAppeal} className="space-y-2">
+          <textarea required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)}
+            placeholder="Lý do đề nghị phúc khảo" className="border rounded p-3 w-full" />
+          <button className="bg-blue-600 text-white rounded px-4 py-2">Gửi phúc khảo</button>
+        </form>
+      )}
+      {attempt?.appeal?.status && attempt.appeal.status !== 'none' && <p>Phúc khảo: {attempt.appeal.status} · {attempt.appeal.response}</p>}
+      {appealMessage && <p role="status">{appealMessage}</p>}
+    </section>
+    </>
   )
 }

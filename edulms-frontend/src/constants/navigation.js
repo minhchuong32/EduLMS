@@ -1,4 +1,4 @@
-import {
+﻿import {
   LayoutDashboard,
   Users,
   FileSpreadsheet,
@@ -71,6 +71,16 @@ export const ROLE_NAVIGATION_MENU = {
       label: 'Thông báo',
       path: '/admin/announcements',
       icon: Megaphone,
+    },
+    {
+      label: 'Khóa nhập điểm',
+      path: '/admin/grade-locks',
+      icon: BarChart3,
+    },
+    {
+      label: 'Chấm thi và phúc khảo',
+      path: '/admin/exam-review',
+      icon: ClipboardList,
     },
   ],
   [ROLES.TEACHER]: [
@@ -181,3 +191,4 @@ export const getNavigationByRole = (role) => {
 }
 
 export default ROLE_NAVIGATION_MENU
+

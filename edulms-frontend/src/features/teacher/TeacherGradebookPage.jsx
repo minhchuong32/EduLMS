@@ -17,6 +17,7 @@ import {
 import { useAuth } from '@/context/useAuth'
 import academicApi from '@/api/academicApi'
 import gradebookApi from '@/api/gradebookApi'
+import gradeLockApi from '@/api/gradeLockApi'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import {
   DEFAULT_GRADE_WEIGHTS,
@@ -70,6 +71,28 @@ export const TeacherGradebookPage = () => {
     useState('')
   const [selectedSemester, setSelectedSemester] = useState('HK1')
   const [loadingAssignments, setLoadingAssignments] = useState(true)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const [gradeLocks, setGradeLocks] = useState({})
+  const [lockStatusError, setLockStatusError] = useState(false)
+
+  useEffect(() => {
+    if (!selectedTeachingAssignmentId) return
+    let active = true
+    const refresh = () => gradeLockApi
+      .getEffectiveLocks({ teachingAssignment: selectedTeachingAssignmentId, semester: selectedSemester })
+      .then((res) => {
+        if (active) {
+          setGradeLocks(res?.data?.data || {})
+          setLockStatusError(false)
+        }
+      })
+      .catch(() => { if (active) setLockStatusError(true) })
+    setGradeLocks({})
+    refresh()
+    const timer = setInterval(refresh, 30000)
+    return () => { active = false; clearInterval(timer) }
+  }, [selectedTeachingAssignmentId, selectedSemester, reloadKey])
 
   // 2. Danh sách học sinh của lớp & Dữ liệu sổ điểm
   const [students, setStudents] = useState([])
@@ -93,7 +116,6 @@ export const TeacherGradebookPage = () => {
   const [performanceFilter, setPerformanceFilter] = useState('ALL')
 
   // Trigger tải lại
-  const [reloadKey, setReloadKey] = useState(0)
 
   // Phân công đang chọn hiện tại
   const currentTeachingAssignment = useMemo(() => {
@@ -690,7 +712,7 @@ export const TeacherGradebookPage = () => {
             type="button"
             data-testid="bulk-save-grades-btn"
             onClick={handleBulkSave}
-            disabled={savingBulk}
+            disabled={savingBulk || lockStatusError || dirtyCells.some((cell) => gradeLocks[cell.gradeType]?.locked)}
             className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-xs transition-colors"
           >
             {savingBulk ? (
@@ -738,6 +760,19 @@ export const TeacherGradebookPage = () => {
         </div>
       )}
 
+      {lockStatusError && (
+        <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+          Chưa tải được trạng thái khóa. Vui lòng tải lại trước khi nhập điểm.
+        </div>
+      )}
+      {Object.entries(gradeLocks).some(([, value]) => value.locked) && (
+        <div role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Đang khóa nhập điểm đối với{' '}
+          {GRADE_COLUMN_DEFINITIONS.filter((col) => gradeLocks[col.key]?.locked)
+            .map((col) => col.label).join(', ')}.
+          {' '}{Object.values(gradeLocks).find((value) => value.locked && value.note)?.note || ''}
+        </div>
+      )}
       {/* 3. Bộ chọn Lớp - Môn học (TeachingAssignment) & Học kỳ */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1093,6 +1128,8 @@ export const TeacherGradebookPage = () => {
                               >
                                 <input
                                   type="text"
+                                  disabled={lockStatusError || Boolean(gradeLocks[col.key]?.locked)}
+                                  title={gradeLocks[col.key]?.locked ? gradeLocks[col.key].note || 'Loại điểm đã khóa' : undefined}
                                   inputMode="decimal"
                                   data-testid={`grade-input-${stId}-${col.key}`}
                                   aria-label={`${col.label} của ${student.fullName}`}
@@ -1164,6 +1201,8 @@ export const TeacherGradebookPage = () => {
                               disabled={
                                 savingRowId === stId ||
                                 savingBulk ||
+                                lockStatusError ||
+                                dirtyCells.some((cell) => cell.studentId === stId && gradeLocks[cell.gradeType]?.locked) ||
                                 (rowDirtyCount === 0 && !rowHasInvalid)
                               }
                               className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
