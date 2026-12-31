@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const GradeRecord = require("../models/GradeRecord");
+const { checkGradeLocked, getLockContext } = require("./gradeLock.service");
 const TeachingAssignment = require("../models/TeachingAssignment");
 const User = require("../models/User");
 const Class = require("../models/Class");
@@ -22,6 +23,16 @@ const createAppError = (message, statusCode = 400) => {
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
+};
+
+const assertGradeOpen = async (semester, gradeType, context) => {
+  const { locked, lock } = await checkGradeLocked(semester, gradeType, context);
+  if (locked) {
+    throw createAppError(
+      `Sổ điểm đã bị Admin khóa nhập điểm${lock?.note ? ` (${lock.note})` : ""}`,
+      403
+    );
+  }
 };
 
 /**
@@ -493,6 +504,8 @@ const verifyStudentForTeachingAssignment = async (studentId, teachingAssignment)
  * Nhập mới một bản ghi điểm (GradeRecord)
  */
 const createGradeRecord = async (data = {}, context = {}) => {
+  const lockContext = await getLockContext(data.teachingAssignment);
+  await assertGradeOpen(data.semester || "HK1", String(data.gradeType || "regular").trim().toLowerCase(), lockContext);
   const { user, targetTeachingAssignment } = context;
 
   const {
@@ -614,6 +627,9 @@ const updateGradeRecord = async (id, data = {}, context = {}) => {
   );
 
   const { value, gradeType, weight, semester, note } = data;
+  const lockContext = await getLockContext(recordDoc.teachingAssignment);
+  await assertGradeOpen(recordDoc.semester, recordDoc.gradeType, lockContext);
+  await assertGradeOpen(semester || recordDoc.semester, String(gradeType || recordDoc.gradeType).trim().toLowerCase(), lockContext);
 
   if (value !== undefined) {
     recordDoc.value = validateGradeValue(value);
@@ -716,6 +732,7 @@ const deleteGradeRecord = async (id, context = {}) => {
     }
   }
 
+  await assertGradeOpen(recordDoc.semester, recordDoc.gradeType, await getLockContext(recordDoc.teachingAssignment));
   await verifyTeacherAssignmentOwnership(
     recordDoc.teachingAssignment,
     user,
@@ -758,6 +775,18 @@ const bulkUpsertGradeRecords = async (payload = {}, context = {}) => {
     user,
     targetTeachingAssignment
   );
+  const lockContext = await getLockContext(taDoc);
+  const checked = new Set();
+  for (const item of records) {
+    if (!item || typeof item !== "object") continue;
+    const semester = String(item.semester || rootSemester).trim();
+    const type = String(item.gradeType || "").trim().toLowerCase();
+    const key = `${semester}:${type}`;
+    if (!checked.has(key)) {
+      await assertGradeOpen(semester, type, lockContext);
+      checked.add(key);
+    }
+  }
 
   const actorId = user?.userId || user?._id || user?.id || null;
   const savedRecords = [];

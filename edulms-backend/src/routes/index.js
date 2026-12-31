@@ -226,6 +226,10 @@ const gradebookRoutes = require("./gradebook.routes");
 router.use("/gradebook", gradebookRoutes);
 router.use("/grade-records", gradebookRoutes);
 
+// Quản lý khóa nhập điểm do Admin cấu hình
+const gradeLockRoutes = require("./gradeLock.routes");
+router.use("/grade-locks", gradeLockRoutes);
+
 // Quản lý Cổng thông tin Phụ huynh & Liên kết Phụ huynh - Học sinh (childrenRefs)
 const parentRoutes = require("./parent.routes");
 const parentController = require("../controllers/parent.controller");

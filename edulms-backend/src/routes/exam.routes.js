@@ -6,11 +6,38 @@ const {
   canViewExamDetail,
 } = require("../middlewares");
 const examController = require("../controllers/exam.controller");
+const gradeLockController = require("../controllers/gradeLock.controller");
 
 const router = express.Router();
+const { authorize } = require("../middlewares");
+const review = require("../services/examReview.service");
+const { successResponse } = require("../utils/apiResponse");
+const respond = fn => async (req, res, next) => {
+  try { return successResponse(res, await fn(req)); } catch (error) { next(error); }
+};
 
 // Tất cả các route quản lý và xem đề kiểm tra đều yêu cầu đăng nhập
 router.use(protect);
+
+router.get("/review-policy", authorize("admin", "teacher", "student"), respond(() => review.getPolicy()));
+router.put("/review-policy", authorize("admin"), respond(req => review.savePolicy(req.body)));
+router.get("/review-appeals", authorize("admin"), respond(() =>
+  require("../models/ExamAttempt").find({ "appeal.status": { $in: ["pending", "reviewing"] }, isDeleted: false })
+    .populate("student", "fullName").populate("exam", "title").sort({ "appeal.requestedAt": 1 })));
+router.get("/:id/attempts/:attemptId", canModifyExam, respond(async req => {
+  const result = await review.detail(req.params.id, req.params.attemptId);
+  if (!result) throw Object.assign(new Error("Không tìm thấy lượt thi."), { statusCode: 404 });
+  return result;
+}));
+router.put("/:id/attempts/:attemptId/grade", canModifyExam, respond(req =>
+  review.grade(req.params.id, req.params.attemptId, req.body, req.user)));
+router.post("/:id/attempts/:attemptId/appeal", authorize("student"), canViewExamDetail, respond(req =>
+  review.requestAppeal(req.params.id, req.params.attemptId, req.body.reason, req.user)));
+router.get("/:id/my-attempts", authorize("student"), canViewExamDetail, respond(req =>
+  require("../models/ExamAttempt").find({ exam: req.params.id, student: req.user.userId, isDeleted: false })
+    .select("score scoreWeight status submittedAt appeal").sort({ submittedAt: -1 })));
+router.put("/:id/attempts/:attemptId/appeal", canModifyExam, respond(req =>
+  review.resolveAppeal(req.params.id, req.params.attemptId, req.body, req.user)));
 
 /**
  * @openapi
@@ -115,6 +142,9 @@ router.get("/:id/attempt", canViewExamDetail, examController.getExamAttempt);
 
 // 5.3. Giáo viên / Quản trị viên xem toàn bộ danh sách kết quả nộp bài của học sinh
 router.get("/:id/attempts", canModifyExam, examController.getExamAttempts);
+
+// 5.4. Giáo viên / Quản trị viên đồng bộ điểm từ kết quả thi trực tuyến sang sổ điểm
+router.post("/:id/sync-grades", canModifyExam, gradeLockController.syncExamGrades);
 
 // 6. Chỉnh sửa đề kiểm tra (chỉ được sửa danh sách câu hỏi khi đề chưa phát hành)
 router.put("/:id", canModifyExam, examController.updateExam);

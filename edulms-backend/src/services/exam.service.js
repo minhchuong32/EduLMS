@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 const Exam = require("../models/Exam");
 const Question = require("../models/Question");
 const ExamAttempt = require("../models/ExamAttempt");
@@ -6,6 +6,10 @@ const TeachingAssignment = require("../models/TeachingAssignment");
 const User = require("../models/User");
 const Notification = require("../models/Notification");
 const lessonPermissionMiddleware = require("../middlewares/lessonPermission.middleware");
+const {
+  sanitizeQuestionForStudent,
+  gradeQuestionAnswer,
+} = require("./examGrading.helper");
 
 /**
  * Tạo Error có gắn statusCode HTTP
@@ -15,11 +19,26 @@ const createAppError = (message, statusCode = 400) => {
   error.statusCode = statusCode;
   return error;
 };
+const examWindow = (exam, now = Date.now()) => {
+  if (exam.startTime && now < new Date(exam.startTime).getTime()) return "upcoming";
+  if (exam.endTime && now >= new Date(exam.endTime).getTime()) return "closed";
+  return "open";
+};
+const validateWindow = (start, end) => {
+  if ((start && !Number.isFinite(new Date(start).getTime())) || (end && !Number.isFinite(new Date(end).getTime())) ||
+    (start && end && new Date(end) <= new Date(start))) throw createAppError("Thời gian mở và đóng đề không hợp lệ.");
+};
 
 /**
  * Ẩn đáp án đúng (correctIndex) và lời giải (explanation) đối với Học sinh
  * Đảm bảo chỉ giáo viên / admin mới có thể xem đáp án đúng.
  */
+const validateMaxAttempts = (value) => {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > 20) throw createAppError("Số lần làm bài phải từ 1 đến 20.");
+  return n;
+};
+
 const formatExamForUser = (examDoc, userRole) => {
   if (!examDoc) return null;
 
@@ -29,23 +48,8 @@ const formatExamForUser = (examDoc, userRole) => {
   // Nếu là học sinh, loại bỏ hoàn toàn correctIndex và explanation khỏi từng câu hỏi
   if (userRole === "student") {
     if (Array.isArray(rawExam.questionIds)) {
-      rawExam.questionIds = rawExam.questionIds.map((q) => {
-        if (!q || typeof q !== "object") return q;
-        const sanitized = { ...q };
-        delete sanitized.correctIndex;
-        delete sanitized.explanation;
-        return sanitized;
-      });
-    }
-
-    if (Array.isArray(rawExam.questions)) {
-      rawExam.questions = rawExam.questions.map((q) => {
-        if (!q || typeof q !== "object") return q;
-        const sanitized = { ...q };
-        delete sanitized.correctIndex;
-        delete sanitized.explanation;
-        return sanitized;
-      });
+      rawExam.questionIds = rawExam.questionIds.map(q => q && typeof q === "object" && q.content !== undefined ? sanitizeQuestionForStudent(q) : q);
+      rawExam.questions = rawExam.questionIds;
     }
   }
 
@@ -172,6 +176,7 @@ const sampleRandomQuestions = async (subjectId, config = {}) => {
  * Tạo đề kiểm tra thủ công (Giáo viên tự chọn câu hỏi từ ngân hàng)
  */
 const createManualExam = async (data = {}, context = {}) => {
+  validateWindow(data.startTime, data.endTime);
   const {
     teachingAssignment,
     title,
@@ -179,6 +184,7 @@ const createManualExam = async (data = {}, context = {}) => {
     duration,
     questionIds = [],
     scoreWeight = 10,
+    maxAttempts = 1,
     startTime = null,
     endTime = null,
   } = data;
@@ -258,6 +264,10 @@ const createManualExam = async (data = {}, context = {}) => {
     duration: durationNum,
     questionIds: uniqueQuestionIds,
     scoreWeight: Number(scoreWeight) || 10,
+    maxAttempts: validateMaxAttempts(maxAttempts),
+    antiCheat: data.antiCheat || {},
+    shuffleQuestions: Boolean(data.shuffleQuestions),
+    shuffleOptions: Boolean(data.shuffleOptions),
     teacher: user.userId,
     status: "draft",
     isPublished: false,
@@ -324,12 +334,14 @@ const previewRandomQuestions = async (data = {}, context = {}) => {
  * Tạo đề kiểm tra ngẫu nhiên theo tiêu chí (số lượng, chương, độ khó)
  */
 const createRandomExam = async (data = {}, context = {}) => {
+  validateWindow(data.startTime, data.endTime);
   const {
     teachingAssignment,
     title,
     description = "",
     duration,
     scoreWeight = 10,
+    maxAttempts = 1,
     startTime = null,
     endTime = null,
     totalQuestions,
@@ -383,6 +395,10 @@ const createRandomExam = async (data = {}, context = {}) => {
     duration: durationNum,
     questionIds: selectedQuestionIds,
     scoreWeight: Number(scoreWeight) || 10,
+    maxAttempts: validateMaxAttempts(maxAttempts),
+    antiCheat: data.antiCheat || {},
+    shuffleQuestions: Boolean(data.shuffleQuestions),
+    shuffleOptions: Boolean(data.shuffleOptions),
     teacher: user.userId,
     status: "draft",
     isPublished: false,
@@ -472,9 +488,21 @@ const getExams = async (queryParams = {}, user = {}) => {
   ]);
 
   // Format bảo mật đáp án cho học sinh
-  const formattedExams = exams.map((exam) =>
-    formatExamForUser(exam, user.role)
-  );
+  const counts = user.role === "student" ? await ExamAttempt.aggregate([
+    { $match: { student: new mongoose.Types.ObjectId(user.userId), exam: { $in: exams.map(e => e._id) }, isDeleted: false } },
+    { $group: { _id: "$exam", count: { $sum: 1 } } }
+  ]) : [];
+  const countMap = new Map(counts.map(c => [String(c._id), c.count]));
+  const formattedExams = exams.map(exam => {
+    const formatted = formatExamForUser(exam, user.role);
+    if (user.role === "student") {
+      formatted.availability = examWindow(exam);
+      formatted.attemptCount = countMap.get(String(exam._id)) || 0;
+      formatted.remainingAttempts = Math.max(0, (exam.maxAttempts || 1) - formatted.attemptCount);
+      formatted.hasSubmitted = formatted.remainingAttempts === 0;
+    }
+    return formatted;
+  });
 
   return {
     exams: formattedExams,
@@ -508,15 +536,26 @@ const getExamById = async (id, user = {}) => {
   }
 
   const formattedExam = formatExamForUser(exam, user.role);
+  if (user.role === "student" && examWindow(exam) !== "open") {
+    throw createAppError(examWindow(exam) === "upcoming" ? "Đề chưa đến giờ mở." : "Đề đã hết giờ làm bài.", 403);
+  }
 
   // Nếu người dùng là học sinh, bổ sung trạng thái đã nộp bài hay chưa (vẫn tuyệt đối không lộ correctIndex)
   if (user.role === "student" && user.userId && formattedExam) {
-    const existingAttempt = await ExamAttempt.findOne({
+    const attemptCount = await ExamAttempt.countDocuments({
       exam: id,
       student: user.userId,
       isDeleted: false,
     });
-    if (existingAttempt) {
+    const maxAttempts = exam.maxAttempts || 1;
+    const existingAttempt = await ExamAttempt.findOne({
+      exam: id,
+      student: user.userId,
+      isDeleted: false,
+    }).sort({ submittedAt: -1, _id: -1 });
+    formattedExam.attemptCount = attemptCount;
+    formattedExam.remainingAttempts = Math.max(0, maxAttempts - attemptCount);
+    if (existingAttempt && attemptCount >= maxAttempts) {
       formattedExam.hasSubmitted = true;
       formattedExam.attemptId = existingAttempt._id;
       formattedExam.attempt = {
@@ -588,10 +627,16 @@ const updateExam = async (id, updateData = {}, context = {}) => {
     exam.duration = durationNum;
   }
 
+  if (updateData.maxAttempts !== undefined) exam.maxAttempts = validateMaxAttempts(updateData.maxAttempts);
+  if (updateData.antiCheat !== undefined) exam.antiCheat = updateData.antiCheat;
+  if (updateData.shuffleQuestions !== undefined) exam.shuffleQuestions = Boolean(updateData.shuffleQuestions);
+  if (updateData.shuffleOptions !== undefined) exam.shuffleOptions = Boolean(updateData.shuffleOptions);
   if (updateData.scoreWeight !== undefined) {
     exam.scoreWeight = Number(updateData.scoreWeight) || 10;
   }
 
+  validateWindow(updateData.startTime !== undefined ? updateData.startTime : exam.startTime,
+    updateData.endTime !== undefined ? updateData.endTime : exam.endTime);
   if (updateData.startTime !== undefined) {
     exam.startTime = updateData.startTime ? new Date(updateData.startTime) : null;
   }
@@ -764,75 +809,41 @@ const gradeExamAnswers = (
   scoreWeight = 10
 ) => {
   const answerMap = new Map();
-
   if (Array.isArray(studentAnswers)) {
     for (const item of studentAnswers) {
-      if (!item) continue;
-      const qId = (item.questionId || item.question || item._id)?.toString();
-      if (qId) {
-        answerMap.set(qId, item.selectedOption);
-      }
+      if (item) answerMap.set(String(item.questionId || item.question || item._id), item);
     }
   } else if (studentAnswers && typeof studentAnswers === "object") {
-    for (const [key, value] of Object.entries(studentAnswers)) {
-      if (key) {
-        answerMap.set(key.toString(), value);
-      }
-    }
+    for (const [id, value] of Object.entries(studentAnswers)) answerMap.set(id, typeof value === "object" && value !== null ? value : { selectedOption: value });
   }
-
-  let correctCount = 0;
-  let wrongCount = 0;
-  let unansweredCount = 0;
-  const processedAnswers = [];
-
-  for (const question of questions) {
-    if (!question) continue;
-    const qId = (question._id || question.id)?.toString();
-    const rawChoice = answerMap.get(qId);
-
-    let selectedOption = null;
-    const optionsLen = Array.isArray(question.options)
-      ? question.options.length
-      : 4;
-
-    if (
-      rawChoice !== undefined &&
-      rawChoice !== null &&
-      rawChoice !== "" &&
-      !isNaN(Number(rawChoice)) &&
-      Number.isInteger(Number(rawChoice)) &&
-      Number(rawChoice) >= 0 &&
-      Number(rawChoice) < optionsLen
-    ) {
-      selectedOption = Number(rawChoice);
+  let correctCount = 0, wrongCount = 0, unansweredCount = 0, earned = 0, possible = 0;
+  const processedAnswers = questions.map(question => {
+    const id = question._id || question.id;
+    const input = answerMap.get(String(id)) || {};
+    const fields = {};
+    for (const key of ["selectedOption", "selectedOptions", "trueFalseAnswer", "trueFalseAnswers", "textAnswer", "matchingAnswers", "orderingAnswers"]) {
+      if (input[key] !== undefined) fields[key] = input[key];
     }
-
-    const isAnswered = selectedOption !== null;
-    const isCorrect = isAnswered && selectedOption === question.correctIndex;
-
-    if (!isAnswered) {
-      unansweredCount++;
-    } else if (isCorrect) {
-      correctCount++;
-    } else {
-      wrongCount++;
+    if ((!question.type || question.type === "single_choice") && fields.selectedOption != null) {
+      const n = Number(fields.selectedOption);
+      const length = Array.isArray(question.options) ? question.options.length : 4;
+      if (fields.selectedOption === "" || !Number.isInteger(n) || n < 0 || n >= length) delete fields.selectedOption;
+      else fields.selectedOption = n;
     }
-
-    processedAnswers.push({
-      question: question._id || question.id,
-      selectedOption,
-      isCorrect,
-    });
-  }
-
+    const result = gradeQuestionAnswer(question, fields);
+    if (!result.isAnswered) unansweredCount++;
+    else if (result.isCorrect) correctCount++;
+    else if (result.isGraded) wrongCount++;
+    if (result.isGraded) {
+      earned += result.earnedPoints || 0;
+      possible += result.maxPoints;
+    }
+    return { question: id, ...fields, isCorrect: result.isCorrect, isGraded: result.isGraded,
+      earnedPoints: result.earnedPoints, maxPoints: result.maxPoints };
+  });
   const totalQuestions = questions.length;
   const weight = Number(scoreWeight) > 0 ? Number(scoreWeight) : 10;
-  const rawScore =
-    totalQuestions > 0 ? (correctCount / totalQuestions) * weight : 0;
-  // Làm tròn đến 2 chữ số thập phân
-  const score = Math.round((rawScore + Number.EPSILON) * 100) / 100;
-
+  const score = possible ? Math.round(earned / possible * weight * 100) / 100 : 0;
   return {
     processedAnswers,
     score,
@@ -874,6 +885,13 @@ const submitExam = async (examId, submitData = {}, context = {}) => {
       403
     );
   }
+  const windowState = examWindow(exam);
+  const started = new Date(submitData.startedAt).getTime();
+  const end = exam.endTime && new Date(exam.endTime).getTime();
+  const closingGrace = windowState === "closed" && end && started < end && started >= (exam.startTime ? new Date(exam.startTime).getTime() : 0) && Date.now() < end + 30000;
+  if (user.role === "student" && windowState !== "open" && !closingGrace) {
+    throw createAppError(windowState === "upcoming" ? "Đề chưa đến giờ mở." : "Đề đã hết giờ làm bài.", 403);
+  }
 
   // Nếu là học sinh, kiểm tra có thuộc lớp của đề kiểm tra không
   if (user.role === "student") {
@@ -892,11 +910,14 @@ const submitExam = async (examId, submitData = {}, context = {}) => {
   }
 
   // Kiểm tra học sinh đã nộp bài này trước đó chưa (Chống nộp lại & chống ghi đè kết quả)
-  const existingAttempt = await ExamAttempt.findOne({
+  const attemptCount = await ExamAttempt.countDocuments({
     exam: exam._id,
     student: user.userId,
     isDeleted: false,
   });
+  const maxAttempts = exam.maxAttempts || 1;
+  const existingAttempt = attemptCount >= maxAttempts;
+
 
   if (existingAttempt) {
     throw createAppError(
@@ -941,6 +962,7 @@ const submitExam = async (examId, submitData = {}, context = {}) => {
   const attempt = new ExamAttempt({
     exam: exam._id,
     student: user.userId,
+    questionIds: orderedQuestions.map(q => q._id),
     answers: processedAnswers,
     score,
     scoreWeight,
@@ -949,11 +971,12 @@ const submitExam = async (examId, submitData = {}, context = {}) => {
     wrongCount,
     unansweredCount,
     durationSpent,
+    tabSwitchCount: Math.max(0, Math.floor(Number(submitData.tabSwitchCount) || 0)),
     startedAt: submitData.startedAt
       ? new Date(submitData.startedAt)
       : new Date(Date.now() - durationSpent * 1000),
     submittedAt: new Date(),
-    status: "completed",
+    status: processedAnswers.some(a => !a.isGraded) ? "pending_grading" : "completed",
   });
 
   await attempt.save();
@@ -974,7 +997,7 @@ const submitExam = async (examId, submitData = {}, context = {}) => {
     })
     .populate({
       path: "answers.question",
-      select: "content options correctIndex explanation chapter difficulty",
+      select: "content type options correctIndex correctIndices trueFalseAnswer trueFalseStatements shortAnswers sampleAnswer matchingPairs orderingItems explanation chapter difficulty",
     })
     .populate("student", "fullName email userCode");
 
@@ -1003,11 +1026,16 @@ const getExamAttempt = async (examId, query = {}, context = {}) => {
     targetStudentId = query.studentId;
   }
 
-  const attempt = await ExamAttempt.findOne({
+  const attemptFilter = {
     exam: examId,
     student: targetStudentId,
     isDeleted: false,
-  })
+  };
+  if (query.attemptId) {
+    if (!mongoose.Types.ObjectId.isValid(query.attemptId)) throw createAppError("Mã lượt thi không hợp lệ.");
+    attemptFilter._id = query.attemptId;
+  }
+  const attempt = await ExamAttempt.findOne(attemptFilter).sort({ submittedAt: -1, _id: -1 })
     .populate({
       path: "exam",
       select: "title duration scoreWeight teachingAssignment",
@@ -1022,7 +1050,7 @@ const getExamAttempt = async (examId, query = {}, context = {}) => {
     })
     .populate({
       path: "answers.question",
-      select: "content options correctIndex explanation chapter difficulty",
+      select: "content type options correctIndex correctIndices trueFalseAnswer trueFalseStatements shortAnswers sampleAnswer matchingPairs orderingItems explanation chapter difficulty",
     })
     .populate("student", "fullName email userCode");
 
@@ -1089,6 +1117,7 @@ const getExamAttempts = async (examId, _query = {}, context = {}) => {
 };
 
 module.exports = {
+  examWindow,
   gradeExamAnswers,
   submitExam,
   getExamAttempt,
@@ -1104,3 +1133,6 @@ module.exports = {
   publishExam,
   deleteExam,
 };
+
+
+

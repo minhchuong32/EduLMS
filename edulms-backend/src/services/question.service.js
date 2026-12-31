@@ -69,6 +69,36 @@ const validateCorrectIndex = (correctIndex, optionsLength) => {
   }
 };
 
+const normalizeTypeFields = (data, type) => {
+  if (!Question.SUPPORTED_QUESTION_TYPES.includes(type)) throw createAppError("Loại câu hỏi không hợp lệ.");
+  const result = { type };
+  if (data.points !== undefined) result.points = Number(data.points);
+  if (type === "multiple_choice") {
+    const indices = data.correctIndices || [];
+    if (!indices.length || indices.some(i => !Number.isInteger(i) || i < 0 || i >= (data.options || []).length)) throw createAppError("Chọn ít nhất một đáp án đúng hợp lệ.");
+    result.correctIndices = [...new Set(indices)];
+  }
+  if (type === "true_false") {
+    if (Array.isArray(data.trueFalseStatements) && data.trueFalseStatements.length) result.trueFalseStatements = data.trueFalseStatements;
+    else if (typeof data.trueFalseAnswer === "boolean") result.trueFalseAnswer = data.trueFalseAnswer;
+    else throw createAppError("Thiếu đáp án đúng/sai.");
+  }
+  if (type === "short_answer") {
+    result.shortAnswers = (data.shortAnswers || []).map(x => String(x).trim()).filter(Boolean);
+    if (!result.shortAnswers.length) throw createAppError("Cần ít nhất một đáp án ngắn.");
+  }
+  if (type === "essay") result.sampleAnswer = String(data.sampleAnswer || "").trim();
+  if (type === "matching") {
+    result.matchingPairs = data.matchingPairs || [];
+    if (result.matchingPairs.length < 2 || result.matchingPairs.some(p => !p.left?.trim() || !p.right?.trim()) || new Set(result.matchingPairs.map(p => p.left.trim().toLowerCase())).size !== result.matchingPairs.length) throw createAppError("Cần ít nhất hai cặp nối có vế trái khác nhau.");
+  }
+  if (type === "ordering") {
+    result.orderingItems = (data.orderingItems || []).map(x => String(x).trim()).filter(Boolean);
+    if (result.orderingItems.length < 2 || new Set(result.orderingItems).size !== result.orderingItems.length) throw createAppError("Cần ít nhất hai mục khác nhau để sắp xếp.");
+  }
+  return result;
+};
+
 /**
  * Tạo câu hỏi mới trong ngân hàng câu hỏi
  */
@@ -129,8 +159,10 @@ const createQuestion = async (data = {}, context = {}) => {
     throw createAppError("Nội dung câu hỏi phải có ít nhất 3 ký tự!", 400);
   }
 
-  const normalizedOptions = validateAndNormalizeOptions(options);
-  validateCorrectIndex(correctIndex, normalizedOptions.length);
+  const type = data.type || "single_choice";
+  const normalizedOptions = ["single_choice", "multiple_choice"].includes(type) ? validateAndNormalizeOptions(options) : [];
+  if (type === "single_choice") validateCorrectIndex(correctIndex, normalizedOptions.length);
+  const typeFields = normalizeTypeFields(data, type);
 
   const newQuestion = new Question({
     subject,
@@ -138,7 +170,8 @@ const createQuestion = async (data = {}, context = {}) => {
     difficulty: cleanDifficulty,
     content: String(content).trim(),
     options: normalizedOptions,
-    correctIndex,
+    correctIndex: type === "single_choice" ? correctIndex : null,
+    ...typeFields,
     explanation: String(explanation || "").trim(),
     teacher: user.userId,
     createdBy: user.userId,
@@ -322,21 +355,19 @@ const updateQuestion = async (id, updateData = {}, context = {}) => {
     question.content = String(updateData.content).trim();
   }
 
-  // Cập nhật options & correctIndex
-  const newOptions =
-    updateData.options !== undefined
-      ? validateAndNormalizeOptions(updateData.options)
-      : question.options;
-
-  const newCorrectIndex =
-    updateData.correctIndex !== undefined
-      ? updateData.correctIndex
-      : question.correctIndex;
-
-  validateCorrectIndex(newCorrectIndex, newOptions.length);
-
-  question.options = newOptions;
-  question.correctIndex = newCorrectIndex;
+  const type = updateData.type || question.type || "single_choice";
+  if (["single_choice", "multiple_choice"].includes(type)) {
+    const options = validateAndNormalizeOptions(updateData.options ?? question.options);
+    const correctIndex = updateData.correctIndex ?? question.correctIndex;
+    if (type === "single_choice") validateCorrectIndex(correctIndex, options.length);
+    question.options = options;
+    if (type === "single_choice") question.correctIndex = correctIndex;
+  }
+  if (updateData.type !== undefined) {
+    const fields = normalizeTypeFields({ ...question.toObject(), ...updateData }, type);
+    if (type === "true_false" && updateData.trueFalseAnswer !== undefined && !updateData.trueFalseStatements?.length) fields.trueFalseStatements = [];
+    Object.assign(question, fields);
+  } else if (updateData.points !== undefined) question.points = Number(updateData.points);
 
   if (updateData.explanation !== undefined) {
     question.explanation = String(updateData.explanation || "").trim();
