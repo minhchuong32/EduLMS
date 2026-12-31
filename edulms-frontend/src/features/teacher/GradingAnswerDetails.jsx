@@ -11,7 +11,7 @@ export default function GradingAnswerDetails({ answer }) {
   const q = answer.question || {}
   const type = q.type || 'single_choice'
   let student = 'Chưa trả lời'
-  let expected = ''
+  let expected
   if (type === 'single_choice') {
     student = option(q, answer.selectedOption)
     expected = option(q, q.correctIndex)

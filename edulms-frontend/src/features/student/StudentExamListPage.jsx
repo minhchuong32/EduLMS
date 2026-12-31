@@ -162,6 +162,7 @@ export const StudentExamListPage = () => {
   }
 
   // Khởi động hoặc khôi phục phiên làm bài (hỗ trợ lưu local storage khi reload trang)
+  // eslint-disable-next-line no-unused-vars
   const handleStartExam = async (examId) => {
     if (
       !window.confirm(
@@ -319,6 +320,7 @@ export const StudentExamListPage = () => {
       (Array.isArray(val.orderingAnswers) && val.orderingAnswers.length > 0)
     )
   }).length
+  // eslint-disable-next-line no-unused-vars
   const _unusedAnsweredCount = Object.keys(studentAnswers).filter(
     (k) => studentAnswers[k] !== null && studentAnswers[k] !== undefined
   ).length
@@ -548,6 +550,7 @@ export const StudentExamListPage = () => {
                               handleSelectOption(activeQuestionIndex, val)
                             }
                           />
+                          {/* eslint-disable-next-line no-constant-binary-expression */}
                           {false && currentQ.options?.map((opt, oIdx) => {
                             const isSelected = selectedChoice === oIdx
                             return (

@@ -326,32 +326,6 @@ const generateQuestionTemplate = async () => {
     ["ordering", 1, "Chương 4: Quy trình", "Vận dụng", "Sắp xếp các bước giải bài toán trên máy tính:", "Xác định bài toán", "Tìm thuật toán", "Viết chương trình", "Kiểm thử", "", "", "1,2,3,4", "Thứ tự chuẩn gồm 4 bước."],
   ];
   diverseSampleRows.forEach((r) => sheet.addRow(r));
-  if (false) sheet.addRow([
-    "Chương 1: Mệnh đề và Tập hợp",
-    "Dễ",
-    "Cho A = {1, 2, 3, 4} và B = {3, 4, 5}. Tập hợp A ∩ B bằng:",
-    "{1, 2}",
-    "{3, 4}",
-    "{5}",
-    "{1, 2, 3, 4, 5}",
-    "",
-    "",
-    "B",
-    "Giao của A và B gồm các phần tử chung: {3, 4}.",
-  ]);
-  if (false) sheet.addRow([
-    "Chương 2: Hàm số bậc hai",
-    "Trung bình",
-    "Đỉnh của parabol y = x² - 4x + 5 có tọa độ là:",
-    "(2; 1)",
-    "(-2; 1)",
-    "(2; 5)",
-    "",
-    "",
-    "",
-    "A",
-    "x = -b/(2a) = 2; y = 4 - 8 + 5 = 1.",
-  ]);
 
   const headerRow = sheet.getRow(1);
   headerRow.font = { bold: true, color: { argb: "FFFFFFFF" } };

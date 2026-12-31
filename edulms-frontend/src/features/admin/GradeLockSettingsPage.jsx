@@ -92,9 +92,11 @@ export default function GradeLockSettingsPage() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchLocks()
     const timer = setInterval(fetchLocks, 30000)
     return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterScope])
 
   const handleSubmit = async (e) => {

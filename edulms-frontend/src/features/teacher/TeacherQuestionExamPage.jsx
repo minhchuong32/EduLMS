@@ -133,7 +133,7 @@ export const TeacherQuestionExamPage = () => {
   const [manualFilterChapter, setManualFilterChapter] = useState('')
   const [manualFilterDifficulty, setManualFilterDifficulty] = useState('')
   const [manualSearchQuery, setManualSearchQuery] = useState('')
-  const [manualSortChapter, setManualSortChapter] = useState('asc') // 'asc' | 'desc'
+  const [manualSortChapter] = useState('asc') // 'asc' | 'desc'
   const [loadingManualQuestions, setLoadingManualQuestions] = useState(false)
 
   // Tạo ngẫu nhiên
@@ -2252,6 +2252,7 @@ export const TeacherQuestionExamPage = () => {
               />
             </div>
           </div>
+          {/* eslint-disable-next-line no-constant-binary-expression */}
           {false && (
           <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
             <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-slate-50">

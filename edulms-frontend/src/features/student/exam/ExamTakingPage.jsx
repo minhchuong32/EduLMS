@@ -66,7 +66,7 @@ export default function ExamTakingPage() {
   const [showConfirm, setShowConfirm] = useState(false)
   const [result, setResult] = useState(null) // kết quả sau khi nộp
   const [retryCount, setRetryCount] = useState(0)
-  const [tabSwitchCount, setTabSwitchCount] = useState(0)
+  const [, setTabSwitchCount] = useState(0)
   const tabSwitchRef = useRef(Number(localStorage.getItem(`exam_tab_switches_${examId}`)) || 0)
   const [antiCheatWarning, setAntiCheatWarning] = useState('')
 

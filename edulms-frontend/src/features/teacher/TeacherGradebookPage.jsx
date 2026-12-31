@@ -88,6 +88,7 @@ export const TeacherGradebookPage = () => {
         }
       })
       .catch(() => { if (active) setLockStatusError(true) })
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setGradeLocks({})
     refresh()
     const timer = setInterval(refresh, 30000)
