@@ -6,6 +6,12 @@ import { TeacherGradebookPage } from '@/features/teacher/TeacherGradebookPage'
 import academicApi from '@/api/academicApi'
 import gradebookApi from '@/api/gradebookApi'
 
+vi.mock('@/api/gradeLockApi', () => ({
+  default: {
+    getEffectiveLocks: vi.fn().mockResolvedValue({ data: { data: {} } }),
+  },
+}))
+
 const mockTeacherUser = {
   _id: 'teacher_toan_1',
   userId: 'teacher_toan_1',
